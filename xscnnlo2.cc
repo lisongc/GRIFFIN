@@ -1,7 +1,7 @@
 /*-----------------------------------------------------------------------------
 xscnnlo2.cc
 Ayres Freitas (afreitas@pitt.edu)
-last revision: 16 Apr 2026
+last revision: 23 Nov 2026
 -------------------------------------------------------------------------------
 matrix element class needed for description of cross-section at O(Nf^2 al^2) 
 and O(Nf al^2) precision away from Z pole
@@ -16,6 +16,10 @@ and O(Nf al^2) precision away from Z pole
 namespace griffin {
 
 #include "aa2foffz.in"
+
+// compoffZ2f: contributions with two closed fermion loops
+// ztie2, ztjf2 correspond to the \tilde{Z} factors in the paper, whereas
+// szt2 corresponds to the \tilde{\Sigma} term
 
 Cplx mat_SMNNLO2::compoffZ2f(double sval) const
 {
@@ -47,7 +51,7 @@ Cplx mat_SMNNLO2::resoffZ2f(void) const
   if(it==ot)
     cerr << "The case of identical initial and final flavors has not been implemented yet" << endl;
   double mz = ival->get(MZ);
-  if(abs(1-s/(mz*mz)) < 4e-4)
+  if(abs(1-s/(mz*mz)) < 4e-4)  // circumvent numerical instabilities near Z pole
   {
     double del = s/(mz*mz)-1;
     Cplx mats1a= compoffZ2f(mz*mz*(1-4.1e-4));
@@ -60,6 +64,7 @@ Cplx mat_SMNNLO2::resoffZ2f(void) const
 
 #include "aafboffz.grid"
 
+// perform linear interpolation for complex quantities
 Cplx linex3dc(double *axis1, int len1, 
               double *axis2, int len2, 
               double *axis3, int len3, 
@@ -71,6 +76,13 @@ Cplx linex3dc(double *axis1, int len1,
     linex3d(axis1, len1, axis2, len2, axis3, len3, pnt1, pnt2, pnt3, datai)));
 }
               
+
+// compoffZfb: contributions with one closed fermion loops from self-energy and
+// vertex corrections
+// ztie2, ztjf2 are the combination 
+//  \tilde{Z}_2/Z_{Born} - 1/2 \tilde{\Sigma_{Z2}}/(s-MZ^2)
+// gie2, gjf2 are the combination G_2/G_Born - 1/2 \Sigma_{\gamma 2}
+
 Cplx mat_SMNNLO2::compoffZfb(double sval) const
 {
   double mz = ival->get(MZ);
@@ -99,14 +111,6 @@ Cplx mat_SMNNLO2::compoffZfb(double sval) const
        sz1bz = Cplx(rsz1b(*ival), isz1b(*ival)),
        szp1bz = Cplx(rsz1bp(*ival), isz1bp(*ival)),
        ztie2, ztjf2, gie2, gjf2, sa2, szt2;
-/*  szt2= linex3d(axis1aafb, sizeof(axis1aafb)/sizeof(double),
-  		axis2aafb, sizeof(axis2aafb)/sizeof(double),
-  		axis3aafb, sizeof(axis3aafb)/sizeof(double),
-		sval/MZs, sqr(log10(MHs)/2), MTs/MZs, &dataaafbSZ[0][0][0]);
-  sa2 = linex3d(axis1aafb, sizeof(axis1aafb)/sizeof(double),
-  		axis2aafb, sizeof(axis2aafb)/sizeof(double),
-  		axis3aafb, sizeof(axis3aafb)/sizeof(double),
-		sval/MZs, sqr(log10(MHs)/2), MTs/MZs, &dataaafbSA[0][0][0]);*/
   double *zdatar, *zdatai, *gdatar, *gdatai;
   switch(it) {
    case ELE:
@@ -214,10 +218,9 @@ Cplx mat_SMNNLO2::compoffZfb(double sval) const
 		  sval/MZs, sqr(log10(MHs)/2), MTs/MZs, gdatar, gdatai);
   Cplx mats1 = zie0*AL2*ztjf2*zjf0 + AL2*ztie2*zie0*zjf0 
                 + (zie1f*zjf1b + zie1b*zjf1f 
-  		- zie1fz*zjf1bz- zie1bz*zjf1fz 
-  	        /*- zie0*zjf0*AL2*szt2/(sval-MZs)*/)/(sval-MZs)
+  		- zie1fz*zjf1bz- zie1bz*zjf1fz)/(sval-MZs)
 	       + (gie0*(AL2*gjf2*g0(ot,VEC,*ival)) 
-	          + (AL2*gie2*g0(it,VEC,*ival))*gjf0 /*- gie0*gjf0*AL2*sa2/sval*/ 
+	          + (AL2*gie2*g0(it,VEC,*ival))*gjf0  
 	          + (gie1f-gie0*sa1f/sval)*(gjf1b-gjf0*sa1b/sval)
 		  + (gie1b-gie0*sa1b/sval)*(gjf1f-gjf0*sa1f/sval))/sval;
 // add deltalpha contribution not contained in grids:
@@ -229,6 +232,8 @@ Cplx mat_SMNNLO2::compoffZfb(double sval) const
 }
 
 
+// perform linear interpolation *after* adding two grids with cos(theta)
+// dependent weight factors
 double linex3d2(double *axis1, int len1, double *axis2, int len2, 
                 double *axis3, int len3, double x, double y, double z, 
                 double *dataa, double *datab, 
@@ -278,6 +283,7 @@ double linex3d2(double *axis1, int len1, double *axis2, int len2,
          ((x1-x0)*(y1-y0)*(z1-z0));
 }
 
+// as linex3d2, but for complex numbers
 Cplx linex3dc2(double *axis1, int len1, 
                double *axis2, int len2, 
                double *axis3, int len3, 
@@ -295,6 +301,8 @@ Cplx linex3dc2(double *axis1, int len1,
 	     coeffb0, coeffb1, coeffb2)));
 }
               
+// as linex3d2, but with a different normalization of the cos(theta) dependent
+// factors
 double linex3d3(double *axis1, int len1, double *axis2, int len2, 
                 double *axis3, int len3, double x, double y, double z, 
                 double *dataa, double *datab, 
@@ -344,6 +352,7 @@ double linex3d3(double *axis1, int len1, double *axis2, int len2,
          ((x1-x0)*(y1-y0)*(z1-z0));
 }
 
+// as linex3d3, but for complex numbers
 Cplx linex3dc3(double *axis1, int len1, 
                double *axis2, int len2, 
                double *axis3, int len3, 
@@ -363,6 +372,10 @@ Cplx linex3dc3(double *axis1, int len1,
 
 #include "aafbbox.grid"
 #include "ffw1.in"
+#include "aafbboxs0.in"
+
+// compboxfb: contributions with one closed fermion loops from box diagrams
+// (without photon self-energy sub-loops)
 
 Cplx mat_SMNNLO2::compboxfb(double sval) const
 {
@@ -371,10 +384,11 @@ Cplx mat_SMNNLO2::compboxfb(double sval) const
          MTs = sqr(ival->get(MT)),
          AL = ival->get(al);
   double SWsq = 1-MWs/MZs, CWsq = MWs/MZs;
-//  Cplx zzz0, zzz1, reszzz, www, reswww, azz0, azz1, resazz, aza0, aza1, resaza,
-//       zza0, zza1, reszza, resctv;
-  Cplx reszzz, reswww, resazz, resaza, reszza, resctv;
+  Cplx reszzz, reswww, resazz, resaza, reszza, resctv,
+       laza0, laza1, lzza0, lzza1;
  
+  double ziv0 = vz0(it,*ival), zia0 = az0(it,*ival),
+         zov0 = vz0(ot,*ival), zoa0 = az0(ot,*ival);
   Cplx vvbzz = B1s(it,ot,VEC,VEC,s,-s/2*(1-cost),*ival,0,0,1,1,0),
        avbzz = B1s(it,ot,VEC,AXV,s,-s/2*(1-cost),*ival,0,0,1,1,0),
        vabzz = B1s(it,ot,AXV,VEC,s,-s/2*(1-cost),*ival,0,0,1,1,0),
@@ -383,10 +397,18 @@ Cplx mat_SMNNLO2::compboxfb(double sval) const
        avbww = B1s(it,ot,VEC,AXV,s,-s/2*(1-cost),*ival,0,0,1,0,1),
        vabww = B1s(it,ot,AXV,VEC,s,-s/2*(1-cost),*ival,0,0,1,0,1),
        aabww = B1s(it,ot,AXV,AXV,s,-s/2*(1-cost),*ival,0,0,1,0,1),
-       vvbaz = B1s(it,ot,VEC,VEC,s,-s/2*(1-cost),*ival,0,1,1,0,0),
-       avbaz = B1s(it,ot,VEC,AXV,s,-s/2*(1-cost),*ival,0,1,1,0,0),
-       vabaz = B1s(it,ot,AXV,VEC,s,-s/2*(1-cost),*ival,0,1,1,0,0),
-       aabaz = B1s(it,ot,AXV,AXV,s,-s/2*(1-cost),*ival,0,1,1,0,0);
+       vvbaz = B1s(it,ot,VEC,VEC,s,-s/2*(1-cost),*ival,0,1,1,0,0)
+       		- bRaz1(it,ot,cost,*ival)*ziv0*zov0/(s-MZs)
+       		+ B1s0(it,ot,VEC,VEC,s,cost,*ival),
+       avbaz = B1s(it,ot,VEC,AXV,s,-s/2*(1-cost),*ival,0,1,1,0,0)
+       		- bRaz1(it,ot,cost,*ival)*ziv0*zoa0/(s-MZs)
+       		+ B1s0(it,ot,VEC,AXV,s,cost,*ival),
+       vabaz = B1s(it,ot,AXV,VEC,s,-s/2*(1-cost),*ival,0,1,1,0,0)
+       		- bRaz1(it,ot,cost,*ival)*zia0*zov0/(s-MZs)
+       		+ B1s0(it,ot,AXV,VEC,s,cost,*ival),
+       aabaz = B1s(it,ot,AXV,AXV,s,-s/2*(1-cost),*ival,0,1,1,0,0)
+       		- bRaz1(it,ot,cost,*ival)*zia0*zoa0/(s-MZs)
+       		+ B1s0(it,ot,AXV,AXV,s,cost,*ival);
   inval ival2(*ival);
   ival2.set(MB, 0);
   double ziv1 = rz1f(it,VEC,ival2), 
@@ -394,8 +416,6 @@ Cplx mat_SMNNLO2::compboxfb(double sval) const
 	 zov1 = rz1f(ot,VEC,ival2), 
          zoa1 = rz1f(ot,AXV,ival2),
          w1 = w1f(ival2);
-  double ziv0 = vz0(it,ival2), zia0 = az0(it,ival2),
-         zov0 = vz0(ot,ival2), zoa0 = az0(ot,ival2);
   Cplx llctv = (vvbzz+avbzz+vabzz+aabzz)
   		*2*((ziv1+zia1)/(ziv0+zia0) + (zov1+zoa1)/(zov0+zoa0))
 	     + (vvbaz+avbaz+vabaz+aabaz)
@@ -414,56 +434,9 @@ Cplx mat_SMNNLO2::compboxfb(double sval) const
 	     + (vvbaz-avbaz-vabaz+aabaz)
   		*((ziv1-zia1)/(ziv0-zia0) + (zov1-zoa1)/(zov0-zoa0));
   
-//  zzz0 = Cplx(6.869001176e12,-1.144367670e13);
-//  zzz1 = Cplx(-3.150199579e13,2.291958786e12);
-//  azz0 = Cplx(-2.218979533e5,-1.254285595e5);
-//  azz1 = Cplx(-1.227117258e5,1.453078525e4);
-//  aza0 = Cplx(-3.611404327e2,6.667992962e1);
-//  aza1 = Cplx(-1.186664883e2,9.953365640e1);
-//  zza0 = Cplx(5.861748731e11,-1.208892733e11);
-//  zza1 = Cplx(3.350031957e11,-5.196671503e10);
-  
-/*  zzz0 = linex3dc(axis1aafbzzz, sizeof(axis1aafbzzz)/sizeof(double),
-                  axis2aafbzzz, sizeof(axis2aafbzzz)/sizeof(double),
-		  axis3aafbzzz, sizeof(axis3aafbzzz)/sizeof(double),
-		  s/MZs, acos(cost), MTs/MZs, 
-		  &dataraafbzzz0[0][0][0], &dataiaafbzzz0[0][0][0]);
-  zzz1 = linex3dc(axis1aafbzzz, sizeof(axis1aafbzzz)/sizeof(double),
-                  axis2aafbzzz, sizeof(axis2aafbzzz)/sizeof(double),
-		  axis3aafbzzz, sizeof(axis3aafbzzz)/sizeof(double),
-		  s/MZs, acos(cost), MTs/MZs, 
-		  &dataraafbzzz1[0][0][0], &dataiaafbzzz1[0][0][0]);
-  azz0 = linex3dc(axis1aafbazz, sizeof(axis1aafbazz)/sizeof(double),
-                  axis2aafbazz, sizeof(axis2aafbazz)/sizeof(double),
-		  axis3aafbazz, sizeof(axis3aafbazz)/sizeof(double),
-		  s/MZs, acos(cost), MTs/MZs, 
-		  &dataraafbazz0[0][0][0], &dataiaafbazz0[0][0][0]);
-  azz1 = linex3dc(axis1aafbazz, sizeof(axis1aafbazz)/sizeof(double),
-                  axis2aafbazz, sizeof(axis2aafbazz)/sizeof(double),
-		  axis3aafbazz, sizeof(axis3aafbazz)/sizeof(double),
-		  s/MZs, acos(cost), MTs/MZs, 
-		  &dataraafbazz1[0][0][0], &dataiaafbazz1[0][0][0]);
-  aza0 = linex3dc(axis1aafbaza, sizeof(axis1aafbaza)/sizeof(double),
-                  axis2aafbaza, sizeof(axis2aafbaza)/sizeof(double),
-		  axis3aafbaza, sizeof(axis3aafbaza)/sizeof(double),
-		  s/MZs, acos(cost), MTs/MZs, 
-		  &dataraafbaza0[0][0][0], &dataiaafbaza0[0][0][0]);
-  aza1 = linex3dc(axis1aafbaza, sizeof(axis1aafbaza)/sizeof(double),
-                  axis2aafbaza, sizeof(axis2aafbaza)/sizeof(double),
-		  axis3aafbaza, sizeof(axis3aafbaza)/sizeof(double),
-		  s/MZs, acos(cost), MTs/MZs, 
-		  &dataraafbaza1[0][0][0], &dataiaafbaza1[0][0][0]);
-  zza0 = linex3dc(axis1aafbzza, sizeof(axis1aafbzza)/sizeof(double),
-                  axis2aafbzza, sizeof(axis2aafbzza)/sizeof(double),
-		  axis3aafbzza, sizeof(axis3aafbzza)/sizeof(double),
-		  s/MZs, acos(cost), MTs/MZs, 
-		  &dataraafbzza0[0][0][0], &dataiaafbzza0[0][0][0]);
-  zza1 = linex3dc(axis1aafbzza, sizeof(axis1aafbzza)/sizeof(double),
-                  axis2aafbzza, sizeof(axis2aafbzza)/sizeof(double),
-		  axis3aafbzza, sizeof(axis3aafbzza)/sizeof(double),
-		  s/MZs, acos(cost), MTs/MZs, 
-		  &dataraafbzza1[0][0][0], &dataiaafbzza1[0][0][0]);
-*/  
+  // contributions proportional to log(1-s/s0):
+  Baafbs0(s, cost, *ival, lzza0, lzza1, laza0, laza1);
+
   if(iff==VEC)
   {
     if(off==VEC)
@@ -517,6 +490,11 @@ Cplx mat_SMNNLO2::compboxfb(double sval) const
      I3f[it]*I3f[ot]*Qf[it]*Qf[ot],
      -2*Qf[it]*(I3f[it] - 2*SWsq*Qf[it])*Qf[ot]*(I3f[ot] - 2*SWsq*Qf[ot]),
      I3f[it]*I3f[ot]*Qf[it]*Qf[ot]);
+      reszza += (Qf[it]*Qf[ot]*(-2*SWsq*Qf[it]*(I3f[ot] - 2*SWsq*Qf[ot])*
+          (lzza0 - 2*cost*lzza1 + lzza0*sqr(cost)) + 
+         I3f[it]*((lzza0 + lzza1)*I3f[ot]*sqr(-1 + cost) - 
+            2*SWsq*Qf[ot]*(lzza0 - 2*cost*lzza1 + lzza0*sqr(cost)))))/
+     ((-1 + cost)*sqr(1 + cost));
       resaza = linex3dc3(axis1aafbaza, sizeof(axis1aafbaza)/sizeof(double),
               axis2aafbaza, sizeof(axis2aafbaza)/sizeof(double),
 	      axis3aafbaza, sizeof(axis3aafbaza)/sizeof(double),
@@ -527,6 +505,8 @@ Cplx mat_SMNNLO2::compboxfb(double sval) const
           (I3f[it] - 4*SWsq*Qf[it])*Qf[ot])),0,
      -(Qf[it]*Qf[ot]*(I3f[ot]*Qf[it] + (I3f[it] - 4*SWsq*Qf[it])*Qf[ot])),0,
      2*Qf[it]*Qf[ot]*(I3f[ot]*Qf[it] + (I3f[it] - 4*SWsq*Qf[it])*Qf[ot]),0);    
+      resaza += -((Qf[it]*Qf[ot]*(I3f[ot]*Qf[it] + (I3f[it] - 4*SWsq*Qf[it])*Qf[ot])*
+         (laza0 - 2*cost*laza1 + laza0*sqr(cost)))/((-1 + cost)*sqr(1 + cost)));
     }
     else
     {
@@ -579,6 +559,11 @@ Cplx mat_SMNNLO2::compboxfb(double sval) const
      I3f[it]*Qf[it]*Qf[ot]*(I3f[ot] - 2*SWsq*Qf[ot]),
      -2*I3f[ot]*Qf[it]*(I3f[it] - 2*SWsq*Qf[it])*Qf[ot],
      I3f[it]*Qf[it]*Qf[ot]*(I3f[ot] - 2*SWsq*Qf[ot]));
+      reszza += (Qf[it]*Qf[ot]*(-2*SWsq*I3f[ot]*Qf[it]*
+          (lzza0 - 2*cost*lzza1 + lzza0*sqr(cost)) + 
+         I3f[it]*((lzza0 + lzza1)*I3f[ot]*sqr(-1 + cost) - 
+            2*SWsq*Qf[ot]*(-2*cost*lzza0 + lzza1 + lzza1*sqr(cost)))))/
+     ((-1 + cost)*sqr(1 + cost));
       resaza = linex3dc3(axis1aafbaza, sizeof(axis1aafbaza)/sizeof(double),
               axis2aafbaza, sizeof(axis2aafbaza)/sizeof(double),
 	      axis3aafbaza, sizeof(axis3aafbaza)/sizeof(double),
@@ -588,6 +573,10 @@ Cplx mat_SMNNLO2::compboxfb(double sval) const
      -(I3f[ot]*Qf[ot]*sqr(Qf[it])),2*I3f[it]*Qf[it]*sqr(Qf[ot]),
      -(I3f[ot]*Qf[ot]*sqr(Qf[it])),-(I3f[it]*Qf[it]*sqr(Qf[ot])),
      2*I3f[ot]*Qf[ot]*sqr(Qf[it]),-(I3f[it]*Qf[it]*sqr(Qf[ot])));
+      resaza += -((Qf[it]*Qf[ot]*(I3f[ot]*Qf[it]*
+            (laza0 - 2*cost*laza1 + laza0*sqr(cost)) + 
+           I3f[it]*Qf[ot]*(-2*cost*laza0 + laza1 + laza1*sqr(cost))))/
+       ((-1 + cost)*sqr(1 + cost)));
     }
   }
   else
@@ -643,6 +632,11 @@ Cplx mat_SMNNLO2::compboxfb(double sval) const
      I3f[ot]*Qf[it]*(I3f[it] - 2*SWsq*Qf[it])*Qf[ot],
      -2*I3f[it]*Qf[it]*Qf[ot]*(I3f[ot] - 2*SWsq*Qf[ot]),
      I3f[ot]*Qf[it]*(I3f[it] - 2*SWsq*Qf[it])*Qf[ot]);
+      reszza += (Qf[it]*Qf[ot]*(-2*SWsq*I3f[ot]*Qf[it]*
+          (-2*cost*lzza0 + lzza1 + lzza1*sqr(cost)) + 
+         I3f[it]*((lzza0 + lzza1)*I3f[ot]*sqr(-1 + cost) - 
+            2*SWsq*Qf[ot]*(lzza0 - 2*cost*lzza1 + lzza0*sqr(cost)))))/
+     ((-1 + cost)*sqr(1 + cost));
       resaza = linex3dc3(axis1aafbaza, sizeof(axis1aafbaza)/sizeof(double),
               axis2aafbaza, sizeof(axis2aafbaza)/sizeof(double),
 	      axis3aafbaza, sizeof(axis3aafbaza)/sizeof(double),
@@ -652,6 +646,10 @@ Cplx mat_SMNNLO2::compboxfb(double sval) const
      -(I3f[it]*Qf[it]*sqr(Qf[ot])),2*I3f[ot]*Qf[ot]*sqr(Qf[it]),
      -(I3f[it]*Qf[it]*sqr(Qf[ot])),-(I3f[ot]*Qf[ot]*sqr(Qf[it])),
      2*I3f[it]*Qf[it]*sqr(Qf[ot]),-(I3f[ot]*Qf[ot]*sqr(Qf[it])));
+      resaza += -((Qf[it]*Qf[ot]*(I3f[it]*Qf[ot]*
+            (laza0 - 2*cost*laza1 + laza0*sqr(cost)) + 
+           I3f[ot]*Qf[it]*(-2*cost*laza0 + laza1 + laza1*sqr(cost))))/
+       ((-1 + cost)*sqr(1 + cost)));
     }
     else
     {
@@ -704,6 +702,11 @@ Cplx mat_SMNNLO2::compboxfb(double sval) const
      Qf[it]*(I3f[it] - 2*SWsq*Qf[it])*Qf[ot]*(I3f[ot] - 2*SWsq*Qf[ot]),
      -2*I3f[it]*I3f[ot]*Qf[it]*Qf[ot],
      Qf[it]*(I3f[it] - 2*SWsq*Qf[it])*Qf[ot]*(I3f[ot] - 2*SWsq*Qf[ot]));
+      reszza += (Qf[it]*Qf[ot]*(-2*SWsq*Qf[it]*(I3f[ot] - 2*SWsq*Qf[ot])*
+          (-2*cost*lzza0 + lzza1 + lzza1*sqr(cost)) + 
+         I3f[it]*((lzza0 + lzza1)*I3f[ot]*sqr(-1 + cost) - 
+            2*SWsq*Qf[ot]*(-2*cost*lzza0 + lzza1 + lzza1*sqr(cost)))))/
+     ((-1 + cost)*sqr(1 + cost));
       resaza = linex3dc3(axis1aafbaza, sizeof(axis1aafbaza)/sizeof(double),
               axis2aafbaza, sizeof(axis2aafbaza)/sizeof(double),
 	      axis3aafbaza, sizeof(axis3aafbaza)/sizeof(double),
@@ -713,6 +716,8 @@ Cplx mat_SMNNLO2::compboxfb(double sval) const
      0,2*Qf[it]*Qf[ot]*(I3f[ot]*Qf[it] + (I3f[it] - 4*SWsq*Qf[it])*Qf[ot]),
      0,-(Qf[it]*Qf[ot]*(I3f[ot]*Qf[it] + (I3f[it] - 4*SWsq*Qf[it])*Qf[ot])),0,
      -(Qf[it]*Qf[ot]*(I3f[ot]*Qf[it] + (I3f[it] - 4*SWsq*Qf[it])*Qf[ot])));
+      resaza += -((Qf[it]*Qf[ot]*(I3f[ot]*Qf[it] + (I3f[it] - 4*SWsq*Qf[it])*Qf[ot])*
+         (-2*cost*laza0 + laza1 + laza1*sqr(cost)))/((-1 + cost)*sqr(1 + cost)));
     }
   }
   reszzz *= (powint(CWsq,-3)*powint(SWsq,-3)*trip(AL))/(72.*Pi*sqr(MZs)*sqr(s));
@@ -720,12 +725,6 @@ Cplx mat_SMNNLO2::compboxfb(double sval) const
   reszza *= trip(AL)/(144.*Pi*s*sqr(CWsq)*sqr(MZs)*sqr(SWsq));
   resaza *= ((-5 + 8*CWsq)*trip(AL))/(18.*CWsq*Pi*s*SWsq);
   if(I3f[it]==I3f[ot])
-//    www = Cplx(2.655607953e5,4.728079144e5);
-/*    www = linex3dc(axis1aafbwww, sizeof(axis1aafbwww)/sizeof(double),
-                   axis2aafbwww, sizeof(axis2aafbwww)/sizeof(double),
-		   axis3aafbwww, sizeof(axis3aafbwww)/sizeof(double),
-		   s/MZs, acos(cost), MTs/MZs, 
-		   &dataraafbwww0[0][0][0], &dataiaafbwww0[0][0][0]);*/
     reswww = linex3dc3(axis1aafbwww, sizeof(axis1aafbwww)/sizeof(double),
               axis2aafbwww, sizeof(axis2aafbwww)/sizeof(double),
 	      axis3aafbwww, sizeof(axis3aafbwww)/sizeof(double),
@@ -734,12 +733,6 @@ Cplx mat_SMNNLO2::compboxfb(double sval) const
 	      &dataraafbwww0[0][0][0], &dataiaafbwww0[0][0][0],
 	      -1,1,0,0,0,0);
   else
-//    www = Cplx(-2.815833256e5,-4.565509878e5);
-/*    www = linex3dc(axis1aafbwww, sizeof(axis1aafbwww)/sizeof(double),
-                   axis2aafbwww, sizeof(axis2aafbwww)/sizeof(double),
-		   axis3aafbwww, sizeof(axis3aafbwww)/sizeof(double),
-		   s/MZs, acos(cost), MTs/MZs, 
-		   &dataraafbwww1[0][0][0], &dataiaafbwww1[0][0][0]);*/
     reswww = linex3dc3(axis1aafbwww, sizeof(axis1aafbwww)/sizeof(double),
               axis2aafbwww, sizeof(axis2aafbwww)/sizeof(double),
 	      axis3aafbwww, sizeof(axis3aafbwww)/sizeof(double),
@@ -751,6 +744,10 @@ Cplx mat_SMNNLO2::compboxfb(double sval) const
   return resctv+resaza+reszza+resazz+reszzz+reswww;
 }
 
+// resvpol: contributions with one closed fermion loops from box diagrams
+// with photon self-energy sub-loops; these depend on all charged fermion
+// masses
+
 Cplx mat_SMNNLO2::resvpol(void) const
 {
   double MZs = sqr(ival->get(MZ)),
@@ -761,44 +758,17 @@ Cplx mat_SMNNLO2::resvpol(void) const
   Cplx aaa0, aaa1, resaaa, aaz0, aaz1, resaaz;
   int i;
 
-//  aaa0 = Cplx(-6.409366571e1,-3.360793073e1);
-//  aaa1 = Cplx(-1.288086522,-7.701101623e2);
-//  aaa0 = Cplx(-3.436638402e1,2.827378516);
-//  aaa1 = Cplx(7.599694173,-2.131747388e2);
-//  aaz0 = Cplx(-1.974262937e5,-4.580946509e6);
-//  aaz1 = Cplx(1.311778141e6,-1.615769407e5);
-//  aaz0 = Cplx(-1.007277008e1,-2.337217606e2);
-//  aaz1 = Cplx(6.692745622e1,-8.243721466);
-
   aaa0 = aaa1 = aaz0 = aaz1 = 0;
   resaaa = resaaz = 0;
+  
+  // loop over all fermions in photon self-energy and apply charge and color
+  // factors:
   for(i = ME; i <= MT; i++)
   {
     LMF = log(ival->get(i)/ival->get(MZ));  
     if(i>=ME && i<=ML) fac = 1;
     if(i>=MD && i<=MB) fac = 3*(1/3.)*(1/3.);
     if(i>=MU && i<=MT) fac = 3*(2/3.)*(2/3.);
-/*    aaa0 += linex3dc(axis1aafbaaa, sizeof(axis1aafbaaa)/sizeof(double),
-                     axis2aafbaaa, sizeof(axis2aafbaaa)/sizeof(double),
-		     axis3aafbaaa, sizeof(axis3aafbaaa)/sizeof(double),
-		     s/MZs, acos(cost), LMF, 
-		     &dataraafbaaa0[0][0][0], &dataiaafbaaa0[0][0][0]) * fac;
-    aaa1 += linex3dc(axis1aafbaaa, sizeof(axis1aafbaaa)/sizeof(double),
-                     axis2aafbaaa, sizeof(axis2aafbaaa)/sizeof(double),
-		     axis3aafbaaa, sizeof(axis3aafbaaa)/sizeof(double),
-		     s/MZs, acos(cost), LMF, 
-		     &dataraafbaaa1[0][0][0], &dataiaafbaaa1[0][0][0]) * fac;
-    aaz0 += linex3dc(axis1aafbaaz, sizeof(axis1aafbaaz)/sizeof(double),
-                     axis2aafbaaz, sizeof(axis2aafbaaz)/sizeof(double),
-		     axis3aafbaaz, sizeof(axis3aafbaaz)/sizeof(double),
-		     s/MZs, acos(cost), LMF, 
-		     &dataraafbaaz0[0][0][0], &dataiaafbaaz0[0][0][0]) * fac;
-    aaz1 += linex3dc(axis1aafbaaz, sizeof(axis1aafbaaz)/sizeof(double),
-                     axis2aafbaaz, sizeof(axis2aafbaaz)/sizeof(double),
-		     axis3aafbaaz, sizeof(axis3aafbaaz)/sizeof(double),
-		     s/MZs, acos(cost), LMF, 
-		     &dataraafbaaz1[0][0][0], &dataiaafbaaz1[0][0][0]) * fac;
-*/
     if(iff==VEC)
     {
       if(off==VEC)
@@ -877,50 +847,7 @@ Cplx mat_SMNNLO2::resvpol(void) const
 
   resaaa *= (8*sqr(Qf[it])*sqr(Qf[ot])*trip(AL))/(9.*Pi*s);
   resaaz *= (4*Qf[it]*Qf[ot]*trip(AL))/(9.*CWsq*Pi*s*SWsq);
-
-/*  if(iff==VEC)
-  {
-    if(off==VEC)
-    {
-      resaaa *= (8*sqr(Qf[it])*sqr(Qf[ot])*trip(AL))/(9.*Pi*s);
-      resaaz = (4*Qf[it]*Qf[ot]*(-2*SWsq*(I3f[it] - 2*SWsq*Qf[it])*Qf[ot]*
-          (aaz0 - 2*aaz1*cost + aaz0*sqr(cost)) + 
-         I3f[ot]*((aaz0 + aaz1)*I3f[it]*sqr(-1 + cost) - 
-            2*SWsq*Qf[it]*(aaz0 - 2*aaz1*cost + aaz0*sqr(cost))))*trip(AL))/
-       (9.*CWsq*Pi*SWsq*s*sqr(-1 + sqr(cost)));
-    }
-    else
-    {
-      resaaa = 0;
-      resaaz = (4*Qf[it]*Qf[ot]*(-2*SWsq*I3f[ot]*Qf[it]*
-          (aaz0 - 2*aaz1*cost + aaz0*sqr(cost)) + 
-         I3f[it]*((aaz0 + aaz1)*I3f[ot]*sqr(-1 + cost) - 
-            2*SWsq*Qf[ot]*(aaz1 - 2*aaz0*cost + aaz1*sqr(cost))))*trip(AL))/
-       (9.*CWsq*Pi*SWsq*s*sqr(-1 + sqr(cost)));
-    }
-  }
-  else
-  {
-    if(off==VEC)
-    {
-      resaaa = 0;
-      resaaz = (4*Qf[it]*Qf[ot]*(-2*SWsq*I3f[ot]*Qf[it]*
-          (aaz1 - 2*aaz0*cost + aaz1*sqr(cost)) + 
-         I3f[it]*((aaz0 + aaz1)*I3f[ot]*sqr(-1 + cost) - 
-            2*SWsq*Qf[ot]*(aaz0 - 2*aaz1*cost + aaz0*sqr(cost))))*trip(AL))/
-       (9.*CWsq*Pi*SWsq*s*sqr(-1 + sqr(cost)));
-    }
-    else
-    {
-      resaaa *= (8*sqr(Qf[it])*sqr(Qf[ot])*trip(AL))/(9.*Pi*s);
-      resaaz = (4*Qf[it]*Qf[ot]*(-2*SWsq*(I3f[it] - 2*SWsq*Qf[it])*Qf[ot]*
-          (aaz1 - 2*aaz0*cost + aaz1*sqr(cost)) + 
-         I3f[ot]*((aaz0 + aaz1)*I3f[it]*sqr(-1 + cost) - 
-            2*SWsq*Qf[it]*(aaz1 - 2*aaz0*cost + aaz1*sqr(cost))))*trip(AL))/
-       (9.*CWsq*Pi*SWsq*s*sqr(-1 + sqr(cost)));
-    }
-  }*/
-  return /*resaaa+*/resaaz;
+  return resaaa+resaaz;
 }
 
 Cplx mat_SMNNLO2::resoffZfb(void) const
@@ -935,7 +862,17 @@ Cplx mat_SMNNLO2::resoffZfb(void) const
     cerr << "The case of neutrinos or bottom quarks has not been implemented yet" << endl;
     return(0);
   }
-  return compboxfb(s)/*+compoffZfb(s)*/;
+  double mz = ival->get(MZ);
+  if(abs(1-s/(mz*mz)) < 1e-5)  // circumvent numerical instabilities near Z pole
+  {
+    double del = s/(mz*mz)-1;
+    cout << "!" << endl;
+    Cplx mats1a= compboxfb(mz*mz*(1-1.1e-5)) + compoffZfb(mz*mz*(1-1.1e-5));
+    Cplx mats1b= compboxfb(mz*mz*(1+1.1e-5)) + compoffZfb(mz*mz*(1+1.1e-5));
+    return((mats1b*(del+1.1e-5) - mats1a*(del-1.1e-5))/(2*1.1e-5));
+  }
+  else
+    return compboxfb(s)+compoffZfb(s);
 }
 
 Cplx mat_SMNNLO2::result(void) const
