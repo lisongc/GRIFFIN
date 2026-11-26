@@ -42,8 +42,8 @@ Cplx matel::coeffS(void) const
 {
   if(iff==VEC && off==VEC)
   {
-    double mz = ival->get(MZ),
-	   gz = ival->get(GamZ);
+    double mz = ival->get(MZc),
+	   gz = ival->get(GamZc);
     return(vg0(it,*ival) * vg0(ot,*ival) / (mz*mz) * (1.+ I*gz/mz));
   }
   else
@@ -54,7 +54,7 @@ Cplx matel::coeffSp(void) const
 {
   if(iff==VEC && off==VEC)
   {
-    double mz = ival->get(MZ);
+    double mz = ival->get(MZc);
     return(-vg0(it,*ival) * vg0(ot,*ival) / (mz*mz*mz*mz));
   }
   else
@@ -63,7 +63,7 @@ Cplx matel::coeffSp(void) const
 
 Cplx matel::resoffZ(void) const
 {
-  double mz = ival->get(MZ);
+  double mz = ival->get(MZc);
   double gi = g0(it,iff,*ival), gf = g0(ot,off,*ival);
   double res = gi*gf/s;
   if(it==ot)
@@ -89,8 +89,8 @@ Cplx matel::resoffZ(void) const
 
 Cplx matel::result(void) const
 {
-  double mz = ival->get(MZ),
-         gz = ival->get(GamZ);
+  double mz = ival->get(MZc),
+         gz = ival->get(GamZc);
   Cplx sminuss0(s - mz*mz, mz*gz);
   return(coeffR()/sminuss0 + resoffZ());
 }
@@ -171,7 +171,7 @@ extern const double I3f[20] = { 0,
 double az0(int type, const inval& input)
 {
   double el = sqrt(4*Pi * input.get(al)),
-         cw = input.get(MW)/input.get(MZ);
+         cw = input.get(MWc)/input.get(MZc);
   double sw = sqrt(1-cw*cw);
   
   return(I3f[type]*el/(2*sw*cw));
@@ -180,7 +180,7 @@ double az0(int type, const inval& input)
 // tree-level vector Z vertex factors
 double vz0(int type, const inval& input)
 {
-  double cw = input.get(MW)/input.get(MZ);
+  double cw = input.get(MWc)/input.get(MZc);
   return az0(type,input) * (1- 4*fabs(Qf[type])*(1 - cw*cw));
 }
 

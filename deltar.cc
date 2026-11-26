@@ -21,8 +21,8 @@ namespace griffin {
 
 double dr_SMNNLO::res2aas(void) const
 {
-  double MZs = sqr(ival->get(MZ)),
-         MWs = sqr(ival->get(MW)),
+  double MZs = sqr(ival->get(MZc)),
+         MWs = sqr(ival->get(MWc)),
          MTs = sqr(ival->get(MT)),
          MBs = sqr(ival->get(MB)),
          ALS = ival->get(als);
@@ -36,8 +36,8 @@ double dr_SMNNLO::res2aas(void) const
 
 double dr_SMNNLO::res3aas2(void) const
 {
-  double MZs = sqr(ival->get(MZ)),
-         MWs = sqr(ival->get(MW)),
+  double MZs = sqr(ival->get(MZc)),
+         MWs = sqr(ival->get(MWc)),
          MTs = sqr(ival->get(MT)),
          AL = ival->get(al) * DRHOSCHEME,
          ALS = ival->get(als);
@@ -56,8 +56,8 @@ double dr_SMNNLO::res3aas2(void) const
 
 double dr_SMNNLO::res2fb(void) const
 {
-  double MZs = sqr(ival->get(MZ)),
-         MWs = sqr(ival->get(MW)),
+  double MZs = sqr(ival->get(MZc)),
+         MWs = sqr(ival->get(MWc)),
          MTs = sqr(ival->get(MT)),
          MHs = sqr(ival->get(MH)),
          deltaAlpha = ival->get(Delal);
@@ -73,8 +73,8 @@ double dr_SMNNLO::res2fb(void) const
 
 double dr_SMNNLO::res2bb(void) const
 {
-  double MZs = sqr(ival->get(MZ)),
-         MWs = sqr(ival->get(MW)),
+  double MZs = sqr(ival->get(MZc)),
+         MWs = sqr(ival->get(MWc)),
          MHs = sqr(ival->get(MH)),
          deltaAlpha = ival->get(Delal);
 // compute O(al_b^2) correction via linear interpolation of a numerical grid
@@ -90,8 +90,8 @@ double dr_SMNNLO::res3ffa2as(void) const
 {
   double AL = ival->get(al),
 	 ALS = ival->get(als),
-	 mz = ival->get(MZ),
-	 mw = ival->get(MW),
+	 mz = ival->get(MZc),
+	 mw = ival->get(MWc),
 	 mt = ival->get(MT),
 	 deltaAlpha = ival->get(Delal),
 	 r1, r2;
@@ -111,17 +111,17 @@ double dr_SMNNLO::res3ffa2as(void) const
 void invalGmu::compute(void)
 {
   double MWsold = 0, MWscalc = 80*80;
-  double MZs = sqr(data[MZ]), GF = data[Gmu], alpha = data[al];
+  double MZs = sqr(data[MZc]), GF = data[Gmu], alpha = data[al];
   dr_SMNNLO dr(*this);
     
-  if(isfinite(data[MZ]*data[MH]*data[MT]*data[MB]*data[al]*data[als]
+  if(isfinite(data[MZc]*data[MH]*data[MT]*data[MB]*data[al]*data[als]
               *data[Delal]*data[Gmu])) // only proceed if all parameters needed
 	                               // for Delta_r are set
   {
     while(fabs(MWscalc-MWsold) > 1e-4)  // demand keV technical precision for m_W
     {
       MWsold = MWscalc;
-      data[MW] = sqrt(MWscalc);
+      data[MWc] = data[MW] = sqrt(MWscalc);
       MWscalc = MZs * (0.5 + sqrt(0.25 - 2.221441469079183*alpha/(GF*MZs) 
     			  * (1+real(dr.result()))));
     }

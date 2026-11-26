@@ -1,8 +1,8 @@
 // real part of fermionic one-loop Z self-energy for k^2=s
 double rsz1fs(double s, const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MHs = sqr(input.get(MH)),
          MTs = sqr(input.get(MT)),
          MBs = sqr(input.get(MB)),
@@ -13,8 +13,8 @@ double rsz1fs(double s, const inval& input)
 // imag. part of fermionic one-loop Z self-energy for k^2=s
 double isz1fs(double s, const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MHs = sqr(input.get(MH)),
          MTs = sqr(input.get(MT)),
          MBs = sqr(input.get(MB)),
@@ -25,8 +25,8 @@ double isz1fs(double s, const inval& input)
 // real part of bosonic one-loop Z self-energy for k^2=s
 double rsz1bs(double s, const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MHs = sqr(input.get(MH)),
          MTs = sqr(input.get(MT)),
          MBs = sqr(input.get(MB)),
@@ -37,8 +37,8 @@ double rsz1bs(double s, const inval& input)
 // imag. part of bosonic one-loop Z self-energy for k^2=s
 double isz1bs(double s, const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MHs = sqr(input.get(MH)),
          MTs = sqr(input.get(MT)),
          MBs = sqr(input.get(MB)),
@@ -49,8 +49,8 @@ double isz1bs(double s, const inval& input)
 // real part of fermionic one-loop photon self-energy for k^2=s
 double rsg1fs(double s, const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MHs = sqr(input.get(MH)),
          MTs = sqr(input.get(MT)),
          MBs = sqr(input.get(MB)),
@@ -62,8 +62,8 @@ double rsg1fs(double s, const inval& input)
 // imag. part of fermionic one-loop photon self-energy for k^2=s
 double isg1fs(double s, const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MHs = sqr(input.get(MH)),
          MTs = sqr(input.get(MT)),
          MBs = sqr(input.get(MB)),
@@ -74,8 +74,8 @@ double isg1fs(double s, const inval& input)
 // real part of bosonic one-loop photon self-energy for k^2=s
 double rsg1bs(double s, const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MHs = sqr(input.get(MH)),
          MTs = sqr(input.get(MT)),
          MBs = sqr(input.get(MB)),
@@ -86,8 +86,8 @@ double rsg1bs(double s, const inval& input)
 // imag. part of bosonic one-loop photon self-energy for k^2=s
 double isg1bs(double s, const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MHs = sqr(input.get(MH)),
          MTs = sqr(input.get(MT)),
          MBs = sqr(input.get(MB)),
@@ -98,8 +98,8 @@ double isg1bs(double s, const inval& input)
 // real part of fermionic one-loop Z vertex factor for k^2=s
 double rz1fs(int type, int form, double s, const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MHs = sqr(input.get(MH)),
          MTs = sqr(input.get(MT)),
          MBs = sqr(input.get(MB)),
@@ -164,8 +164,8 @@ double rz1fs(int type, int form, double s, const inval& input)
 // imag. part of fermionic one-loop Z vertex factor for k^2=s
 double iz1fs(int type, int form, double s, const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MHs = sqr(input.get(MH)),
          MTs = sqr(input.get(MT)),
          MBs = sqr(input.get(MB)),
@@ -229,8 +229,8 @@ double iz1fs(int type, int form, double s, const inval& input)
 // real part of bosonic one-loop Z vertex factor for k^2=s
 double rz1bs(int type, int form, double s, const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MHs = sqr(input.get(MH)),
          MTs = sqr(input.get(MT)),
          MBs = sqr(input.get(MB)),
@@ -294,8 +294,8 @@ double rz1bs(int type, int form, double s, const inval& input)
 // imag. part of bosonic one-loop Z vertex factor for k^2=s
 double iz1bs(int type, int form, double s, const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MHs = sqr(input.get(MH)),
          MTs = sqr(input.get(MT)),
          MBs = sqr(input.get(MB)),
@@ -359,8 +359,8 @@ double iz1bs(int type, int form, double s, const inval& input)
 // real part of fermionic one-loop photon vertex factor for k^2=s
 double rg1fs(int type, int form, double s, const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MHs = sqr(input.get(MH)),
          MTs = sqr(input.get(MT)),
          MBs = sqr(input.get(MB)),
@@ -424,8 +424,8 @@ double rg1fs(int type, int form, double s, const inval& input)
 // imag. part of fermionic one-loop photon vertex factor for k^2=s
 double ig1fs(int type, int form, double s, const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MHs = sqr(input.get(MH)),
          MTs = sqr(input.get(MT)),
          MBs = sqr(input.get(MB)),
@@ -489,8 +489,8 @@ double ig1fs(int type, int form, double s, const inval& input)
 // real part of bosonic one-loop photon vertex factor for k^2=s
 double rg1bs(int type, int form, double s, const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MHs = sqr(input.get(MH)),
          MTs = sqr(input.get(MT)),
          MBs = sqr(input.get(MB)),
@@ -554,8 +554,8 @@ double rg1bs(int type, int form, double s, const inval& input)
 // imag. part of bosonic one-loop photon vertex factor for k^2=s
 double ig1bs(int type, int form, double s, const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MHs = sqr(input.get(MH)),
          MTs = sqr(input.get(MT)),
          MBs = sqr(input.get(MB)),

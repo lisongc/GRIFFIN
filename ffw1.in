@@ -1,7 +1,7 @@
 double w1f(const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MTs = sqr(input.get(MT)),
          AL = input.get(al),
          deltaAlpha = input.get(Delal);

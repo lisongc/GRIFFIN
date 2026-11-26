@@ -2,12 +2,12 @@
 // terms with [log(1-s/s0)-log(1-s/mz^2)] to the case for arbitrary s
 Cplx B1s0(int it, int ot, int if1, int of1, double s, double cost, const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MTs = sqr(input.get(MT)),
          AL = input.get(al),
          MIs, MFs;
-  Cplx s0 = MZs - I*input.get(MZ)*input.get(GamZ),
+  Cplx s0 = MZs - I*input.get(MZc)*input.get(GamZc),
        res = 0;
   if(it==BQU)
     MIs = MTs;

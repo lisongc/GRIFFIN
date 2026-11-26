@@ -1,12 +1,12 @@
 // one-loop box diagrams for s=mz^2
 Cplx B1(int it, int ot, int if1, int of1, double s, double cost, const inval& input, int AA, int AZ, double gzflag)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MTs = sqr(input.get(MT)),
          AL = input.get(al),
          MIs, MFs;
-  Cplx s0 = MZs - gzflag*I*input.get(MZ)*input.get(GamZ),
+  Cplx s0 = MZs - gzflag*I*input.get(MZc)*input.get(GamZc),
        res = 0;
   if(it==BQU)
     MIs = MTs;

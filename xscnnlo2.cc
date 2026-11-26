@@ -23,7 +23,7 @@ namespace griffin {
 
 Cplx mat_SMNNLO2::compoffZ2f(double sval) const
 {
-  double mz = ival->get(MZ);
+  double mz = ival->get(MZc);
   double gie0 = g0(it,iff,*ival), gjf0 = g0(ot,off,*ival),
          zie0 = z0(it,iff,*ival), zjf0 = z0(ot,off,*ival);
   Cplx zie1 = Cplx(rz1fs(it,iff,sval,*ival), iz1fs(it,iff,sval,*ival)),
@@ -50,7 +50,7 @@ Cplx mat_SMNNLO2::resoffZ2f(void) const
 {
   if(it==ot)
     cerr << "The case of identical initial and final flavors has not been implemented yet" << endl;
-  double mz = ival->get(MZ);
+  double mz = ival->get(MZc);
   if(abs(1-s/(mz*mz)) < 4e-4)  // circumvent numerical instabilities near Z pole
   {
     double del = s/(mz*mz)-1;
@@ -85,7 +85,7 @@ Cplx linex3dc(double *axis1, int len1,
 
 Cplx mat_SMNNLO2::compoffZfb(double sval) const
 {
-  double mz = ival->get(MZ);
+  double mz = ival->get(MZc);
   double MZs = sqr(mz),
          MTs = sqr(ival->get(MT)),
          MHs = sqr(ival->get(MH)),
@@ -379,8 +379,8 @@ Cplx linex3dc3(double *axis1, int len1,
 
 Cplx mat_SMNNLO2::compboxfb(double sval) const
 {
-  double MZs = sqr(ival->get(MZ)),
-         MWs = sqr(ival->get(MW)),
+  double MZs = sqr(ival->get(MZc)),
+         MWs = sqr(ival->get(MWc)),
          MTs = sqr(ival->get(MT)),
          AL = ival->get(al);
   double SWsq = 1-MWs/MZs, CWsq = MWs/MZs;
@@ -750,8 +750,8 @@ Cplx mat_SMNNLO2::compboxfb(double sval) const
 
 Cplx mat_SMNNLO2::resvpol(void) const
 {
-  double MZs = sqr(ival->get(MZ)),
-         MWs = sqr(ival->get(MW)),
+  double MZs = sqr(ival->get(MZc)),
+         MWs = sqr(ival->get(MWc)),
          MTs = sqr(ival->get(MT)),
          AL = ival->get(al);
   double SWsq = 1-MWs/MZs, CWsq = MWs/MZs, LMF, fac;
@@ -765,7 +765,7 @@ Cplx mat_SMNNLO2::resvpol(void) const
   // factors:
   for(i = ME; i <= MT; i++)
   {
-    LMF = log(ival->get(i)/ival->get(MZ));  
+    LMF = log(ival->get(i)/ival->get(MZc));  
     if(i>=ME && i<=ML) fac = 1;
     if(i>=MD && i<=MB) fac = 3*(1/3.)*(1/3.);
     if(i>=MU && i<=MT) fac = 3*(2/3.)*(2/3.);
@@ -862,7 +862,7 @@ Cplx mat_SMNNLO2::resoffZfb(void) const
     cerr << "The case of neutrinos or bottom quarks has not been implemented yet" << endl;
     return(0);
   }
-  double mz = ival->get(MZ);
+  double mz = ival->get(MZc);
   if(abs(1-s/(mz*mz)) < 1e-5)  // circumvent numerical instabilities near Z pole
   {
     double del = s/(mz*mz)-1;
@@ -877,8 +877,8 @@ Cplx mat_SMNNLO2::resoffZfb(void) const
 
 Cplx mat_SMNNLO2::result(void) const
 {
-  double mz = ival->get(MZ),
-         gz = ival->get(GamZ);
+  double mz = ival->get(MZc),
+         gz = ival->get(GamZc);
   Cplx sminuss0(s - mz*mz, mz*gz);
   return(coeffR()/sminuss0 + resoffZ() + resvpol());
 }

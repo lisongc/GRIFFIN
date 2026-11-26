@@ -21,8 +21,8 @@ namespace griffin {
 // (which stem from photon-Z mixing as the only s-dependent contribution)
 Cplx zhataas(double s, const inval* ival)
 {
-  double MZs = sqr(ival->get(MZ)),
-         MWs = sqr(ival->get(MW)),
+  double MZs = sqr(ival->get(MZc)),
+         MWs = sqr(ival->get(MWc)),
          MTs = sqr(ival->get(MT)),
          MBs = sqr(ival->get(MB)),
          ALpi = ival->get(al)/Pi,
@@ -57,7 +57,7 @@ Cplx zhataas(double s, const inval* ival)
 // O(aas) corrections to the renormalized photon self-energy
 Cplx aahataas(double s, const inval* ival)
 {
-  double MZs = sqr(ival->get(MZ)),
+  double MZs = sqr(ival->get(MZc)),
          MTs = sqr(ival->get(MT)),
          MBs = sqr(ival->get(MB)),
          ALpi = ival->get(al)/Pi,
@@ -89,8 +89,8 @@ Cplx aahataas(double s, const inval* ival)
 // O(aas) corrections to the renormalized Z-boson self-energy
 Cplx zzhataas(double s, const inval* ival)
 {
-  double MZs = sqr(ival->get(MZ)),
-         MWs = sqr(ival->get(MW)),
+  double MZs = sqr(ival->get(MZc)),
+         MWs = sqr(ival->get(MWc)),
          MTs = sqr(ival->get(MT)),
          MBs = sqr(ival->get(MB)),
          ALpi = ival->get(al)/Pi,
@@ -156,14 +156,14 @@ Cplx mat_SMaas::coeffR(void) const
     return 0;                 // Bhabha-like t-channel contributions, which does
                               // not have a s-channel resonance 
 
-  double mz = ival->get(MZ),
-	 gz = ival->get(GamZ);
+  double mz = ival->get(MZc),
+	 gz = ival->get(GamZc);
   double QWe, QWf, IVe, IVf, rIAA, xI, IVe2, IVf2, rIAA2,
          zie0 = z0(it,iff,*ival), zjf0 = z0(ot,off,*ival),
 	 iszp1 = isz1fp(*ival)+isz1bp(*ival), 
 	 iszpp1 = isz1fpp(*ival)+isz1bpp(*ival);
   double MZs = mz*mz,
-         MWs = sqr(ival->get(MW)),
+         MWs = sqr(ival->get(MWc)),
 	 ALpi = (ival->get(al))/Pi,
          ALS = ival->get(als);
 #include "imaas.in"
@@ -206,7 +206,7 @@ Cplx mat_SMaas::coeffR(void) const
 
 Cplx mat_SMaas::resoffZaas(void) const
 {
-  double mz = ival->get(MZ);
+  double mz = ival->get(MZc);
   double gie0 = g0(it,iff,*ival), gjf0 = g0(ot,off,*ival),
          zie0 = z0(it,iff,*ival), zjf0 = z0(ot,off,*ival);
   Cplx zhat1 = zhataas(s,ival),
@@ -221,8 +221,8 @@ Cplx mat_SMaas::resoffZaas(void) const
 
 Cplx mat_SMaas::result(void) const
 {
-  double mz = ival->get(MZ),
-         gz = ival->get(GamZ);
+  double mz = ival->get(MZc),
+         gz = ival->get(GamZc);
   Cplx sminuss0(s - mz*mz, mz*gz);
   return(coeffR()/sminuss0 + resoffZ());
 }

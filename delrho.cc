@@ -65,8 +65,8 @@ double Rmt4(double ht)
 
 double delrho2a2(const inval* ival)   // yt^4 corrections to \Delta\rho
 {
-  double MZs = sqr(ival->get(MZ)),
-         MWs = sqr(ival->get(MW)),
+  double MZs = sqr(ival->get(MZc)),
+         MWs = sqr(ival->get(MWc)),
          MHs = sqr(ival->get(MH)),
          MTs = sqr(ival->get(MT)),
          AL = ival->get(al) * DRHOSCHEME,
@@ -76,8 +76,8 @@ double delrho2a2(const inval* ival)   // yt^4 corrections to \Delta\rho
 
 double delrho2aas(const inval* ival)  // yt^2*as corrections to \Delta\rho
 {
-  double MZs = sqr(ival->get(MZ)),
-         MWs = sqr(ival->get(MW)),
+  double MZs = sqr(ival->get(MZc)),
+         MWs = sqr(ival->get(MWc)),
          MTs = sqr(ival->get(MT)),
          AL = ival->get(al) * DRHOSCHEME,
          ALS = ival->get(als);
@@ -87,8 +87,8 @@ double delrho2aas(const inval* ival)  // yt^2*as corrections to \Delta\rho
 
 double delrho3a2as(const inval* ival) // yt^4*as corrections to \Delta\rho
 {
-  double MZs = sqr(ival->get(MZ)),
-         MWs = sqr(ival->get(MW)),
+  double MZs = sqr(ival->get(MZc)),
+         MWs = sqr(ival->get(MWc)),
          MTs = sqr(ival->get(MT)),
 	 r = ival->get(MH)/ival->get(MT),
          AL = ival->get(al) * DRHOSCHEME,
@@ -109,8 +109,8 @@ double delrho3a2as(const inval* ival) // yt^4*as corrections to \Delta\rho
 
 double delrho3a3(const inval* ival)   // yt^6 corrections to \Delta\rho
 {
-  double MZs = sqr(ival->get(MZ)),
-         MWs = sqr(ival->get(MW)),
+  double MZs = sqr(ival->get(MZc)),
+         MWs = sqr(ival->get(MWc)),
          MTs = sqr(ival->get(MT)),
 	 r = ival->get(MH)/ival->get(MT),
          AL = ival->get(al) * DRHOSCHEME;
@@ -130,8 +130,8 @@ double delrho3a3(const inval* ival)   // yt^6 corrections to \Delta\rho
 
 double delrho3aas2(const inval* ival) // yt^2*as^2 corrections to \Delta\rho
 {
-  double MZs = sqr(ival->get(MZ)),
-         MWs = sqr(ival->get(MW)),
+  double MZs = sqr(ival->get(MZc)),
+         MWs = sqr(ival->get(MWc)),
          MTs = sqr(ival->get(MT)),
          AL = ival->get(al) * DRHOSCHEME,
          ALS = ival->get(als);
@@ -141,8 +141,8 @@ double delrho3aas2(const inval* ival) // yt^2*as^2 corrections to \Delta\rho
 
 double delrho4aas3(const inval* ival) // yt^2*as^3 corrections to \Delta\rho
 {
-  double MZs = sqr(ival->get(MZ)),
-         MWs = sqr(ival->get(MW)),
+  double MZs = sqr(ival->get(MZc)),
+         MWs = sqr(ival->get(MWc)),
          MTs = sqr(ival->get(MT)),
          AL = ival->get(al) * DRHOSCHEME,
          ALS = ival->get(als);

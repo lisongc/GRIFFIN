@@ -16,8 +16,8 @@ namespace griffin {
  There can be derived versions that, e.g., compute MW from Gmu.
 ******************************************************************************/
 #define SIZE1 100 // default for data array
-#define MW 0
-#define MZ 1
+#define MWc 0  // pole mass
+#define MZc 1  // pole mass
 #define MH 2
 #define ME 3
 #define MM 4
@@ -33,13 +33,25 @@ namespace griffin {
 #define Delal 14
 #define Delalhad 15
 #define Gmu 16
-#define GamW 17
-#define GamZ 18
+#define GamWc 17  // width defined according to complex pole
+#define GamZc 18  // width defined according to complex pole
+#define GWc 17
+#define GZc 18
+#define MW 20  // input mass (could be different than MWc)
+#define MZ 21  // input mass (could be different than MZc)
+#define GamW 22  // input mass (could be different than GamWc)
+#define GamZ 23  // input mass (could be different than GamZc)
 
 class inval {
 protected:
   std::vector<double> data;
-  virtual void compute(void) {};  // compute some input pars. in terms of others
+  virtual void compute(void)    // compute some input pars. in terms of others
+  {
+    data[MWc] = data[MW];
+    data[MZc] = data[MZ];
+    data[GamWc] = data[GamW];
+    data[GamZc] = data[GamZ];
+  };
 
 public:
   inval(const int sizealloc) : data(sizealloc, NAN) {};

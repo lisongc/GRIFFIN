@@ -1,7 +1,7 @@
 double dr_SMNLO::res1f(void) const
 {
-  double MZs = sqr(ival->get(MZ)),
-         MWs = sqr(ival->get(MW)),
+  double MZs = sqr(ival->get(MZc)),
+         MWs = sqr(ival->get(MWc)),
          MTs = sqr(ival->get(MT)),
          MBs = sqr(ival->get(MB)),
          AL = ival->get(al),
@@ -11,8 +11,8 @@ double dr_SMNLO::res1f(void) const
 
 double dr_SMNLO::res1b(void) const
 {
-  double MZs = sqr(ival->get(MZ)),
-         MWs = sqr(ival->get(MW)),
+  double MZs = sqr(ival->get(MZc)),
+         MWs = sqr(ival->get(MWc)),
          MHs = sqr(ival->get(MH)),
          AL = ival->get(al);
   return((AL*A0fin(MHs)*(-(MHs*MWs*(MWs - 4*MZs)) + (MWs - MZs)*sqr(MHs) - 12*MZs*sqr(MWs)))/(48.*(MHs - MWs)*(MWs - MZs)*Pi*sqr(MWs)) + (AL*(2*MWs - MZs)*MZs*real(B0fin(MWs,MHs,MWs))*(-4*MHs*MWs + sqr(MHs) + 12*sqr(MWs)))/(48.*Pi*sqr(MWs)*sqr(MWs - MZs)) - (AL*real(B0fin(MZs,MHs,MZs))*(-4*MHs*MZs + sqr(MHs) + 12*sqr(MZs)))/(48.*Pi*sqr(MWs - MZs)) + (AL*(-12*MWs*MZs*log(MWs/MZs)*(6*MWs*MZs + 2*sqr(MWs) - 3*sqr(MZs)) + (MWs - MZs)*(408*MZs*sqr(MWs) - 314*MWs*sqr(MZs) - (MHs + MZs)*sqr(MZs) + 96*trip(MWs))))/(96.*MWs*MZs*Pi*sqr(MWs - MZs)) - (AL*real(B0fin(MZs,MWs,MWs))*(-68*MZs*sqr(MWs) + 16*MWs*sqr(MZs) - 48*trip(MWs) + trip(MZs)))/(48.*MZs*Pi*sqr(MWs - MZs)) - (AL*real(B0fin(MWs,MZs,MWs))*(96*powint(MWs,4) + powint(MZs,4) - 100*sqr(MWs)*sqr(MZs) + 88*MZs*trip(MWs) + 14*MWs*trip(MZs)))/(48.*Pi*sqr(MWs)*sqr(MWs - MZs)) + (AL*A0fin(MZs)*(12*powint(MWs,4) + powint(MZs,4) - MZs*(MHs + 74*MZs)*sqr(MWs) + 84*MZs*trip(MWs) + 15*MWs*trip(MZs)))/(48.*MZs*Pi*sqr(MWs)*sqr(MWs - MZs)) - (AL*A0fin(MWs)*((2*MWs - MZs)*sqr(MHs)*sqr(MZs) + MWs*(48*powint(MWs,4) + powint(MZs,4) + 4*sqr(MWs)*sqr(MZs) - 16*MZs*trip(MWs) + MWs*trip(MZs)) - MHs*(48*powint(MWs,4) + powint(MZs,4) - 3*sqr(MWs)*sqr(MZs) - 16*MZs*trip(MWs) + 9*MWs*trip(MZs))))/(48.*(-MHs + MWs)*MZs*Pi*sqr(MWs)*sqr(MWs - MZs)));
@@ -20,8 +20,8 @@ double dr_SMNLO::res1b(void) const
 
 double dr_SMNNLO::res2ff(void) const
 {
-  double MZs = sqr(ival->get(MZ)),
-         MWs = sqr(ival->get(MW)),
+  double MZs = sqr(ival->get(MZc)),
+         MWs = sqr(ival->get(MWc)),
          MTs = sqr(ival->get(MT)),
          AL = ival->get(al),
          deltaAlpha = ival->get(Delal);

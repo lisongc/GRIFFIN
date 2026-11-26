@@ -1,7 +1,7 @@
 double zaas(int type, int form, const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MTs = sqr(input.get(MT)),
          AL = input.get(al),
          AlphaSMZ = input.get(als),          res;

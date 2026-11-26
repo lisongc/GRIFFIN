@@ -1,7 +1,7 @@
 double SW_SMNNLO::res2ff(void) const
 {
-  double MZs = sqr(ival->get(MZ)),
-         MWs = sqr(ival->get(MW)),
+  double MZs = sqr(ival->get(MZc)),
+         MWs = sqr(ival->get(MWc)),
          MTs = sqr(ival->get(MT)),
          AL = ival->get(al),
          deltaAlpha = ival->get(Delal);

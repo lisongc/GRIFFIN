@@ -19,8 +19,8 @@ Cplx mat_SMNNLO::coeffR(void) const
     return 0;                 // Bhabha-like t-channel contributions, which does
                               // not have a s-channel resonance 
   
-  double mz = ival->get(MZ),
-	 gz = ival->get(GamZ);
+  double mz = ival->get(MZc),
+	 gz = ival->get(GamZc);
   double QWe, QWf, IVe, IVf, rIAA, xI,
          zie0 = z0(it,iff,*ival), zjf0 = z0(ot,off,*ival),
 	 iszp1 = isz1fp(*ival)+isz1bp(*ival), 
@@ -60,8 +60,8 @@ Cplx mat_SMNNLO::coeffR(void) const
 
 Cplx mat_SMNNLO::coeffS1f(void) const
 {
-  double mz = ival->get(MZ),
-	 gz = ival->get(GamZ);
+  double mz = ival->get(MZc),
+	 gz = ival->get(GamZc);
   double gie0 = g0(it,iff,*ival), gjf0 = g0(ot,off,*ival),
          zie0 = z0(it,iff,*ival), zjf0 = z0(ot,off,*ival);
   Cplx zpie1 = Cplx(rz1fp(it,iff,*ival), iz1fp(it,iff,*ival)),
@@ -77,8 +77,8 @@ Cplx mat_SMNNLO::coeffS1f(void) const
 
 Cplx mat_SMNNLO::coeffS1b(void) const
 {
-  double mz = ival->get(MZ),
-	 gz = ival->get(GamZ);
+  double mz = ival->get(MZc),
+	 gz = ival->get(GamZc);
   double gie0 = g0(it,iff,*ival), gjf0 = g0(ot,off,*ival),
          zie0 = z0(it,iff,*ival), zjf0 = z0(ot,off,*ival);
   Cplx zpie1 = Cplx(rz1bp(it,iff,*ival), iz1bp(it,iff,*ival)),
@@ -95,7 +95,7 @@ Cplx mat_SMNNLO::coeffS1b(void) const
 
 Cplx resoffZ1fschan(int it, int ot, int iff, int off, double s, const inval& ival)
 {
-  double mz = ival.get(MZ);
+  double mz = ival.get(MZc);
   double gie0 = g0(it,iff,ival), gjf0 = g0(ot,off,ival),
          zie0 = z0(it,iff,ival), zjf0 = z0(ot,off,ival);
   Cplx zie1 = Cplx(rz1fs(it,iff,s,ival), iz1fs(it,iff,s,ival)),
@@ -117,7 +117,7 @@ Cplx resoffZ1fschan(int it, int ot, int iff, int off, double s, const inval& iva
 
 Cplx mat_SMNNLO::resoffZ1f(void) const
 {
-  double mz = ival->get(MZ);
+  double mz = ival->get(MZc);
   Cplx mats1, mats1b;
   if(abs(1-s/(mz*mz)) < 1e-5)
   {
@@ -165,7 +165,7 @@ Cplx mat_SMNNLO::resoffZ1f(void) const
 Cplx resoffZ1bschan(int it, int ot, int iff, int off, double s, double cost,
 		    const inval& ival)
 {
-  double mz = ival.get(MZ);
+  double mz = ival.get(MZc);
   double gie0 = g0(it,iff,ival), gjf0 = g0(ot,off,ival),
          zie0 = z0(it,iff,ival), zjf0 = z0(ot,off,ival);
   Cplx zie1 = Cplx(rz1bs(it,iff,s,ival), iz1bs(it,iff,s,ival)),
@@ -189,7 +189,7 @@ Cplx resoffZ1bschan(int it, int ot, int iff, int off, double s, double cost,
 
 Cplx mat_SMNNLO::resoffZ1b(void) const
 {
-  double mz = ival->get(MZ);
+  double mz = ival->get(MZc);
   Cplx mats1, mats1b;
   if(abs(1-s/(mz*mz)) < 1e-5)
   {
@@ -254,8 +254,8 @@ Cplx mat_SMNNLO::resoffZ1b(void) const
 
 Cplx mat_SMNNLO::result(void) const
 {
-  double mz = ival->get(MZ),
-         gz = ival->get(GamZ);
+  double mz = ival->get(MZc),
+         gz = ival->get(GamZc);
   Cplx sminuss0(s - mz*mz, mz*gz);
   return(coeffR()/sminuss0 + resoffZ());
 }

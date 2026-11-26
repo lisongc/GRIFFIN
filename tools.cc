@@ -18,7 +18,7 @@ double partzwidth(FA_SMLO& fa, FV_SMLO& fv, const int type,
 {
   double alp = input.get(al)/Pi * (1+ input.get(Delal)), 
          alsp = input.get(als)/Pi;
-  double x = sqr(input.get(MZ)/input.get(MT));
+  double x = sqr(input.get(MZc)/input.get(MT));
   double mf, fac, y, RV, RA;
   switch(type)
   {
@@ -37,7 +37,7 @@ double partzwidth(FA_SMLO& fa, FV_SMLO& fv, const int type,
   }
   // QCD+QED corrections from Phys.Rep.277,189; PRL 101,012002; PRL 108,222003;
   //  PLB 287,209
-  y = sqr(mf/input.get(MZ));
+  y = sqr(mf/input.get(MZc));
   RV = 1+ 0.75*sqr(Qf[type])*alp + alsp
        + (-1.1529539789360381 + x*(0.13037037037037036 
            - 0.02962962962962963*log(x)))*sqr(Qf[type])*sqr(alp)
@@ -57,8 +57,8 @@ double partzwidth(FA_SMLO& fa, FV_SMLO& fv, const int type,
   fv.setftype(type);
   fv.setinput(input);
   if(scheme == RUNWIDTHSCHEME)
-    fac *= sqrt(1+sqr(input.get(GamZ)/input.get(MZ)));
-  return(input.get(MZ)*fac/(12*Pi) 
+    fac *= sqrt(1+sqr(input.get(GamZc)/input.get(MZc)));
+  return(input.get(MZc)*fac/(12*Pi) 
   	 * (RA*real(fa.result()) + RV*real(fv.result())));
 }
 

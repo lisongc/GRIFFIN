@@ -1,7 +1,7 @@
 Cplx szt2f(double s, const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MHs = sqr(input.get(MH)),
          MTs = sqr(input.get(MT)),
          AL = input.get(al),
@@ -11,8 +11,8 @@ Cplx szt2f(double s, const inval& input)
 
 Cplx sg2f(double s, const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MHs = sqr(input.get(MH)),
          MTs = sqr(input.get(MT)),
          AL = input.get(al),
@@ -22,8 +22,8 @@ Cplx sg2f(double s, const inval& input)
 
 Cplx zt2f(int type, int form, double s, const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MHs = sqr(input.get(MH)),
          MTs = sqr(input.get(MT)),
          AL = input.get(al),
@@ -82,8 +82,8 @@ Cplx zt2f(int type, int form, double s, const inval& input)
 
 Cplx g2f(int type, int form, double s, const inval& input)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MHs = sqr(input.get(MH)),
          MTs = sqr(input.get(MT)),
          AL = input.get(al),

@@ -1,10 +1,10 @@
 // log(1-s/s0) terms for two-loop box diagrams
 void Baafbs0(double s, double cost, const inval& input, Cplx& reszza0, Cplx& reszza1, Cplx& resaza0, Cplx& resaza1)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MTs = sqr(input.get(MT));
-  Cplx s0 = MZs - I*input.get(MZ)*input.get(GamZ);
+  Cplx s0 = MZs - I*input.get(MZc)*input.get(GamZc);
   resaza0 = (Cplx(0,20)*cost*Pi*(cost*log(1/(1 - cost)) - log(-2/(-1 + cost)) - cost*log(1/(1 + cost)) - log(2/(1 + cost)))*log(1 - s/s0))/(-1 + cost);
   resaza1 = (Cplx(0,-20)*Pi*(-(cost*log(1/(1 - cost))) + log(-2/(-1 + cost)) + cost*log(1/(1 + cost)) + log(2/(1 + cost)))*log(1 - s/s0))/(-1 + cost);
   reszza0 = (Cplx(0,4)*Pi*log(1 - s/s0)*(cost*(-1 + log(-4/(-1 + sqr(cost)))) + log(-((-1 + cost)/(1 + cost)))*(-1 + sqr(cost)))*(-200*MWs*MZs + 160*sqr(MWs) + 103*sqr(MZs)))/(-1 + cost);

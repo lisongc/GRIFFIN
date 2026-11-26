@@ -20,8 +20,8 @@ namespace griffin {
 
 double SW_SMNNLO::res2aas(void) const
 {
-  double MZs = sqr(ival->get(MZ)),
-         MWs = sqr(ival->get(MW)),
+  double MZs = sqr(ival->get(MZc)),
+         MWs = sqr(ival->get(MWc)),
          MTs = sqr(ival->get(MT)),
          MBs = sqr(ival->get(MB)),
          ALS = ival->get(als);
@@ -45,8 +45,8 @@ double SW_SMNNLO::res2aas(void) const
 
 double SW_SMNNLO::res2fb(void) const
 {
-  double MZs = sqr(ival->get(MZ)),
-         MWs = sqr(ival->get(MW)),
+  double MZs = sqr(ival->get(MZc)),
+         MWs = sqr(ival->get(MWc)),
          MTs = sqr(ival->get(MT)),
          MHs = sqr(ival->get(MH)),
          ALS = ival->get(als),
@@ -98,8 +98,8 @@ double SW_SMNNLO::res2fb(void) const
 
 double SW_SMNNLO::res2bb(void) const
 {
-  double mz = ival->get(MZ),
-         mw = ival->get(MW),
+  double mz = ival->get(MZc),
+         mw = ival->get(MWc),
          mh = ival->get(MH),
          mt = ival->get(MT),
          deltaAlpha = ival->get(Delal);
@@ -149,8 +149,8 @@ double SW_SMNNLO::res3ffa2as(void) const
 {
   double AL = ival->get(al),
 	 ALS = ival->get(als),
-	 mz = ival->get(MZ),
-	 mw = ival->get(MW),
+	 mz = ival->get(MZc),
+	 mw = ival->get(MWc),
 	 mt = ival->get(MT),
 	 deltaAlpha = ival->get(Delal),
 	 r1, r2;
@@ -187,7 +187,7 @@ Cplx SW_SMNNLO::errest(void) const
 
 double FA_SMNNLO::delrhofac(void) const
 {
-  double cws = sqr(ival->get(MW)/ival->get(MZ)),
+  double cws = sqr(ival->get(MWc)/ival->get(MZc)),
          alp = ival->get(al);
   return(alp*Pi*(1-2*cws)/(4*cws*sqr(1-cws)));
 }
@@ -196,8 +196,8 @@ double FA_SMNNLO::delrhofac(void) const
 
 double FA_SMNNLO::res2aas(void) const
 {
-  double MZs = sqr(ival->get(MZ)),
-         MWs = sqr(ival->get(MW)),
+  double MZs = sqr(ival->get(MZc)),
+         MWs = sqr(ival->get(MWc)),
          MTs = sqr(ival->get(MT)),
          MBs = sqr(ival->get(MB)),
          ALS = ival->get(als);
@@ -222,8 +222,8 @@ double FA_SMNNLO::res2aas(void) const
 
 double FA_SMNNLO::res2fb(void) const
 {
-  double MZs = sqr(ival->get(MZ)),
-         MWs = sqr(ival->get(MW)),
+  double MZs = sqr(ival->get(MZc)),
+         MWs = sqr(ival->get(MWc)),
          MTs = sqr(ival->get(MT)),
          MHs = sqr(ival->get(MH)),
          ALS = ival->get(als),
@@ -278,8 +278,8 @@ double FA_SMNNLO::res2fb(void) const
 
 double FA_SMNNLO::res2bb(void) const
 {
-  double mz = ival->get(MZ),
-         mw = ival->get(MW),
+  double mz = ival->get(MZc),
+         mw = ival->get(MWc),
          mh = ival->get(MH),
          mt = ival->get(MT),
          deltaAlpha = ival->get(Delal);
@@ -347,8 +347,8 @@ double FA_SMNNLO::res3ffa2as(void) const
 { 
   double AL = ival->get(al),
 	 ALS = ival->get(als),
-	 mz = ival->get(MZ),
-	 mw = ival->get(MW),
+	 mz = ival->get(MZc),
+	 mw = ival->get(MWc),
 	 mt = ival->get(MT),
 	 deltaAlpha = ival->get(Delal),
 	 r1, r2;

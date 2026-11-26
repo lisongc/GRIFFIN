@@ -1,8 +1,8 @@
 // one-loop box diagrams for arbitrary s
 Cplx B1s(int it, int ot, int if1, int of1, double s, double t, const inval& input, int AA, int AZ, int LS, int ZZ, int WW)
 {
-  double MZs = sqr(input.get(MZ)),
-         MWs = sqr(input.get(MW)),
+  double MZs = sqr(input.get(MZc)),
+         MWs = sqr(input.get(MWc)),
          MTs = sqr(input.get(MT)),
          AL = input.get(al),
          MIs, MFs;
