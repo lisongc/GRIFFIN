@@ -325,5 +325,6 @@ published release.
 The authors consent to external users using, reproducing, forking and
 distributing this repository's content with appropriate citation.
 
+- Jackson Wallace: ejw108@pitt.edu
 - Ayres Freitas: afreitas@pitt.edu
-- Lisong Chen: lisong.chen@kit.edu
+- Lisong Chen: lichen@uni-minz.de
