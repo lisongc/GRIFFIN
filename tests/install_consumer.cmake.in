@@ -22,8 +22,12 @@ configure_file("@PROJECT_SOURCE_DIR@/tests/installed_api/CMakeLists.txt"
   "${workspace}/source/CMakeLists.txt" COPYONLY)
 configure_file("@PROJECT_SOURCE_DIR@/examples/smeft_example.cc"
   "${workspace}/source/smeft_example.cc" COPYONLY)
-configure_file("@PROJECT_SOURCE_DIR@/tests/test_public_api.cc"
-  "${workspace}/source/test_public_api.cc" COPYONLY)
+foreach(source IN ITEMS test_public_api.cc
+    test_partonic_amplitudes.cc test_smeft_valg.cc test_smeft_templates.cc
+    reference_scattering.h template_observables.h gmu_equation_check.h)
+  configure_file("@PROJECT_SOURCE_DIR@/tests/${source}"
+    "${workspace}/source/${source}" COPYONLY)
+endforeach()
 
 checked_command("Configure installed-header-only consumer"
   "@CMAKE_COMMAND@" "${workspace}/source"

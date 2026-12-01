@@ -11,9 +11,11 @@ A. Denner, U. Nierste, R. Scharf, Nucl.Phys.B 367 (1991) 637-656
 #include "griffin/numerics/li.h"
 //#include "real.h"
 
+#include <sstream>
+#include <stdexcept>
+
 namespace griffin {
 
-#define Errstream cerr
 #define ZERO_LIMIT 1e-14
 #define ZEROS_LIMIT 1e-8
 #define db0 double(0)
@@ -308,8 +310,11 @@ Cplx D0(double ps10, double ps20, double ps30, double ps40, double s12,
     }
     else
     {
-        Errstream << " the rest part is yet to be done" << endl;
-        return ((0));
+        std::ostringstream message;
+        message << "D0 is not implemented for the squared-mass configuration: msq0="
+                << msq0 << ", msq1=" << msq1 << ", msq2=" << msq2
+                << ", msq3=" << msq3;
+        throw std::domain_error(message.str());
     }
 }
 

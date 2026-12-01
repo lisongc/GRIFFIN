@@ -73,23 +73,23 @@ void close(Cplx actual, Cplx expected, const char* message)
 SMval makeInput()
 {
   SMval input;
-  input.set(InputPar::ZMassExperiment,91.1876);
-  input.set(InputPar::WMassExperiment,80.377);
-  input.set(InputPar::ZWidthExperiment,2.4952);
-  input.set(InputPar::WWidthExperiment,2.085);
-  input.set(InputPar::alpha,1.0/137.03599976);
-  input.set(InputPar::alphaS,0.1179);
-  input.set(InputPar::HiggsMass,125.1);
-  input.set(InputPar::topMass,172.5);
-  input.set(InputPar::bottomMass,2.87);
-  input.set(InputPar::charmMass,1.27);
-  input.set(InputPar::tauMass,1.777);
-  input.set(InputPar::strangeMass,0.342);
-  input.set(InputPar::upMass,0.246);
-  input.set(InputPar::downMass,0.246);
-  input.set(InputPar::muonMass,0.1057);
-  input.set(InputPar::electronMass,0.000511);
-  input.set(InputPar::DeltaAlpha,0.059);
+  input.set(InputPar::MZ,91.1876);
+  input.set(InputPar::MW,80.377);
+  input.set(InputPar::GamZ,2.4952);
+  input.set(InputPar::GamW,2.085);
+  input.set(InputPar::al,1.0/137.03599976);
+  input.set(InputPar::als,0.1179);
+  input.set(InputPar::MH,125.1);
+  input.set(InputPar::MT,172.5);
+  input.set(InputPar::MB,2.87);
+  input.set(InputPar::MC,1.27);
+  input.set(InputPar::ML,1.777);
+  input.set(InputPar::MS,0.342);
+  input.set(InputPar::MU,0.246);
+  input.set(InputPar::MD,0.246);
+  input.set(InputPar::MM,0.1057);
+  input.set(InputPar::ME,0.000511);
+  input.set(InputPar::Delal,0.059);
   return input;
 }
 
@@ -99,13 +99,13 @@ struct Reference {
 };
 
 const Reference references[] = {
-  {Fermion::electron,
+  {Fermion::ELE,
    {0.00038602189009942354,0.00017673208841195633,0.00020083399294513571},
    {0.0,3.9707307755678049e-05,5.0000000000000004e-06}},
-  {Fermion::u,
+  {Fermion::UQU,
    {0.0054350523662073684,0.004990283204827038,0.0050855376653853191},
    {0.0,0.00010375895962669773,5.0000000000000004e-06}},
-  {Fermion::b,
+  {Fermion::BQU,
    {0.016332373659482518,0.016073758822839689,0.016254516792663341},
    {0.0,0.00012119190517150161,1.1e-05}}
 };
@@ -113,7 +113,7 @@ const Reference references[] = {
 template<class FV>
 FV copyFromTemporaryOwner(const inval& input)
 {
-  const FV original(Fermion::electron,input);
+  const FV original(Fermion::ELE,input);
   const FV copy(original);
   return copy;
 }
@@ -129,24 +129,24 @@ void checkValuesAndCopies(const SMval& input, unsigned order)
   }
 
   SMval alternate = input;
-  alternate.set(InputPar::WMassExperiment,80.1);
-  FV original(Fermion::electron,input);
+  alternate.set(InputPar::MW,80.1);
+  FV original(Fermion::ELE,input);
   const Cplx originalValue = original.result(), originalError = original.errest();
   FV copy(original);
   close(copy.result(),originalValue,"Copy lost the form factors' perturbative order");
   close(copy.errest(),originalError,"Copy lost the form factors' error estimate");
   copy.setinput(alternate);
-  copy.setftype(Fermion::u);
-  close(copy.result(),FV(Fermion::u,alternate).result(),"Copied FV setters did not update its children");
+  copy.setftype(Fermion::UQU);
+  close(copy.result(),FV(Fermion::UQU,alternate).result(),"Copied FV setters did not update its children");
   close(original.result(),originalValue,"Changing a copy changed the original FV");
 
-  FV assigned(Fermion::b,alternate);
+  FV assigned(Fermion::BQU,alternate);
   assigned = original;
   close(assigned.result(),originalValue,"Copy assignment lost the form factors' order");
   close(assigned.errest(),originalError,"Copy assignment lost the error estimate");
   assigned.setinput(alternate);
-  assigned.setftype(Fermion::b);
-  close(assigned.result(),FV(Fermion::b,alternate).result(),"Assigned FV setters failed");
+  assigned.setftype(Fermion::BQU);
+  close(assigned.result(),FV(Fermion::BQU,alternate).result(),"Assigned FV setters failed");
   close(original.result(),originalValue,"Changing an assigned copy changed its source");
   FV& alias = original;
   original = alias;
@@ -155,7 +155,7 @@ void checkValuesAndCopies(const SMval& input, unsigned order)
         "A copied FV depended on its destroyed source");
 
   FV moved(std::move(copy));
-  close(moved.result(),FV(Fermion::u,alternate).result(),"Move construction lost the owned form factors");
+  close(moved.result(),FV(Fermion::UQU,alternate).result(),"Move construction lost the owned form factors");
   copy = original; // A moved-from object remains reassignable.
   close(copy.result(),originalValue,"Copy assignment could not restore a moved-from FV");
   allocation_check::start();
@@ -163,20 +163,20 @@ void checkValuesAndCopies(const SMval& input, unsigned order)
   allocation_check::stop();
   require(allocation_check::created == 0 && allocation_check::released == 2,
           "Move assignment must release the target's old pair and transfer ownership");
-  close(assigned.result(),FV(Fermion::u,alternate).result(),"Move assignment changed FV");
-  moved = FV(Fermion::electron,input);
+  close(assigned.result(),FV(Fermion::UQU,alternate).result(),"Move assignment changed FV");
+  moved = FV(Fermion::ELE,input);
   close(moved.result(),originalValue,"Move assignment could not restore a moved-from FV");
 
   SMval borrowedInput = input;
   {
-    FV borrowing(Fermion::electron,borrowedInput);
-    borrowedInput.set(InputPar::WMassExperiment,79.9);
-    close(borrowing.result(),FV(Fermion::electron,borrowedInput).result(),
+    FV borrowing(Fermion::ELE,borrowedInput);
+    borrowedInput.set(InputPar::MW,79.9);
+    close(borrowing.result(),FV(Fermion::ELE,borrowedInput).result(),
           "FV no longer observes changes to its borrowed input");
     require(std::abs(borrowing.result()-originalValue)>1e-12,
             "Borrowed-input check must change the numerical result");
   }
-  require(borrowedInput.get(InputPar::WMassComplex)>0.0,
+  require(borrowedInput.get(InputPar::MWc)>0.0,
           "Destroying FV damaged its borrowed input");
 }
 
@@ -187,7 +187,7 @@ void checkAllocations(const SMval& input)
   {
     allocation_check::start();
     {
-      FV value(Fermion::electron,input);
+      FV value(Fermion::ELE,input);
       allocation_check::stop();
       require(std::isfinite(real(value.result())),"FV construction produced a nonfinite result");
       allocation_check::enabled = true;
@@ -200,14 +200,14 @@ void checkAllocations(const SMval& input)
   bool threw = false;
   allocation_check::start();
   allocation_check::allocationsBeforeFailure = 1;
-  try { FV value(Fermion::electron,input); }
+  try { FV value(Fermion::ELE,input); }
   catch(const std::bad_alloc&) { threw = true; }
   allocation_check::stop();
   require(threw,"FV construction did not exercise the second-allocation failure");
   require(allocation_check::created == 1 && allocation_check::released == 1,
           "Failure to allocate the second form factor leaked the first");
 
-  psobs* erased = new FV(Fermion::electron,input);
+  psobs* erased = new FV(Fermion::ELE,input);
   require(std::isfinite(real(erased->result())),"Polymorphic FV result is nonfinite");
   allocation_check::start();
   delete erased;
@@ -269,7 +269,7 @@ void checkExceptionSafetyAndDestruction(const SMval& input)
 {
   Lifetimes sourceCounts, targetCounts;
   {
-    CountedFV source(Fermion::electron,input,sourceCounts), target(Fermion::u,input,targetCounts);
+    CountedFV source(Fermion::ELE,input,sourceCounts), target(Fermion::UQU,input,targetCounts);
     const Cplx before = target.result();
     sourceCounts.failWeakClone = true;
     bool threw = false;

@@ -29,17 +29,17 @@ protected:
 public:
   using SW_SMNLO::SW_SMNLO;
   double drho2a2(void) const   // yt^4 corrections to \Delta\rho
-  { return(sqr(ival->get(InputPar::WMassComplex)/ival->get(InputPar::ZMassComplex)) * delrho2a2(ival)); }
+  { return(sqr(ival->get(InputPar::MWc)/ival->get(InputPar::MZc)) * delrho2a2(ival)); }
   double drho2aas(void) const  // yt^2*as corrections to \Delta\rho
-  { return(sqr(ival->get(InputPar::WMassComplex)/ival->get(InputPar::ZMassComplex)) * delrho2aas(ival)); }
+  { return(sqr(ival->get(InputPar::MWc)/ival->get(InputPar::MZc)) * delrho2aas(ival)); }
   double drho3a3(void) const   // yt^6 corrections to \Delta\rho
-  { return(sqr(ival->get(InputPar::WMassComplex)/ival->get(InputPar::ZMassComplex)) * delrho3a3(ival)); }
+  { return(sqr(ival->get(InputPar::MWc)/ival->get(InputPar::MZc)) * delrho3a3(ival)); }
   double drho3a2as(void) const // yt^4*as corrections to \Delta\rho
-  { return(sqr(ival->get(InputPar::WMassComplex)/ival->get(InputPar::ZMassComplex)) * delrho3a2as(ival)); }
+  { return(sqr(ival->get(InputPar::MWc)/ival->get(InputPar::MZc)) * delrho3a2as(ival)); }
   double drho3aas2(void) const // yt^2*as^2 corrections to \Delta\rho
-  { return(sqr(ival->get(InputPar::WMassComplex)/ival->get(InputPar::ZMassComplex)) * delrho3aas2(ival)); }
+  { return(sqr(ival->get(InputPar::MWc)/ival->get(InputPar::MZc)) * delrho3aas2(ival)); }
   double drho4aas3(void) const // yt^2*as^3 corrections to \Delta\rho
-  { return(sqr(ival->get(InputPar::WMassComplex)/ival->get(InputPar::ZMassComplex)) * delrho4aas3(ival)); }
+  { return(sqr(ival->get(InputPar::MWc)/ival->get(InputPar::MZc)) * delrho4aas3(ival)); }
   double res2ff(void) const;  // 2-loop ew. corr. with two closed fermion loops  
   double res2fb(void) const;  // 2-loop ew. corr. with one closed fermion loop  
   double res2bb(void) const;  // 2-loop ew. corr. without closed fermion loops   
@@ -96,6 +96,9 @@ public:
 // sin^2(theta_eff), with an imaginary-ratio contribution first entering at NNLO.
 class FV_SMNNLO : public FV_SMNLO {
 public:
+  using AxialFormFactor = FA_SMNNLO;
+  using WeakAngleFormFactor = SW_SMNNLO;
+
   // Allocate only the NNLO pair; inherited FV_SMLO storage owns both helpers.
   FV_SMNNLO(const Fermion type, const inval& input)
     : FV_SMNLO(type, input,

@@ -1,6 +1,6 @@
 /*
   Test the v1.2 SM amplitude port against frozen, full-precision results from
-  unmodified upstream ca2d523, and check its integration with the typed API.
+  unmodified upstream 56fc36f at matched pole inputs, and check its integration with the typed API.
   These are port/regression checks, not an independent theory validation.
 */
 #include "griffin/sm/EWPOZ2.h"
@@ -66,23 +66,23 @@ void close(Cplx actual, Cplx expected, const std::string& message,
 SMval makeInput()
 {
   SMval input;
-  input.set(InputPar::ZMassExperiment,91.1876);
-  input.set(InputPar::WMassExperiment,80.377);
-  input.set(InputPar::ZWidthExperiment,2.4952);
-  input.set(InputPar::WWidthExperiment,2.085);
-  input.set(InputPar::alpha,1.0/137.03599976);
-  input.set(InputPar::alphaS,0.1179);
-  input.set(InputPar::HiggsMass,125.1);
-  input.set(InputPar::topMass,172.5);
-  input.set(InputPar::bottomMass,2.87);
-  input.set(InputPar::charmMass,1.27);
-  input.set(InputPar::tauMass,1.777);
-  input.set(InputPar::strangeMass,0.342);
-  input.set(InputPar::upMass,0.246);
-  input.set(InputPar::downMass,0.246);
-  input.set(InputPar::muonMass,0.1057);
-  input.set(InputPar::electronMass,0.000511);
-  input.set(InputPar::DeltaAlpha,0.059);
+  input.set(InputPar::MZ,91.1876);
+  input.set(InputPar::MW,80.377);
+  input.set(InputPar::GamZ,2.4952);
+  input.set(InputPar::GamW,2.085);
+  input.set(InputPar::al,1.0/137.03599976);
+  input.set(InputPar::als,0.1179);
+  input.set(InputPar::MH,125.1);
+  input.set(InputPar::MT,172.5);
+  input.set(InputPar::MB,2.87);
+  input.set(InputPar::MC,1.27);
+  input.set(InputPar::ML,1.777);
+  input.set(InputPar::MS,0.342);
+  input.set(InputPar::MU,0.246);
+  input.set(InputPar::MD,0.246);
+  input.set(InputPar::MM,0.1057);
+  input.set(InputPar::ME,0.000511);
+  input.set(InputPar::Delal,0.059);
   return input;
 }
 
@@ -94,12 +94,12 @@ void checkReference(const SMval& input)
     const Fermion final=static_cast<Fermion>(point.finalType);
     const Current ci=static_cast<Current>(point.initialCurrent);
     const Current cf=static_cast<Current>(point.finalCurrent);
-    const FA_SMNNLO fai(Fermion::electron,input), faf(final,input);
-    const SW_SMNNLO swi(Fermion::electron,input), swf(final,input);
+    const FA_SMNNLO fai(Fermion::ELE,input), faf(final,input);
+    const SW_SMNNLO swi(Fermion::ELE,input), swf(final,input);
     const double s=point.energy*point.energy;
-    const mat_SMNNLO2 upgraded(Fermion::electron,final,ci,cf,
+    const mat_SMNNLO2 upgraded(Fermion::ELE,final,ci,cf,
         fai,faf,swi,swf,s,point.cosine,input);
-    const mat_SMaas previous(Fermion::electron,final,ci,cf,
+    const mat_SMaas previous(Fermion::ELE,final,ci,cf,
         fai,faf,swi,swf,s,point.cosine,input);
     const Cplx values[] = {upgraded.result(),previous.result(),
         upgraded.resoffZ2f(),upgraded.resoffZfb(),upgraded.resvpol()};
@@ -121,8 +121,8 @@ void checkReference(const SMval& input)
       largestAddition[j]=std::max(largestAddition[j],std::abs(values[j+2]));
 
     const double t=-s/2.0*(1.0-point.cosine);
-    const Cplx defaults=B1s(Fermion::electron,final,ci,cf,s,t,input,1,1,1);
-    const Cplx explicitFlags=B1s(Fermion::electron,final,ci,cf,s,t,input,1,1,1,1,1);
+    const Cplx defaults=B1s(Fermion::ELE,final,ci,cf,s,t,input,1,1,1);
+    const Cplx explicitFlags=B1s(Fermion::ELE,final,ci,cf,s,t,input,1,1,1,1,1);
     close(defaults,explicitFlags,label.str()+" default box flags",0.0,0.0);
   }
   for(double largest : largestAddition)
@@ -131,12 +131,12 @@ void checkReference(const SMval& input)
 
 void checkBorrowedObservableUpdate(const SMval& input)
 {
-  const FA_SMNNLO fa(Fermion::electron,input);
-  const SW_SMNNLO sw(Fermion::electron,input);
+  const FA_SMNNLO fa(Fermion::ELE,input);
+  const SW_SMNNLO sw(Fermion::ELE,input);
   psobsfix initialFA(real(fa.result()),input);
   const psobsfix finalFA(real(fa.result()),input);
   const psobsfix initialSW(real(sw.result()),input), finalSW(real(sw.result()),input);
-  const mat_SMNNLO2 borrowed(Fermion::electron,Fermion::muon,
+  const mat_SMNNLO2 borrowed(Fermion::ELE,Fermion::MUO,
       Current::vector,Current::vector,initialFA,finalFA,initialSW,finalSW,
       90.0*90.0,0.3,input);
   const Cplx before=borrowed.result();
@@ -144,7 +144,7 @@ void checkBorrowedObservableUpdate(const SMval& input)
   initialFA.setval(updated);
   close(initialFA.result(),updated,"psobsfix setter",0.0,0.0);
   const psobsfix freshFA(updated,input);
-  const mat_SMNNLO2 fresh(Fermion::electron,Fermion::muon,
+  const mat_SMNNLO2 fresh(Fermion::ELE,Fermion::MUO,
       Current::vector,Current::vector,freshFA,finalFA,initialSW,finalSW,
       90.0*90.0,0.3,input);
   close(borrowed.result(),fresh.result(),"borrowed observable update",0.0,0.0);

@@ -21,8 +21,14 @@
 /examples/Makefile
 /examples/cmake_install.cmake
 /examples/CTestTestfile.cmake
+/examples/build*/
 
 # Locally compiled example executables
+/smeft_example
+/smeft_precision_example
+/smeft_form_factors
+/smeft_matrix_elements
+/smeft_contact_channels
 /examples/testaas
 /examples/testbhabha
 /examples/testdeltar
@@ -31,6 +37,10 @@
 /examples/testmatel
 /examples/testmatel2
 /examples/smeft_example
+/examples/smeft_precision_example
+/examples/smeft_form_factors
+/examples/smeft_matrix_elements
+/examples/smeft_contact_channels
 /examples/testtools
 /examples/__test*
 /examples/test_scattering_equivalence

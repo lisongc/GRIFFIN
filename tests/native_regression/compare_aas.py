@@ -2,7 +2,8 @@
 """Check the extended public API without rewriting the historical Jackson archive.
 
 The two reference modes independently assemble low-level SM amplitudes, but
-share the public finite input solution and existing physics kernels. This is
+share archived fixed-mass inputs and existing physics kernels; the current
+Gmu solver mass is checked separately. This is
 an assembly/regression check, not a new independent Jackson calculation of
 the alpha_f*alpha_s extension.
 """
@@ -14,16 +15,17 @@ from pathlib import Path
 import subprocess
 import sys
 
-from compare import HERE, TOLERANCES, compare, input_csv
+from compare import HERE, TOLERANCES, compare, compare_solver_masses, input_csv
 
 # Existing acceptance criteria are unchanged. FV was not a historical Jackson
 # target; the new assembly comparison applies the existing FA/SW tolerance to it.
-EXTENDED_TOLERANCES = dict(TOLERANCES, FV_e=(1e-12, 2e-11), FV_mu=(1e-12, 2e-11))
+EXTENDED_TOLERANCES = dict(TOLERANCES, FV_e=(1e-12, 2e-11), FV_mu=(1e-12, 2e-11),
+                           solved_MW_pole_GeV=TOLERANCES["MW_pole_GeV"])
 FIELDS = (
     "sigma_pb", "sm_baseline_pb", "delta_sigma_pb", "MW_pole_GeV",
     "MZ_pole_GeV", "MW_running_GeV", "GW_pole_GeV", "GW_running_GeV",
     "FA_e", "FA_mu", "SW_e", "SW_mu", "FV_e", "FV_mu",
-    "amplitudes", "contact_amplitudes",
+    "amplitudes", "contact_amplitudes", "solved_MW_pole_GeV",
 )
 CHANGED_FIELDS = {"sigma_pb", "sm_baseline_pb", "delta_sigma_pb", "amplitudes"}
 
@@ -67,6 +69,7 @@ def verify(cases, public_rows, old_rows, aas_rows):
     archive_invariants = [dict(case, expected={key: value for key, value in case["expected"].items()
                                               if key not in CHANGED_FIELDS}) for case in cases]
     stages = {
+        "current_gmu_solver_mass_accuracy": compare_solver_masses(cases, public_rows),
         "historical_smnnlo_vs_jackson_archive": compare(cases, old_rows),
         "public_aas_vs_low_level_assembly": compare(extended_cases, public_rows, EXTENDED_TOLERANCES),
         "unchanged_mass_ewpo_contact_outputs": compare(invariant_cases, public_rows, EXTENDED_TOLERANCES),
@@ -82,7 +85,7 @@ def verify(cases, public_rows, old_rows, aas_rows):
         "extended_numeric_comparisons": stages["public_aas_vs_low_level_assembly"]["numeric_comparisons"],
         "cases_with_resolved_extension_signal": changed,
         "stages": stages,
-        "reference_scope": "Independent amplitude assembly using the existing SM kernels and the public finite mass solution; not new Jackson extended golden data.",
+        "reference_scope": "Independent amplitude assembly using the existing SM kernels at archived W masses; current Gmu mass accuracy is checked separately. Not new Jackson extended golden data.",
     }
 
 

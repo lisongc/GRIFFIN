@@ -1,17 +1,17 @@
 // one-loop box diagrams for arbitrary s
 Cplx B1s(Fermion it, Fermion ot, Current if1, Current of1, double s, double t, const inval& input, int AA, int AZ, int LS, int ZZ, int WW)
 {
-  double MZs = sqr(input.get(InputPar::ZMassComplex)),
-         MWs = sqr(input.get(InputPar::WMassComplex)),
-         MTs = sqr(input.get(InputPar::topMass)),
-         AL = input.get(InputPar::alpha),
+  double MZs = sqr(input.get(InputPar::MZc)),
+         MWs = sqr(input.get(InputPar::MWc)),
+         MTs = sqr(input.get(InputPar::MT)),
+         AL = input.get(InputPar::al),
          MIs, MFs;
   Cplx res = 0;
-  if(it==Fermion::b)
+  if(it==Fermion::BQU)
     MIs = MTs;
   else
     MIs = 0;
-  if(ot==Fermion::b)
+  if(ot==Fermion::BQU)
     MFs = MTs;
   else
     MFs = 0;

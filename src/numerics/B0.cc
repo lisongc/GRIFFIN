@@ -9,9 +9,10 @@
 
 #include "griffin/numerics/oneloop.h"
 
-namespace griffin {
+#include <sstream>
+#include <stdexcept>
 
-#define Errstream cerr
+namespace griffin {
 
 // one-loop self-energy,  B0A = B0 -1/delta +EulerGamma -log(4 Pi mu^2) -2
 Cplx B0A(Double ps, Double m1s, Double m2s)
@@ -260,8 +261,8 @@ static Double B0Bpart1(Double x1, Double x2, Double ps, Double m1s, Double m2s, 
 
 Cplx B0B(Double ps, Double m1s, Double m2s) // B0 - Delta - log(u^2) -1 + log(m2^2) 
 {
-  if (m2s==Double(0)) { Errstream << "B0B called with wrong argument\n";
-                      return(Cplx(0)); };
+  if (m2s==Double(0))
+    throw std::invalid_argument("B0B requires nonzero m2s");
   if ((ps==Double(0))&&(m1s==Double(0))) return(Cplx(0));
   if ((ps==Double(0))&&(m1s!=m2s))
     return(m1s*log(m1s/m2s)/(m2s-m1s));
@@ -553,10 +554,10 @@ Cplx DB0(Double ps, Double m1s, Double m2s)
 
   if (abs(la1) < ASYMP_LIMIT_DB01 *(ps+m1s+m2s) ) {
     if (ps>m1s+m2s) {
-      Errstream << "Error: DB0fin diverges on threshold:\n";
-      Errstream << "  ps = " << ps << " , m1s = " << m1s << " , m2s = "
-	        << m2s << "\n";
-      return(Cplx(0));
+      std::ostringstream message;
+      message << "DB0 diverges at threshold: ps=" << ps
+              << ", m1s=" << m1s << ", m2s=" << m2s;
+      throw std::domain_error(message.str());
     };
     Double x=(ps+m2s-m1s)/(2*ps);
     return((-2+(1-2*x)*log((x-1)/x))/ps);
@@ -682,8 +683,8 @@ static Double fsqrt1(Double x)  // = sqrt(1-x)-1+x/2
 // with 1/(2 m2^2) subtracted
 Cplx DB0D(Double ps, Double m1s, Double m2s)
 {
-  if (m2s==Double(0))  { Errstream << "B0D called with wrong argument\n";
-                 return(Cplx(0)); };
+  if (m2s==Double(0))
+    throw std::invalid_argument("DB0D requires nonzero m2s");
   if ((ps==Double(0))&&(m1s==Double(0)))
     return(Cplx(0));
   if ((ps==Double(0))&&(m1s == m2s)) return(-1/(3.*m1s));
@@ -735,9 +736,8 @@ Cplx DB0D(Double ps, Double m1s, Double m2s)
 // the derivative of B0 with respect to the first (squared) mass
 Cplx DM1B0(Double ps, Double m1s, Double m2s)
 {
-  if (m1s==Double(0)) {
-    Errstream << "DM1B0 is infrared singular for m_1^2 = 0\n";
-    return(Cplx(0)); };
+  if (m1s==Double(0))
+    throw std::domain_error("DM1B0 is infrared singular for m1s=0");
   if (m2s==Double(0)) {
     if (ps==Double(0)) return(-1/m1s);
     else return(clog2((m1s-ps)/m1s)/ps); };
@@ -766,13 +766,11 @@ Cplx DM1B0(Double ps, Double m1s, Double m2s)
 // and the momentum
 Cplx DDM1B0(Double ps, Double m1s, Double m2s)
 {
-  if (m1s==Double(0)) {
-    Errstream << "DDM1B0 is infra-red singular for m_1^2 = 0\n";
-    return(Cplx(0)); };
+  if (m1s==Double(0))
+    throw std::domain_error("DDM1B0 is infrared singular for m1s=0");
   if ((m2s==Double(0))&&(ps!=Double(0))) {
-    if (ps==m1s) {
-      Errstream << "DDM1B0 not implemented for m_2^2 = 0 , p^2 = m_1^2\n";
-      return(Cplx(0)); };
+    if (ps==m1s)
+      throw std::domain_error("DDM1B0 is not implemented for m2s=0 and ps=m1s");
     return((clog1(m1s/(m1s-ps))+ps/(ps-m1s))/sqr(ps)); };
   if (ps==Double(0))
     { if (m2s==0) return(-.5/sqr(m1s));
@@ -800,9 +798,8 @@ Cplx DDM1B0(Double ps, Double m1s, Double m2s)
 // B0C = B0 - Delta - log(u^2) -1 + log(m2^2) - (m1^2/m2^2) log(m1^2/m2^2)
 Cplx B0C(Double ps, Double m1s, Double m2s)
 {
-  if ((m2s==Double(0))||(m1s==Double(0))) {
-    Errstream << "B0C called with wrong argument\n";
-    return(Cplx(0)); };
+  if ((m2s==Double(0))||(m1s==Double(0)))
+    throw std::invalid_argument("B0C requires nonzero m1s and m2s");
   if ((ps==Double(0))&&(m1s!=m2s))
     return(sqr(m1s)*log(m1s/m2s)/(m2s-m1s)/m2s);
   if ((ps==Double(0))&&(m1s==m2s))
@@ -919,8 +916,8 @@ static Double B0Dpart1(Double x1, Double x2, Double ps, Double m1s, Double m2s, 
 //        - ps/(2*m2s)
 Cplx B0D(Double ps, Double m1s, Double m2s)
 {
-  if (m2s==Double(0)) { Errstream << "B0D called with wrong argument\n";
-                return(Cplx(0)); };
+  if (m2s==Double(0))
+    throw std::invalid_argument("B0D requires nonzero m2s");
   if (m1s==Double(0)) {
     if (ps==Double(0)) return(Cplx(0));
 // following line added 09 Nov 99:

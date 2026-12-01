@@ -2,6 +2,7 @@
 // Compare mat_SMaas and mat_SMNNLO2 amplitudes and d sigma / d cos(theta).
 // This prints a scan; automated reference assertions are in tests/test_sm_nnlo2.cc.
 // mat_SMNNLO2 retains upstream's disabled compoffZfb and resaaa sectors.
+#include <exception>
 #include <iostream>
 using namespace std;
 
@@ -10,7 +11,7 @@ using namespace std;
 #include "griffin/sm/SMval.h"
 using namespace griffin;
 
-int main()
+int main() try
 {
   cout<<"======================================================"<<endl;
   cout<<"======================================================"<<endl;
@@ -25,28 +26,28 @@ int main()
   cout<<"======================================================"<<endl;
 
   SMval myinput;        // convert masses from PDG values to complex pole scheme
-  myinput.set(InputPar::alpha, 1/137.03599976);
-  myinput.set(InputPar::ZMassExperiment, 91.1876);
-  myinput.set(InputPar::WMassExperiment, 80.377);
-  myinput.set(InputPar::ZWidthExperiment, 2.4952);
-  myinput.set(InputPar::WWidthExperiment, 2.085);
-  myinput.set(InputPar::HiggsMass, 125.1);
-  myinput.set(InputPar::topMass, 172.5);
-  myinput.set(InputPar::bottomMass, 2.87);
-  myinput.set(InputPar::tauMass, 1.777);
-  myinput.set(InputPar::charmMass, 1.27);
-  myinput.set(InputPar::strangeMass, 0.342);  // for light quarks use thrsh. masses from 1712.09146
-  myinput.set(InputPar::muonMass, 0.1057);
-  myinput.set(InputPar::upMass, 0.246);
-  myinput.set(InputPar::downMass, 0.246);
-  myinput.set(InputPar::electronMass, 0.000511);
-  myinput.set(InputPar::DeltaAlpha, 0.059);
-  myinput.set(InputPar::alphaS, 0.1179);
+  myinput.set(al, 1/137.03599976);
+  myinput.set(MZ, 91.1876);
+  myinput.set(MW, 80.377);
+  myinput.set(GamZ, 2.4952);
+  myinput.set(GamW, 2.085);
+  myinput.set(MH, 125.1);
+  myinput.set(MT, 172.5);
+  myinput.set(MB, 2.87);
+  myinput.set(ML, 1.777);
+  myinput.set(MC, 1.27);
+  myinput.set(MS, 0.342);  // for light quarks use thrsh. masses from 1712.09146
+  myinput.set(MM, 0.1057);
+  myinput.set(MU, 0.246);
+  myinput.set(MD, 0.246);
+  myinput.set(ME, 0.000511);
+  myinput.set(Delal, 0.059);
+  myinput.set(als, 0.1179);
 
   // compute matrix element for ee->dd with vector coupling in initial
   // state and vector coupling in final state
-  Fermion ini = Fermion::electron, fin = Fermion::d;
-  Current iff = Current::vector, off = Current::vector;
+  Fermion ini = ELE, fin = DQU;
+  Current iff = VEC, off = VEC;
 
   cout << "=== Matrix element for ee->dd (i=e, f=d) ===" << endl << endl;
 
@@ -99,16 +100,16 @@ int main()
   for(cme = 30.; cme <= 190.; cme += 20.)
   {
     M.setkinvar(cme*cme, cost);
-    M.setform(Current::vector, Current::vector);
+    M.setform(VEC, VEC);
     res1vv = M.mat_SMaas::result();
     res2vv = M.result();
-    M.setform(Current::axial, Current::vector);
+    M.setform(AXV, VEC);
     res1av = M.mat_SMaas::result();
     res2av = M.result();
-    M.setform(Current::vector, Current::axial);
+    M.setform(VEC, AXV);
     res1va = M.mat_SMaas::result();
     res2va = M.result();
-    M.setform(Current::axial, Current::axial);
+    M.setform(AXV, AXV);
     res1aa = M.mat_SMaas::result();
     res2aa = M.result();
     xsec = real((1+cost*cost)*(res1vv*conj(res1vv) + res1av*conj(res1av)
@@ -124,4 +125,9 @@ int main()
   }
 
   return 0;
+}
+catch(const std::exception& error)
+{
+  std::cerr << error.what() << '\n';
+  return 1;
 }

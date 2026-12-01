@@ -13,6 +13,8 @@ precision away from Z pole
 #include "griffin/numerics/linex.h"
 #include "griffin/sm/delrho.h"
 
+#include <stdexcept>
+
 namespace griffin {
 
 #include "grids/aasoffz.grid"
@@ -21,12 +23,12 @@ namespace griffin {
 // (which stem from photon-Z mixing as the only s-dependent contribution)
 Cplx zhataas(double s, const inval* ival)
 {
-  double MZs = sqr(ival->get(InputPar::ZMassComplex)),
-         MWs = sqr(ival->get(InputPar::WMassComplex)),
-         MTs = sqr(ival->get(InputPar::topMass)),
-         MBs = sqr(ival->get(InputPar::bottomMass)),
-         ALpi = ival->get(InputPar::alpha)/Pi,
-         ALS = ival->get(InputPar::alphaS);
+  double MZs = sqr(ival->get(InputPar::MZc)),
+         MWs = sqr(ival->get(InputPar::MWc)),
+         MTs = sqr(ival->get(InputPar::MT)),
+         MBs = sqr(ival->get(InputPar::MB)),
+         ALpi = ival->get(InputPar::al)/Pi,
+         ALS = ival->get(InputPar::als);
   double cs = s/MTs;
   double rb = linex2d(axis1zhb, sizeof(axis1zhb)/sizeof(double),
                       axis2zhb, sizeof(axis2zhb)/sizeof(double),
@@ -57,11 +59,11 @@ Cplx zhataas(double s, const inval* ival)
 // O(aas) corrections to the renormalized photon self-energy
 Cplx aahataas(double s, const inval* ival)
 {
-  double MZs = sqr(ival->get(InputPar::ZMassComplex)),
-         MTs = sqr(ival->get(InputPar::topMass)),
-         MBs = sqr(ival->get(InputPar::bottomMass)),
-         ALpi = ival->get(InputPar::alpha)/Pi,
-         ALS = ival->get(InputPar::alphaS);
+  double MZs = sqr(ival->get(InputPar::MZc)),
+         MTs = sqr(ival->get(InputPar::MT)),
+         MBs = sqr(ival->get(InputPar::MB)),
+         ALpi = ival->get(InputPar::al)/Pi,
+         ALS = ival->get(InputPar::als);
   double cs = s/MTs;
   double rb = linex2d(axis1aahb, sizeof(axis1aahb)/sizeof(double),
                       axis2aahb, sizeof(axis2aahb)/sizeof(double),
@@ -89,12 +91,12 @@ Cplx aahataas(double s, const inval* ival)
 // O(aas) corrections to the renormalized Z-boson self-energy
 Cplx zzhataas(double s, const inval* ival)
 {
-  double MZs = sqr(ival->get(InputPar::ZMassComplex)),
-         MWs = sqr(ival->get(InputPar::WMassComplex)),
-         MTs = sqr(ival->get(InputPar::topMass)),
-         MBs = sqr(ival->get(InputPar::bottomMass)),
-         ALpi = ival->get(InputPar::alpha)/Pi,
-         ALS = ival->get(InputPar::alphaS);
+  double MZs = sqr(ival->get(InputPar::MZc)),
+         MWs = sqr(ival->get(InputPar::MWc)),
+         MTs = sqr(ival->get(InputPar::MT)),
+         MBs = sqr(ival->get(InputPar::MB)),
+         ALpi = ival->get(InputPar::al)/Pi,
+         ALS = ival->get(InputPar::als);
   if(abs(s-MZs) < 10)
   {
     Cplx z10 = zzhataas(MZs+10.01, ival);
@@ -156,23 +158,24 @@ Cplx mat_SMaas::coeffR(void) const
     return 0;                 // Bhabha-like t-channel contributions, which does
                               // not have a s-channel resonance 
 
-  double mz = ival->get(InputPar::ZMassComplex),
-	 gz = ival->get(InputPar::ZWidthComplex);
+  double mz = ival->get(InputPar::MZc),
+	 gz = ival->get(InputPar::GamZc);
   double QWe, QWf, IVe, IVf, rIAA, xI, IVe2, IVf2, rIAA2,
          zie0 = z0(it,iff,*ival), zjf0 = z0(ot,off,*ival),
 	 iszp1 = isz1fp(*ival)+isz1bp(*ival), 
 	 iszpp1 = isz1fpp(*ival)+isz1bpp(*ival);
   double MZs = mz*mz,
-         MWs = sqr(ival->get(InputPar::WMassComplex)),
-	 ALpi = (ival->get(InputPar::alpha))/Pi,
-         ALS = ival->get(InputPar::alphaS);
+         MWs = sqr(ival->get(InputPar::MWc)),
+	 ALpi = (ival->get(InputPar::al))/Pi,
+         ALS = ival->get(InputPar::als);
 #include "expressions/imaas.in"
   
+  // Neutral fermions have v/a = 1; never evaluate their undefined SW.
   switch(iff)
   {
     case Current::scalar:
     case Current::pseudoscalar: return 0;
-    case Current::vector: QWe = 1.-4*fabs(Qf[index(it)])*realreg(SWi->result());
+    case Current::vector: QWe = isNeutrino(it) ? 1.0 : 1.-4*fabs(Qf[index(it)])*realreg(SWi->result());
               IVe = (az0(it,*ival)*(iz1f(it,Current::vector,*ival)+iz1b(it,Current::vector,*ival))
 	             - vz0(it,*ival)*(iz1f(it,Current::axial,*ival)+iz1b(it,Current::axial,*ival)))
 		    /sqr(az0(it,*ival));
@@ -185,7 +188,7 @@ Cplx mat_SMaas::coeffR(void) const
   {
     case Current::scalar:
     case Current::pseudoscalar: return 0;
-    case Current::vector: QWf = 1.-4*fabs(Qf[index(ot)])*realreg(SWo->result());
+    case Current::vector: QWf = isNeutrino(ot) ? 1.0 : 1.-4*fabs(Qf[index(ot)])*realreg(SWo->result());
               IVf = (az0(ot,*ival)*(iz1f(ot,Current::vector,*ival)+iz1b(ot,Current::vector,*ival))
 	             - vz0(ot,*ival)*(iz1f(ot,Current::axial,*ival)+iz1b(ot,Current::axial,*ival)))
 		    /sqr(az0(ot,*ival));
@@ -210,14 +213,15 @@ Cplx mat_SMaas::coeffR(void) const
 
 Cplx mat_SMaas::resoffZaas(void) const
 {
-  double mz = ival->get(InputPar::ZMassComplex);
+  if(it==ot)
+    throw std::domain_error(
+        "mat_SMaas::resoffZaas does not implement identical initial and final flavors");
+  double mz = ival->get(InputPar::MZc);
   double gie0 = g0(it,iff,*ival), gjf0 = g0(ot,off,*ival),
          zie0 = z0(it,iff,*ival), zjf0 = z0(ot,off,*ival);
   Cplx zhat1 = zhataas(s,ival),
        aahat1 = aahataas(s,ival),
        zzhat1 = zzhataas(s,ival);
-  if(it==ot)
-    cerr << "The case of identical ini. and fin. flavors is not available in mat_SMaas yet!" << endl;  
   return((-(zie0*gjf0 + gie0*zjf0)*zhat1 - zie0*zjf0/(s-mz*mz)*zzhat1)/(s-mz*mz)
          - gie0*gjf0/(s*s)*aahat1);
 }
@@ -225,8 +229,8 @@ Cplx mat_SMaas::resoffZaas(void) const
 
 Cplx mat_SMaas::result(void) const
 {
-  double mz = ival->get(InputPar::ZMassComplex),
-         gz = ival->get(InputPar::ZWidthComplex);
+  double mz = ival->get(InputPar::MZc),
+         gz = ival->get(InputPar::GamZc);
   Cplx sminuss0(s - mz*mz, mz*gz);
   return(coeffR()/sminuss0 + resoffZ());
 }

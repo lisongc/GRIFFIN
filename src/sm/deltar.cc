@@ -21,11 +21,11 @@ namespace griffin {
 
 double dr_SMNNLO::res2aas(void) const
 {
-  double MZs = sqr(ival->get(InputPar::ZMassComplex)),
-         MWs = sqr(ival->get(InputPar::WMassComplex)),
-         MTs = sqr(ival->get(InputPar::topMass)),
-         MBs = sqr(ival->get(InputPar::bottomMass)),
-         ALS = ival->get(InputPar::alphaS);
+  double MZs = sqr(ival->get(InputPar::MZc)),
+         MWs = sqr(ival->get(InputPar::MWc)),
+         MTs = sqr(ival->get(InputPar::MT)),
+         MBs = sqr(ival->get(InputPar::MB)),
+         ALS = ival->get(InputPar::als);
 // compute O(al als) correction via linear interpolation of a numerical grid
   double z = linex3d(axis1draas, sizeof(axis1draas)/sizeof(double), 
                      axis2draas, sizeof(axis2draas)/sizeof(double), 
@@ -36,11 +36,11 @@ double dr_SMNNLO::res2aas(void) const
 
 double dr_SMNNLO::res3aas2(void) const
 {
-  double MZs = sqr(ival->get(InputPar::ZMassComplex)),
-         MWs = sqr(ival->get(InputPar::WMassComplex)),
-         MTs = sqr(ival->get(InputPar::topMass)),
-         AL = ival->get(InputPar::alpha) * DRHOSCHEME,
-         ALS = ival->get(InputPar::alphaS);
+  double MZs = sqr(ival->get(InputPar::MZc)),
+         MWs = sqr(ival->get(InputPar::MWc)),
+         MTs = sqr(ival->get(InputPar::MT)),
+         AL = ival->get(InputPar::al) * DRHOSCHEME,
+         ALS = ival->get(InputPar::als);
   // expansion formula from hep-ph/9504413:
   double lz = log(MZs/MTs), xw = (MZs-MWs)/MZs;
   return(-3*MWs/(MZs-MWs) * AL/(1-MWs/MZs) * MTs/(16*Pi*MWs) *
@@ -56,11 +56,11 @@ double dr_SMNNLO::res3aas2(void) const
 
 double dr_SMNNLO::res2fb(void) const
 {
-  double MZs = sqr(ival->get(InputPar::ZMassComplex)),
-         MWs = sqr(ival->get(InputPar::WMassComplex)),
-         MTs = sqr(ival->get(InputPar::topMass)),
-         MHs = sqr(ival->get(InputPar::HiggsMass)),
-         deltaAlpha = ival->get(InputPar::DeltaAlpha);
+  double MZs = sqr(ival->get(InputPar::MZc)),
+         MWs = sqr(ival->get(InputPar::MWc)),
+         MTs = sqr(ival->get(InputPar::MT)),
+         MHs = sqr(ival->get(InputPar::MH)),
+         deltaAlpha = ival->get(InputPar::Delal);
 // compute O(al_f al_b) correction via linear interpolation of a numerical grid
   double r = linex3d(axis1dr2fb, sizeof(axis1dr2fb)/sizeof(double), 
                      axis2dr2fb, sizeof(axis2dr2fb)/sizeof(double), 
@@ -73,10 +73,10 @@ double dr_SMNNLO::res2fb(void) const
 
 double dr_SMNNLO::res2bb(void) const
 {
-  double MZs = sqr(ival->get(InputPar::ZMassComplex)),
-         MWs = sqr(ival->get(InputPar::WMassComplex)),
-         MHs = sqr(ival->get(InputPar::HiggsMass)),
-         deltaAlpha = ival->get(InputPar::DeltaAlpha);
+  double MZs = sqr(ival->get(InputPar::MZc)),
+         MWs = sqr(ival->get(InputPar::MWc)),
+         MHs = sqr(ival->get(InputPar::MH)),
+         deltaAlpha = ival->get(InputPar::Delal);
 // compute O(al_b^2) correction via linear interpolation of a numerical grid
   double r = linex2d(axis1dr2bb, sizeof(axis1dr2bb)/sizeof(double), 
                      axis2dr2bb, sizeof(axis2dr2bb)/sizeof(double), 
@@ -88,12 +88,12 @@ double dr_SMNNLO::res2bb(void) const
 
 double dr_SMNNLO::res3ffa2as(void) const
 {
-  double AL = ival->get(InputPar::alpha),
-	 ALS = ival->get(InputPar::alphaS),
-	 mz = ival->get(InputPar::ZMassComplex),
-	 mw = ival->get(InputPar::WMassComplex),
-	 mt = ival->get(InputPar::topMass),
-	 deltaAlpha = ival->get(InputPar::DeltaAlpha),
+  double AL = ival->get(InputPar::al),
+	 ALS = ival->get(InputPar::als),
+	 mz = ival->get(InputPar::MZc),
+	 mw = ival->get(InputPar::MWc),
+	 mt = ival->get(InputPar::MT),
+	 deltaAlpha = ival->get(InputPar::Delal),
 	 r1, r2;
 
   r1 = linex2d(axis1dra2asff, sizeof(axis1dra2asff) / sizeof(double),
@@ -111,22 +111,22 @@ double dr_SMNNLO::res3ffa2as(void) const
 void invalGmu::compute(void)
 {
   double MWsold = 0, MWscalc = 80*80;
-  double MZs = sqr(data[index(InputPar::ZMassComplex)]),
-         GF = data[index(InputPar::fermiConstant)],
-         alpha = data[index(InputPar::alpha)];
+  double MZs = sqr(data[index(InputPar::MZc)]),
+         GF = data[index(InputPar::Gmu)],
+         alpha = data[index(InputPar::al)];
   dr_SMNNLO dr(*this);
     
   // Only proceed if all parameters needed for Delta_r are set.
-  if(isfinite(data[index(InputPar::ZMassComplex)]
-              *data[index(InputPar::HiggsMass)]*data[index(InputPar::topMass)]
-              *data[index(InputPar::bottomMass)]*data[index(InputPar::alpha)]
-              *data[index(InputPar::alphaS)]*data[index(InputPar::DeltaAlpha)]
-              *data[index(InputPar::fermiConstant)]))
+  if(isfinite(data[index(InputPar::MZc)]
+              *data[index(InputPar::MH)]*data[index(InputPar::MT)]
+              *data[index(InputPar::MB)]*data[index(InputPar::al)]
+              *data[index(InputPar::als)]*data[index(InputPar::Delal)]
+              *data[index(InputPar::Gmu)]))
   {
     while(fabs(MWscalc-MWsold) > 1e-4)  // demand keV technical precision for m_W
     {
       MWsold = MWscalc;
-      data[index(InputPar::WMassComplex)] = sqrt(MWscalc);
+      data[index(InputPar::MWc)] = sqrt(MWscalc);
       MWscalc = MZs * (0.5 + sqrt(0.25 - 2.221441469079183*alpha/(GF*MZs) 
     			  * (1+real(dr.result()))));
     }

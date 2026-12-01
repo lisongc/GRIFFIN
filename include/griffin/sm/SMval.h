@@ -19,18 +19,18 @@ class SMval : public inval {
 protected:
   void compute(void)
   {
-    data[index(InputPar::WMassComplex)] = data[index(InputPar::WMassExperiment)]
-        /sqrt(1+sqr(data[index(InputPar::WWidthExperiment)]
-                  /data[index(InputPar::WMassExperiment)]));
-    data[index(InputPar::WWidthComplex)] = data[index(InputPar::WWidthExperiment)]
-        /sqrt(1+sqr(data[index(InputPar::WWidthExperiment)]
-                  /data[index(InputPar::WMassExperiment)]));
-    data[index(InputPar::ZMassComplex)] = data[index(InputPar::ZMassExperiment)]
-        /sqrt(1+sqr(data[index(InputPar::ZWidthExperiment)]
-                  /data[index(InputPar::ZMassExperiment)]));
-    data[index(InputPar::ZWidthComplex)] = data[index(InputPar::ZWidthExperiment)]
-        /sqrt(1+sqr(data[index(InputPar::ZWidthExperiment)]
-                  /data[index(InputPar::ZMassExperiment)]));
+    data[index(InputPar::MWc)] = data[index(InputPar::MW)]
+        /sqrt(1+sqr(data[index(InputPar::GamW)]
+                  /data[index(InputPar::MW)]));
+    data[index(InputPar::GamWc)] = data[index(InputPar::GamW)]
+        /sqrt(1+sqr(data[index(InputPar::GamW)]
+                  /data[index(InputPar::MW)]));
+    data[index(InputPar::MZc)] = data[index(InputPar::MZ)]
+        /sqrt(1+sqr(data[index(InputPar::GamZ)]
+                  /data[index(InputPar::MZ)]));
+    data[index(InputPar::GamZc)] = data[index(InputPar::GamZ)]
+        /sqrt(1+sqr(data[index(InputPar::GamZ)]
+                  /data[index(InputPar::MZ)]));
   }
 public:
   using inval::inval;

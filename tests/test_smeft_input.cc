@@ -1,5 +1,5 @@
 /*
-  Exhaustive storage/API regression test for griffin::smeft::Input.
+  Exhaustive storage/API regression test for griffin::SMEFTInput.
 
   The test exercises every flavor spelling of the canonical coefficient
   family names documented in SMEFT_IMPLEMENTATION.md:
@@ -25,16 +25,16 @@
 
 #include "griffin/smeft/SMEFTInput.h"
 
-using griffin::smeft::Generation;
-using griffin::smeft::Input;
+using griffin::Generation;
+using griffin::SMEFTInput;
 
 namespace {
 
-typedef void (Input::*MatrixSetter)(Generation, Generation, double);
-typedef double (Input::*MatrixGetter)(Generation, Generation) const;
-typedef void (Input::*TensorSetter)(Generation, Generation, Generation,
+typedef void (SMEFTInput::*MatrixSetter)(Generation, Generation, double);
+typedef double (SMEFTInput::*MatrixGetter)(Generation, Generation) const;
+typedef void (SMEFTInput::*TensorSetter)(Generation, Generation, Generation,
                                     Generation, double);
-typedef double (Input::*TensorGetter)(Generation, Generation, Generation,
+typedef double (SMEFTInput::*TensorGetter)(Generation, Generation, Generation,
                                       Generation) const;
 
 // Iterate in the same one-based order used by the public API and JSON formulas.
@@ -63,7 +63,7 @@ double nextValue(double& magnitude, std::size_t count)
   return value;
 }
 
-void assignMatrix(Input& input, std::ostream& out, const char* name,
+void assignMatrix(SMEFTInput& input, std::ostream& out, const char* name,
                   MatrixSetter setter, MatrixGetter getter,
                   double& magnitude, std::size_t& count)
 {
@@ -82,7 +82,7 @@ void assignMatrix(Input& input, std::ostream& out, const char* name,
   }
 }
 
-void assignTensor(Input& input, std::ostream& out, const char* name,
+void assignTensor(SMEFTInput& input, std::ostream& out, const char* name,
                   TensorSetter setter, TensorGetter getter,
                   double& magnitude, std::size_t& count)
 {
@@ -158,7 +158,7 @@ void testTensorOrbits(TensorSetter setter, TensorGetter getter, bool fierz,
   {
     const auto orbit=expectedOrbit(selected,fierz);
     representatives.insert(*orbit.begin());
-    Input input; input.setLambdaGeV(1000.0);
+    SMEFTInput input; input.setLambdaGeV(1000.0);
     (input.*setter)(selected[0],selected[1],selected[2],selected[3],.375);
     for(const Label& query:labels)
       require((input.*getter)(query[0],query[1],query[2],query[3])
@@ -181,7 +181,7 @@ void testTensorOrbits(TensorSetter setter, TensorGetter getter, bool fierz,
                 "setting an alias to zero left a duplicate stored coefficient");
     }
     (input.*setter)(selected[0],selected[1],selected[2],selected[3],.375);
-    Input copy=input;
+    SMEFTInput copy=input;
     const Label alternate=*orbit.rbegin();
     (copy.*setter)(alternate[0],alternate[1],alternate[2],alternate[3],.125);
     require((input.*getter)(selected[0],selected[1],selected[2],selected[3])==.375,
@@ -194,7 +194,7 @@ void testTensorOrbits(TensorSetter setter, TensorGetter getter, bool fierz,
   }
   require(representatives.size()==expectedCount,"wrong number of independent tensor orbits");
 
-  Input valid;
+  SMEFTInput valid;
   valid.setLambdaGeV(1000.0);
   const Label seed={{generations[0],generations[0],generations[1],generations[1]}};
   (valid.*setter)(seed[0],seed[1],seed[2],seed[3],.375);
@@ -223,7 +223,7 @@ void testTensorOrbits(TensorSetter setter, TensorGetter getter, bool fierz,
 void testDistinctOperators()
 {
   const Generation one=Generation::first,two=Generation::second;
-  Input input;
+  SMEFTInput input;
   input.setCll(one,one,two,two,.25);
   input.setCll(one,two,two,one,-.5);
   require(input.Cll(two,two,one,one)==.25
@@ -244,7 +244,7 @@ int main()
 {
   try
   {
-    Input input;
+    SMEFTInput input;
 
     require(input.CphiWB() == 0.0, "CphiWB must default to zero");
     require(input.CphiD() == 0.0, "CphiD must default to zero");
@@ -294,45 +294,45 @@ int main()
     std::cout << "CphiD = " << input.CphiD() << '\n';
     ++count;
 
-    assignMatrix(input,std::cout,"Cphil1",&Input::setCphil1,&Input::Cphil1,
+    assignMatrix(input,std::cout,"Cphil1",&SMEFTInput::setCphil1,&SMEFTInput::Cphil1,
                  magnitude,count);
-    assignMatrix(input,std::cout,"Cphil3",&Input::setCphil3,&Input::Cphil3,
+    assignMatrix(input,std::cout,"Cphil3",&SMEFTInput::setCphil3,&SMEFTInput::Cphil3,
                  magnitude,count);
-    assignMatrix(input,std::cout,"Cphie",&Input::setCphie,&Input::Cphie,
+    assignMatrix(input,std::cout,"Cphie",&SMEFTInput::setCphie,&SMEFTInput::Cphie,
                  magnitude,count);
-    assignMatrix(input,std::cout,"Cphiq1",&Input::setCphiq1,&Input::Cphiq1,
+    assignMatrix(input,std::cout,"Cphiq1",&SMEFTInput::setCphiq1,&SMEFTInput::Cphiq1,
                  magnitude,count);
-    assignMatrix(input,std::cout,"Cphiq3",&Input::setCphiq3,&Input::Cphiq3,
+    assignMatrix(input,std::cout,"Cphiq3",&SMEFTInput::setCphiq3,&SMEFTInput::Cphiq3,
                  magnitude,count);
-    assignMatrix(input,std::cout,"Cphiu",&Input::setCphiu,&Input::Cphiu,
+    assignMatrix(input,std::cout,"Cphiu",&SMEFTInput::setCphiu,&SMEFTInput::Cphiu,
                  magnitude,count);
-    assignMatrix(input,std::cout,"Cphid",&Input::setCphid,&Input::Cphid,
+    assignMatrix(input,std::cout,"Cphid",&SMEFTInput::setCphid,&SMEFTInput::Cphid,
                  magnitude,count);
 
-    assignTensor(input,std::cout,"Cll",&Input::setCll,&Input::Cll,
+    assignTensor(input,std::cout,"Cll",&SMEFTInput::setCll,&SMEFTInput::Cll,
                  magnitude,count);
-    assignTensor(input,std::cout,"Clq1",&Input::setClq1,&Input::Clq1,
+    assignTensor(input,std::cout,"Clq1",&SMEFTInput::setClq1,&SMEFTInput::Clq1,
                  magnitude,count);
-    assignTensor(input,std::cout,"Clq3",&Input::setClq3,&Input::Clq3,
+    assignTensor(input,std::cout,"Clq3",&SMEFTInput::setClq3,&SMEFTInput::Clq3,
                  magnitude,count);
-    assignTensor(input,std::cout,"Clu",&Input::setClu,&Input::Clu,
+    assignTensor(input,std::cout,"Clu",&SMEFTInput::setClu,&SMEFTInput::Clu,
                  magnitude,count);
-    assignTensor(input,std::cout,"Cld",&Input::setCld,&Input::Cld,
+    assignTensor(input,std::cout,"Cld",&SMEFTInput::setCld,&SMEFTInput::Cld,
                  magnitude,count);
-    assignTensor(input,std::cout,"Cqe",&Input::setCqe,&Input::Cqe,
+    assignTensor(input,std::cout,"Cqe",&SMEFTInput::setCqe,&SMEFTInput::Cqe,
                  magnitude,count);
-    assignTensor(input,std::cout,"Ceu",&Input::setCeu,&Input::Ceu,
+    assignTensor(input,std::cout,"Ceu",&SMEFTInput::setCeu,&SMEFTInput::Ceu,
                  magnitude,count);
-    assignTensor(input,std::cout,"Ced",&Input::setCed,&Input::Ced,
+    assignTensor(input,std::cout,"Ced",&SMEFTInput::setCed,&SMEFTInput::Ced,
                  magnitude,count);
-    assignTensor(input,std::cout,"Cle",&Input::setCle,&Input::Cle,
+    assignTensor(input,std::cout,"Cle",&SMEFTInput::setCle,&SMEFTInput::Cle,
                  magnitude,count);
-    assignTensor(input,std::cout,"Cee",&Input::setCee,&Input::Cee,
+    assignTensor(input,std::cout,"Cee",&SMEFTInput::setCee,&SMEFTInput::Cee,
                  magnitude,count);
 
     require(count == 875, "unexpected number of public Wilson-coefficient spellings");
-    testTensorOrbits(&Input::setCll,&Input::Cll,false,45);
-    testTensorOrbits(&Input::setCee,&Input::Cee,true,36);
+    testTensorOrbits(&SMEFTInput::setCll,&SMEFTInput::Cll,false,45);
+    testTensorOrbits(&SMEFTInput::setCee,&SMEFTInput::Cee,true,36);
     testDistinctOperators();
 
     // The historical Ceq ordering reverses the two currents and must address
@@ -354,7 +354,7 @@ int main()
     require(input.Cee(one,three,three,one) == -4.5678,
             "Cee Fierz alias did not read its canonical slot");
 
-    Input copy = input;
+    SMEFTInput copy = input;
     require(copy.lambdaGeV() == input.lambdaGeV(), "copy lost Lambda");
     require(copy.CphiWB() == input.CphiWB(), "copy lost scalar coefficient");
     require(copy.Cphil3(Generation::second,Generation::third)

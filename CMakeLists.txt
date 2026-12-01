@@ -12,6 +12,7 @@ include(CMakePackageConfigHelpers)
 
 add_library(griffin STATIC
   src/core/classes.cc
+  src/core/tools.cc
   src/sm/ff.cc
   src/sm/EWPOZ.cc
   src/sm/EWPOZ2.cc
@@ -20,7 +21,6 @@ add_library(griffin STATIC
   src/sm/xscnnlo.cc
   src/sm/xscaas.cc
   src/sm/xscnnlo2.cc
-  src/sm/tools.cc
   src/numerics/B0.cc
   src/numerics/C0.cc
   src/numerics/D0.cc
@@ -30,8 +30,7 @@ add_library(griffin STATIC
   src/smeft/ff0_smeft.cc
   src/smeft/EWPO_smeft.cc
   src/smeft/xsc_smeft.cc
-  src/smeft/WMassSolution.cc
-  src/smeft/SMEFTCalculator.cc)
+  src/smeft/SMEFTvalG.cc)
 add_library(GRIFFIN::griffin ALIAS griffin)
 
 target_include_directories(griffin

@@ -54,6 +54,15 @@ class ExtendedComparisonTests(unittest.TestCase):
             rows[0]["MW_pole_GeV"] += 0.1
         self.assertFalse(self.report()["passed"])
 
+    def test_shared_solver_drift_does_not_evade_mass_budget(self):
+        self.cases[0]["inputs"] = {"scheme": "gmu"}
+        for rows in (self.public, self.old, self.aas):
+            rows[0]["solved_MW_pole_GeV"] += .001
+        report = self.report()
+        self.assertFalse(report["passed"])
+        self.assertFalse(report["stages"]["current_gmu_solver_mass_accuracy"]["passed"])
+        self.assertTrue(report["stages"]["public_aas_vs_low_level_assembly"]["passed"])
+
     def test_contact_change_fails(self):
         self.public[0]["contact_amplitudes"][0][0] *= 2.0
         self.assertFalse(self.report()["passed"])

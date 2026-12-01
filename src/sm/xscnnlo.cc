@@ -19,18 +19,19 @@ Cplx mat_SMNNLO::coeffR(void) const
     return 0;                 // Bhabha-like t-channel contributions, which does
                               // not have a s-channel resonance 
   
-  double mz = ival->get(InputPar::ZMassComplex),
-	 gz = ival->get(InputPar::ZWidthComplex);
+  double mz = ival->get(InputPar::MZc),
+	 gz = ival->get(InputPar::GamZc);
   double QWe, QWf, IVe, IVf, rIAA, xI,
          zie0 = z0(it,iff,*ival), zjf0 = z0(ot,off,*ival),
 	 iszp1 = isz1fp(*ival)+isz1bp(*ival), 
 	 iszpp1 = isz1fpp(*ival)+isz1bpp(*ival);
   
+  // Neutral fermions have v/a = 1; never evaluate their undefined SW.
   switch(iff)
   {
     case Current::scalar:
     case Current::pseudoscalar: return 0;
-    case Current::vector: QWe = 1.-4*fabs(Qf[index(it)])*realreg(SWi->result());
+    case Current::vector: QWe = isNeutrino(it) ? 1.0 : 1.-4*fabs(Qf[index(it)])*realreg(SWi->result());
               IVe = (az0(it,*ival)*(iz1f(it,Current::vector,*ival)+iz1b(it,Current::vector,*ival))
 	             - vz0(it,*ival)*(iz1f(it,Current::axial,*ival)+iz1b(it,Current::axial,*ival)))
 		    /sqr(az0(it,*ival));
@@ -42,7 +43,7 @@ Cplx mat_SMNNLO::coeffR(void) const
   {
     case Current::scalar:
     case Current::pseudoscalar: return 0;
-    case Current::vector: QWf = 1.-4*fabs(Qf[index(ot)])*realreg(SWo->result());
+    case Current::vector: QWf = isNeutrino(ot) ? 1.0 : 1.-4*fabs(Qf[index(ot)])*realreg(SWo->result());
               IVf = (az0(ot,*ival)*(iz1f(ot,Current::vector,*ival)+iz1b(ot,Current::vector,*ival))
 	             - vz0(ot,*ival)*(iz1f(ot,Current::axial,*ival)+iz1b(ot,Current::axial,*ival)))
 		    /sqr(az0(ot,*ival));
@@ -64,8 +65,8 @@ Cplx mat_SMNNLO::coeffR(void) const
 
 Cplx mat_SMNNLO::coeffS1f(void) const
 {
-  double mz = ival->get(InputPar::ZMassComplex),
-	 gz = ival->get(InputPar::ZWidthComplex);
+  double mz = ival->get(InputPar::MZc),
+	 gz = ival->get(InputPar::GamZc);
   double gie0 = g0(it,iff,*ival), gjf0 = g0(ot,off,*ival),
          zie0 = z0(it,iff,*ival), zjf0 = z0(ot,off,*ival);
   Cplx zpie1 = Cplx(rz1fp(it,iff,*ival), iz1fp(it,iff,*ival)),
@@ -81,8 +82,8 @@ Cplx mat_SMNNLO::coeffS1f(void) const
 
 Cplx mat_SMNNLO::coeffS1b(void) const
 {
-  double mz = ival->get(InputPar::ZMassComplex),
-	 gz = ival->get(InputPar::ZWidthComplex);
+  double mz = ival->get(InputPar::MZc),
+	 gz = ival->get(InputPar::GamZc);
   double gie0 = g0(it,iff,*ival), gjf0 = g0(ot,off,*ival),
          zie0 = z0(it,iff,*ival), zjf0 = z0(ot,off,*ival);
   Cplx zpie1 = Cplx(rz1bp(it,iff,*ival), iz1bp(it,iff,*ival)),
@@ -99,7 +100,7 @@ Cplx mat_SMNNLO::coeffS1b(void) const
 
 Cplx resoffZ1fschan(Fermion it, Fermion ot, Current iff, Current off, double s, const inval& ival)
 {
-  double mz = ival.get(InputPar::ZMassComplex);
+  double mz = ival.get(InputPar::MZc);
   double gie0 = g0(it,iff,ival), gjf0 = g0(ot,off,ival),
          zie0 = z0(it,iff,ival), zjf0 = z0(ot,off,ival);
   Cplx zie1 = Cplx(rz1fs(it,iff,s,ival), iz1fs(it,iff,s,ival)),
@@ -121,8 +122,8 @@ Cplx resoffZ1fschan(Fermion it, Fermion ot, Current iff, Current off, double s, 
 
 Cplx mat_SMNNLO::resoffZ1f(void) const
 {
-  double mz = ival->get(InputPar::ZMassComplex);
-  Cplx mats1, mats1b;
+  double mz = ival->get(InputPar::MZc);
+  Cplx mats1;
   if(abs(1-s/(mz*mz)) < 1e-5)
   {
     double del = s/(mz*mz)-1;
@@ -169,7 +170,7 @@ Cplx mat_SMNNLO::resoffZ1f(void) const
 Cplx resoffZ1bschan(Fermion it, Fermion ot, Current iff, Current off, double s, double cost,
 		    const inval& ival)
 {
-  double mz = ival.get(InputPar::ZMassComplex);
+  double mz = ival.get(InputPar::MZc);
   double gie0 = g0(it,iff,ival), gjf0 = g0(ot,off,ival),
          zie0 = z0(it,iff,ival), zjf0 = z0(ot,off,ival);
   Cplx zie1 = Cplx(rz1bs(it,iff,s,ival), iz1bs(it,iff,s,ival)),
@@ -193,8 +194,8 @@ Cplx resoffZ1bschan(Fermion it, Fermion ot, Current iff, Current off, double s, 
 
 Cplx mat_SMNNLO::resoffZ1b(void) const
 {
-  double mz = ival->get(InputPar::ZMassComplex);
-  Cplx mats1, mats1b;
+  double mz = ival->get(InputPar::MZc);
+  Cplx mats1;
   if(abs(1-s/(mz*mz)) < 1e-5)
   {
     double del = s/(mz*mz)-1;
@@ -258,8 +259,8 @@ Cplx mat_SMNNLO::resoffZ1b(void) const
 
 Cplx mat_SMNNLO::result(void) const
 {
-  double mz = ival->get(InputPar::ZMassComplex),
-         gz = ival->get(InputPar::ZWidthComplex);
+  double mz = ival->get(InputPar::MZc),
+         gz = ival->get(InputPar::GamZc);
   Cplx sminuss0(s - mz*mz, mz*gz);
   return(coeffR()/sminuss0 + resoffZ());
 }

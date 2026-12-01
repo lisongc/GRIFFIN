@@ -33,7 +33,8 @@ def verify(fixtures, actual, manifest):
                                  absolute_error=difference, tolerance_fraction=fraction))
 
     required = {"id", "s_GeV2", "resolved_inputs", "sm_inputs", "total_amplitudes",
-                "sm_amplitudes", "total_sigma_pb", "sm_sigma_pb", "model_correction_pb"}
+                "sm_amplitudes", "total_sigma_pb", "sm_sigma_pb", "model_correction_pb",
+                "solved_inputs"}
     for fixture in fixtures:
         identity = fixture["id"]
         row = actual[identity]
@@ -49,6 +50,26 @@ def verify(fixtures, actual, manifest):
             for index, observed, expected in zip(RESOLVED_INDICES, row[field], fixture["resolved_inputs"]):
                 compare("resolved_input_"+str(index), identity, observed, expected,
                         5e-10 if index in (0,20) else 5e-12, 2e-12)
+        # Test the current solver independently of the archived scattering
+        # point. The runner independently checks both equation residuals.
+        # The pole-MW difference has an additional 1e-4 GeV^2 regression budget;
+        # this is distinct from the fixed-point convergence criterion.
+        if len(row["solved_inputs"]) != len(RESOLVED_INDICES):
+            raise ValueError(identity + ": wrong solved input count")
+        expected_solved = dict(zip(RESOLVED_INDICES, fixture["resolved_inputs"]))
+        solved = dict(zip(RESOLVED_INDICES, row["solved_inputs"]))
+        if fixture.get("scheme") == "gmu":
+            mw = solved[0]
+            if not isinstance(mw, (int, float)) or isinstance(mw, bool) or not math.isfinite(mw) or mw <= 0:
+                raise ValueError(identity + ": invalid solved W mass")
+            compare("gmu_solved_MW_squared_GeV2", identity, mw*mw,
+                    expected_solved[0]**2, 1e-4, 0.0)
+            width = .3376186*expected_solved[16]*mw**3*(1.0+.2122066*expected_solved[13])
+            conversion = math.sqrt(1.0+(width/mw)**2)
+            expected_solved.update({0: mw, 17: width, 20: mw*conversion, 22: width*conversion})
+        for index in RESOLVED_INDICES:
+            compare("solved_input_"+str(index), identity, solved[index], expected_solved[index],
+                    5e-10 if index in (0,20) else 5e-12, 2e-12)
         for field in ("total_amplitudes", "sm_amplitudes"):
             if len(row[field]) != 4 or any(len(pair) != 2 for pair in row[field]):
                 raise ValueError(identity + ": wrong amplitude shape")

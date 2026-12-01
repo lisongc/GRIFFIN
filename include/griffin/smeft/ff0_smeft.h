@@ -6,7 +6,7 @@
   while evaluating the formula.  There is no input-scheme selector and no
   additional W-mass response in these helpers.
 
-  SMEFTCalculator supplies its already-resolved input point.  In Gmu mode
+  The form-factor templates supply an already-resolved input point. In Gmu mode
   that point contains the finite coefficient-dependent W mass.  Keeping the
   direct formula linear at a fixed point does not linearize the subsequent
   pole construction or the cross section.
@@ -19,17 +19,23 @@
 #include "griffin/smeft/SMEFTInput.h"
 
 namespace griffin {
-namespace smeft {
 
 // Explicit change in the axial Zff coupling at the supplied mass point.
 double directZAxialShift(Fermion type, const inval& smInput,
-                        const Input& eftInput);
+                        const SMEFTInput& eftInput);
 
 // Explicit change in the vector Zff coupling at the supplied mass point.
 double directZVectorShift(Fermion type, const inval& smInput,
-                         const Input& eftInput);
+                         const SMEFTInput& eftInput);
 
-} // namespace smeft
+inline double directZAxialShift(int type, const inval& smInput,
+                               const SMEFTInput& eftInput)
+{ return directZAxialShift(static_cast<Fermion>(type),smInput,eftInput); }
+
+inline double directZVectorShift(int type, const inval& smInput,
+                                const SMEFTInput& eftInput)
+{ return directZVectorShift(static_cast<Fermion>(type),smInput,eftInput); }
+
 } // namespace griffin
 
 #endif // GRIFFIN_SMEFT_FF0_H

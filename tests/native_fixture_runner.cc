@@ -1,6 +1,6 @@
 /*
   File: native_fixture_runner.cc
-  Purpose: Run archived inputs through the public calculator or test-only
+  Purpose: Run archived inputs through the public templates or test-only
            reference assemblies and emit numerical records for regression checks.
   Authors: Jackson Wallace and Lisong Chen
   Last updated: 2026-11-16
@@ -8,7 +8,7 @@
 
 // Default: archived fixture inputs through the PUBLIC merged API.
 // Explicit --reference-* modes are test-only low-level scattering assemblies,
-// not installed options on SMEFTCalculator and not derivative projections.
+// not installed options or derivative projections.
 #include <iomanip>
 #include <iostream>
 #include <sstream>
@@ -16,37 +16,38 @@
 #include <string>
 #include <vector>
 
-#include "griffin/smeft/SMEFTCalculator.h"
+#include "template_observables.h"
 #include "reference_scattering.h"
+#include "gmu_equation_check.h"
 #include "griffin/sm/SMvalG.h"
 
 using namespace griffin;
-using namespace griffin::prediction;
-using smeft::Generation;
+using namespace smeft_test;
+using griffin::Generation;
 
 namespace {
 enum class Evaluation { Public, ReferenceSMNNLO, ReferenceSMaas };
 
 template<class T> void initialize(T& input)
 {
-  input.set(InputPar::alpha,1.0/137.03599976);
-  input.set(InputPar::ZMassExperiment,91.1876);
-  input.set(InputPar::WMassExperiment,80.377);
-  input.set(InputPar::ZWidthExperiment,2.4952);
-  input.set(InputPar::WWidthExperiment,2.085);
-  input.set(InputPar::HiggsMass,125.1);
-  input.set(InputPar::topMass,172.5);
-  input.set(InputPar::bottomMass,2.87);
-  input.set(InputPar::charmMass,0.652);
-  input.set(InputPar::strangeMass,0.0);
-  input.set(InputPar::upMass,0.0);
-  input.set(InputPar::downMass,0.0);
-  input.set(InputPar::tauMass,1.777);
-  input.set(InputPar::muonMass,0.0);
-  input.set(InputPar::electronMass,0.0);
-  input.set(InputPar::DeltaAlpha,0.059);
-  input.set(InputPar::alphaS,0.1179);
-  input.set(InputPar::fermiConstant,1.166379e-5);
+  input.set(InputPar::al,1.0/137.03599976);
+  input.set(InputPar::MZ,91.1876);
+  input.set(InputPar::MW,80.377);
+  input.set(InputPar::GamZ,2.4952);
+  input.set(InputPar::GamW,2.085);
+  input.set(InputPar::MH,125.1);
+  input.set(InputPar::MT,172.5);
+  input.set(InputPar::MB,2.87);
+  input.set(InputPar::MC,0.652);
+  input.set(InputPar::MS,0.0);
+  input.set(InputPar::MU,0.0);
+  input.set(InputPar::MD,0.0);
+  input.set(InputPar::ML,1.777);
+  input.set(InputPar::MM,0.0);
+  input.set(InputPar::ME,0.0);
+  input.set(InputPar::Delal,0.059);
+  input.set(InputPar::als,0.1179);
+  input.set(InputPar::Gmu,1.166379e-5);
 }
 
 std::vector<std::string> split(const std::string& line)
@@ -58,7 +59,7 @@ std::vector<std::string> split(const std::string& line)
   return fields;
 }
 
-void emitArray(const SMEFTCalculator::Amplitudes& values)
+void emitArray(const Amplitudes& values)
 {
   std::cout << '[';
   for(unsigned k=0;k<values.size();++k)
@@ -72,11 +73,11 @@ void emitArray(const SMEFTCalculator::Amplitudes& values)
 void evaluate(const std::vector<std::string>& row, const inval& input,
               EWInputScheme scheme, Evaluation evaluation)
 {
-  if(row.size()!=18) throw std::invalid_argument("expected 18 CSV columns");
+  if(row.size()!=19) throw std::invalid_argument("expected 19 CSV columns");
   if(row[0].find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-.")
       !=std::string::npos) throw std::invalid_argument("unsafe fixture id");
   const Generation one=Generation::first, two=Generation::second;
-  smeft::Input eft;
+  SMEFTInput eft;
   eft.setLambdaGeV(std::stod(row[4]));
   eft.setCphiD(std::stod(row[5]));
   eft.setCphiWB(std::stod(row[6]));
@@ -91,31 +92,46 @@ void evaluate(const std::vector<std::string>& row, const inval& input,
   eft.setCee(one,one,two,two,std::stod(row[15]));
   eft.setCle(one,one,two,two,std::stod(row[16]));
   eft.setCle(two,two,one,one,std::stod(row[17]));
-  const ElectroweakSetup context(scheme,input);
-  const SMEFTCalculator prediction(context,eft);
+  SMEFTInput prediction=smeft_test::resolveInput<>(SMEFTInput(input,eft),scheme);
+  const double solvedMW=prediction.get(InputPar::MWc);
+  if(scheme==EWInputScheme::GmuAlphaMZ)
+  {
+    checkGmuEquation(prediction,"current Gmu point violates the mass equation");
+    // Freeze the archived scattering point; check the current solver mass
+    // separately so its changed seed does not weaken observable tolerances.
+    const double mass=std::stod(row[18]);
+    const double width=gmuPoleWidth(prediction,mass);
+    const double conversion=std::sqrt(1.0+sqr(width/mass));
+    prediction.set(InputPar::MWc,mass);
+    prediction.set(InputPar::GamWc,width);
+    prediction.set(InputPar::MW,mass*conversion);
+    prediction.set(InputPar::GamW,width*conversion);
+    checkGmuEquation(prediction,"archived Gmu point violates the mass equation");
+  }
+  SMEFTInput zero=eft;
+  zero.clearWilsonCoefficients();
+  const SMEFTInput smPrediction(input,zero); // Historical SMvalGmu baseline.
   const double energy=std::stod(row[2]);
-  const ScatteringPoint point(Fermion::electron,Fermion::muon,
+  const Kinematics point(Fermion::ELE,Fermion::MUO,
       energy*energy,std::stod(row[3]),0.38937966e9);
-  const inval& resolved=prediction.resolvedInput();
-  SMEFTCalculator::Amplitudes fullAmplitude,contactAmplitude;
+  const inval& resolved=prediction.smInput();
+  Amplitudes fullAmplitude,contactAmplitude;
   double fullSigma,smSigma;
   if(evaluation==Evaluation::Public)
   {
-    const auto sigma=prediction.differentialCrossSection(point);
-    fullSigma=sigma.total(); smSigma=sigma.smResult();
-    fullAmplitude=prediction.amplitudes(point);
-    contactAmplitude=prediction.contactAmplitudes(point);
+    fullSigma=crossSection(prediction,point);
+    smSigma=crossSection(smPrediction,point);
+    fullAmplitude=amplitudes(prediction,point);
+    contactAmplitude=contacts(prediction,point);
   }
   else
   {
     const auto content=evaluation==Evaluation::ReferenceSMNNLO
         ? regression_reference::ScatteringContent::ArchivedSMNNLO
         : regression_reference::ScatteringContent::ExtendedSMaas;
-    smeft::Input zero=eft;
-    zero.clearWilsonCoefficients();
     fullAmplitude=regression_reference::amplitudes(point,resolved,eft,content);
     const auto smAmplitude=regression_reference::amplitudes(
-        point,prediction.smInputValues(),zero,content);
+        point,smPrediction.smInput(),zero,content);
     fullSigma=regression_reference::crossSection(point,fullAmplitude);
     smSigma=regression_reference::crossSection(point,smAmplitude);
     contactAmplitude=regression_reference::contacts(point,eft);
@@ -123,20 +139,21 @@ void evaluate(const std::vector<std::string>& row, const inval& input,
   std::cout << "{\"id\":\"" << row[0] << "\",\"sigma_pb\":" << fullSigma
             << ",\"sm_baseline_pb\":" << smSigma
             << ",\"delta_sigma_pb\":" << fullSigma-smSigma
-            << ",\"MW_pole_GeV\":" << resolved.get(InputPar::WMassComplex)
-            << ",\"MZ_pole_GeV\":" << resolved.get(InputPar::ZMassComplex)
-            << ",\"MW_running_GeV\":" << resolved.get(InputPar::WMassExperiment)
-            << ",\"GW_pole_GeV\":" << resolved.get(InputPar::WWidthComplex)
-            << ",\"GW_running_GeV\":" << resolved.get(InputPar::WWidthExperiment);
-  const PseudoObservable observables[]={PseudoObservable::FA,PseudoObservable::SW,
-                                      PseudoObservable::FV};
+            << ",\"solved_MW_pole_GeV\":" << solvedMW
+            << ",\"MW_pole_GeV\":" << resolved.get(InputPar::MWc)
+            << ",\"MZ_pole_GeV\":" << resolved.get(InputPar::MZc)
+            << ",\"MW_running_GeV\":" << resolved.get(InputPar::MW)
+            << ",\"GW_pole_GeV\":" << resolved.get(InputPar::GamWc)
+            << ",\"GW_running_GeV\":" << resolved.get(InputPar::GamW);
+  const PoleQuantity observables[]={PoleQuantity::FA,PoleQuantity::SW,
+                                      PoleQuantity::FV};
   const char* names[]={"FA","SW","FV"};
   for(unsigned k=0;k<3;++k)
     for(unsigned f=0;f<2;++f)
     {
-      const Fermion flavor=f==0?Fermion::electron:Fermion::muon;
+      const Fermion flavor=f==0?Fermion::ELE:Fermion::MUO;
       const Cplx value=evaluation==Evaluation::Public
-          ? prediction.pseudoObservable(observables[k],flavor).total()
+          ? observable(observables[k],flavor,prediction)
           : regression_reference::observable(observables[k],flavor,resolved,eft);
       std::cout << ",\"" << names[k] << (f==0?"_e":"_mu") << "\":" << real(value);
     }
@@ -162,13 +179,13 @@ int main(int argc,char** argv)
     SMvalGmu gmu; initialize(gmu);
     std::cout << std::setprecision(17);
     std::string line;
-    const std::string header="id,scheme,energy_GeV,cos_theta,Lambda_GeV,CphiD,CphiWB,Cphil1_11,Cphil1_22,Cphil3_11,Cphil3_22,Cphie_11,Cphie_22,Cll1122,Cll1221,Cee1122,Cle1122,Cle2211";
+    const std::string header="id,scheme,energy_GeV,cos_theta,Lambda_GeV,CphiD,CphiWB,Cphil1_11,Cphil1_22,Cphil3_11,Cphil3_22,Cphie_11,Cphie_22,Cll1122,Cll1221,Cee1122,Cle1122,Cle2211,archived_MW_pole_GeV";
     if(!std::getline(std::cin,line) || line!=header)
       throw std::invalid_argument("unexpected fixture CSV header");
     while(std::getline(std::cin,line)) {
       if(line.empty()) continue;
       const auto row=split(line);
-      if(row.size()!=18) throw std::invalid_argument("wrong fixture column count");
+      if(row.size()!=19) throw std::invalid_argument("wrong fixture column count");
       if(row[1]=="alpha") evaluate(row,alpha,EWInputScheme::AlphaMWMZ,evaluation);
       else if(row[1]=="gmu") evaluate(row,gmu,EWInputScheme::GmuAlphaMZ,evaluation);
       else throw std::invalid_argument("unknown fixture input scheme");

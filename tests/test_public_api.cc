@@ -1,17 +1,19 @@
 /*
   File: test_public_api.cc
-  Purpose: Test the public entry header, electroweak setup, local contacts and
+  Purpose: Test the public entry header, scheme inputs, local contacts and
            amplitude-to-cross-section conversion, including rejected inputs.
   Authors: Jackson Wallace and Lisong Chen
   Last updated: 2026-11-17
 */
 
-// Public facade, input setup and full-square algebra tests. No generic engine.
+// Public input/precision templates and full-square algebra tests.
+#include "template_observables.h"
+#include "gmu_equation_check.h"
 #include "griffin/SMEFT.h"
-#include "griffin/SMEFT.h" // the recommended facade must be safe to include twice
+#include "griffin/SMEFT.h" // the entry header must be safe to include twice
 #include "griffin/sm/EWPOZ2.h"
 #include "griffin/sm/deltar.h"
-#include "griffin/sm/tools.h"
+#include "griffin/core/tools.h"
 #include "griffin/sm/xscnnlo.h"
 #include "griffin/smeft/xsc_smeft.h"
 
@@ -26,17 +28,19 @@
 #include <utility>
 
 using namespace griffin;
-using namespace griffin::prediction;
 
 namespace {
 
-static_assert(std::is_same<decltype(std::declval<const FinitePrediction<double>&>().smResult()),
-    const double&>::value,"SM result accessor must return the stored value");
-static_assert(std::is_same<decltype(std::declval<const SMEFTCalculator&>().smInputValues()),
-    const inval&>::value,"SM input accessor must return the stored input values");
-static_assert(std::is_same<decltype(std::declval<const SMEFTCalculator&>().smAmplitudes(
-    std::declval<const ScatteringPoint&>())),SMEFTCalculator::Amplitudes>::value,
-    "SM amplitudes must preserve the public channel-array type");
+static_assert(std::is_base_of<inval,SMEFTInput>::value,
+    "SMEFT inputs must support ordinary SM consumers");
+static_assert(std::is_base_of<SMEFTInput,SMEFTvalGmu>::value,
+    "derived Gmu input must keep one unified parameter point");
+static_assert(std::is_constructible<FA_smeft<>,Fermion,const SMEFTInput&>::value,
+    "SMEFT form factors accept the unified input directly");
+static_assert(std::is_constructible<SW_smeft<>,Fermion,const SMEFTInput&>::value,
+    "SMEFT weak angles accept the unified input directly");
+static_assert(std::is_same<matsmeft<>,matsmeft<mat_SMNNLO> >::value,
+    "the default SMEFT matrix selects mat_SMNNLO");
 
 void require(bool condition, const std::string& message)
 { if(!condition) throw std::runtime_error(message); }
@@ -60,88 +64,92 @@ void rejects(const Callable& call, const std::string& message)
 SMval makeInput()
 {
   SMval input;
-  input.set(InputPar::ZMassExperiment,91.1876);
-  input.set(InputPar::WMassExperiment,80.377);
-  input.set(InputPar::ZWidthExperiment,2.4952);
-  input.set(InputPar::WWidthExperiment,2.085);
-  input.set(InputPar::alpha,1.0/137.03599976);
-  input.set(InputPar::alphaS,0.1179);
-  input.set(InputPar::HiggsMass,125.1);
-  input.set(InputPar::topMass,172.5);
-  input.set(InputPar::bottomMass,2.87);
-  input.set(InputPar::charmMass,0.652);
-  input.set(InputPar::tauMass,1.777);
-  input.set(InputPar::strangeMass,0.0);
-  input.set(InputPar::upMass,0.0);
-  input.set(InputPar::downMass,0.0);
-  input.set(InputPar::muonMass,0.0);
-  input.set(InputPar::electronMass,0.0);
-  input.set(InputPar::DeltaAlpha,0.059);
-  input.set(InputPar::fermiConstant,1.166379e-5);
+  input.set(InputPar::MZ,91.1876);
+  input.set(InputPar::MW,80.377);
+  input.set(InputPar::GamZ,2.4952);
+  input.set(InputPar::GamW,2.085);
+  input.set(InputPar::al,1.0/137.03599976);
+  input.set(InputPar::als,0.1179);
+  input.set(InputPar::MH,125.1);
+  input.set(InputPar::MT,172.5);
+  input.set(InputPar::MB,2.87);
+  input.set(InputPar::MC,0.652);
+  input.set(InputPar::ML,1.777);
+  input.set(InputPar::MS,0.0);
+  input.set(InputPar::MU,0.0);
+  input.set(InputPar::MD,0.0);
+  input.set(InputPar::MM,0.0);
+  input.set(InputPar::ME,0.0);
+  input.set(InputPar::Delal,0.059);
+  input.set(InputPar::Gmu,1.166379e-5);
   return input;
 }
 
-void testSetupAndFacade()
+void testInputsAndTemplates()
 {
   const SMval direct=makeInput();
   const SMvalGmu derived(direct);
-  rejects([&]{ ElectroweakSetup bad(EWInputScheme::GmuAlphaMZ,direct); },
-          "Gmu setup accepted directly supplied MW");
-  rejects([&]{ ElectroweakSetup bad(EWInputScheme::AlphaMWMZ,derived); },
-          "alpha setup accepted Gmu-derived inputs");
-  const ElectroweakSetup alpha(EWInputScheme::AlphaMWMZ,direct);
-  const ElectroweakSetup gmu(EWInputScheme::GmuAlphaMZ,derived);
-  require(&alpha.input()==&direct && &gmu.input()==&derived,
-          "setup does not describe its supplied input");
-  require(alpha.inputScheme()==EWInputScheme::AlphaMWMZ
-          && gmu.inputScheme()==EWInputScheme::GmuAlphaMZ,"setup scheme lost");
-  smeft::Input zero;
+  SMEFTInput zero;
   zero.setLambdaGeV(1000.0);
-  const ScatteringPoint point(Fermion::electron,Fermion::muon,8100.0,0.5,0.38937966e9);
-  require(point.initial==Fermion::electron && point.final==Fermion::muon,
-          "scattering flavors lost");
-  close(point.s,8100.0,"scattering invariant lost");
-  close(point.cosTheta,0.5,"scattering cosine lost");
-  close(point.unitConversion,0.38937966e9,"scattering conversion lost");
-  const CurrentChannel vv(Current::vector,Current::vector);
-  require(vv.initial==Current::vector && vv.final==Current::vector,
-          "current-channel identity lost");
-  for(const ElectroweakSetup* setup : {&alpha,&gmu})
+  for(EWInputScheme scheme : {EWInputScheme::AlphaMWMZ,EWInputScheme::GmuAlphaMZ})
   {
     // Inline SM responses must keep their pole-mass slots even when the
     // umbrella also makes the running-width input classes available.
-    const inval& input=setup->input();
-    const double mw=input.get(InputPar::WMassComplex);
-    const double mz=input.get(InputPar::ZMassComplex);
+    const inval& input=scheme==EWInputScheme::AlphaMWMZ
+        ? static_cast<const inval&>(direct) : derived;
+    const double mw=input.get(InputPar::MWc);
+    const double mz=input.get(InputPar::MZc);
     const double rho=delrho2a2(&input);
-    close(SW_SMNNLO(Fermion::electron,input).drho2a2(),
+    close(SW_SMNNLO(Fermion::ELE,input).drho2a2(),
           (mw*mw)/(mz*mz)*rho,"umbrella changed SW pole-mass prefactor");
     close(dr_SMNNLO(input).drho2a2(),
           rho/(1.0-(mz*mz)/(mw*mw)),"umbrella changed Delta-r pole-mass prefactor");
-    const SMEFTCalculator calculation(*setup,zero);
-    const auto sigma=calculation.differentialCrossSection(point);
-    require(sigma.total()>0.0,"zero-coefficient cross section is not positive");
-    close(sigma.total(),sigma.smResult(),"zero coefficients differ from SM result");
-    close(sigma.modelCorrection(),0.0,"zero coefficients have a model change");
-    close(calculation.amplitude(point,vv).total(),
-          calculation.amplitudes(point)[0],"channel accessor differs from array");
-    close(calculation.smInputValues().get(InputPar::WMassComplex),
-          calculation.resolvedInput().get(InputPar::WMassComplex),
-          "zero coefficients differ from SM input values");
-    close(calculation.smAmplitudes(point)[0],calculation.amplitudes(point)[0],
-          "zero coefficients differ from SM amplitudes");
+    const SMEFTInput point=smeft_test::resolveInput<>(SMEFTInput(input,zero),scheme);
+    FA_smeft<> fai(Fermion::ELE,point),faf(Fermion::MUO,point);
+    SW_smeft<> swi(Fermion::ELE,point),swf(Fermion::MUO,point);
+    FA_SMNNLO smFAi(Fermion::ELE,point),smFAf(Fermion::MUO,point);
+    SW_SMNNLO smSWi(Fermion::ELE,point),smSWf(Fermion::MUO,point);
+    matsmeft<> matrix(Fermion::ELE,Fermion::MUO,Current::vector,Current::vector,
+                     fai,faf,swi,swf,8100.0,.5,point);
+    mat_SMNNLO smMatrix(Fermion::ELE,Fermion::MUO,Current::vector,Current::vector,
+                       smFAi,smFAf,smSWi,smSWf,8100.0,.5,point);
+    for(Current initial : {Current::vector,Current::axial})
+      for(Current final : {Current::vector,Current::axial})
+      {
+        matrix.setform(initial,final);
+        smMatrix.setform(initial,final);
+        close(matrix.result(),smMatrix.result(),"zero Wilson amplitude differs from SM");
+      }
+    const double sigma=DifferentialCrossSection<matsmeft<> >(matrix,0.38937966e9).result();
+    require(sigma>0.0,"zero-coefficient cross section is not positive");
+    close(sigma,DifferentialCrossSection<mat_SMNNLO>(smMatrix,0.38937966e9).result(),
+          "zero Wilson cross section differs from SM");
+    if(scheme==EWInputScheme::AlphaMWMZ)
+      close(point.get(InputPar::MWc),mw,"direct-MW input changed mass");
+    else
+    {
+      // Independent stopping points need only satisfy the same finite equation.
+      smeft_test::checkGmuEquation(point,"zero Wilson Gmu mass equation");
+      const SMEFTInput smPoint(input,zero);
+      smeft_test::checkGmuEquation(smPoint,"SM Gmu mass equation");
+      close(point.get(InputPar::GamWc),
+            smeft_test::gmuPoleWidth(point,point.get(InputPar::MWc)),
+            "zero Wilson Gmu width formula");
+      close(input.get(InputPar::GamWc),smeft_test::gmuPoleWidth(input,mw),
+            "SM Gmu width formula");
+    }
   }
 }
 
 void testContactAmplitudeApi()
 {
-  smeft::Input coefficients;
+  SMEFTInput coefficients;
   coefficients.setLambdaGeV(1000.0);
-  const smeft::Generation one=smeft::Generation::first;
-  const smeft::Generation two=smeft::Generation::second;
+  const Generation one=Generation::first;
+  const Generation two=Generation::second;
   coefficients.setCee(one,one,two,two,0.2);
   const double expected=0.25*0.2/(1000.0*1000.0);
-  close(smeft::fourFermionContactAmplitude(Fermion::electron,Fermion::muon,
+  close(fourFermionContactAmplitude(Fermion::ELE,Fermion::MUO,
         Current::vector,Current::vector,coefficients),expected,
         "typed public contact amplitude normalization");
 }
@@ -152,7 +160,7 @@ void testCrossSectionFromAmplitudes()
   const double s=100.0,c=0.25,conversion=2.0;
   const auto leptonSquare=[&](const Amplitudes& values) {
     return differentialCrossSectionFromAmplitudes(
-        values,Fermion::electron,Fermion::muon,s,c,conversion);
+        values,Fermion::ELE,Fermion::MUO,s,c,conversion);
   };
   const Amplitudes a={{Cplx(1.0,0.2),Cplx(-0.4,0.3),Cplx(0.1,-0.5),Cplx(0.7,0.2)}};
   const Amplitudes b={{Cplx(0.2,-0.1),Cplx(0.3,0.1),Cplx(-0.2,0.4),Cplx(0.1,0.2)}};
@@ -161,13 +169,19 @@ void testCrossSectionFromAmplitudes()
   const double expected=s/(32.0*Pi)*conversion
       *((1+c*c)*even+4*c*real(a[0]*conj(a[3])+a[2]*conj(a[1])));
   close(leptonSquare(a),expected,"angular-square normalization");
-  for(Fermion final : {Fermion::muon,Fermion::tau})
-    close(differentialCrossSectionFromAmplitudes(a,Fermion::electron,final,s,c,conversion),
-          expected,"charged-lepton normalization");
-  for(Fermion final : {Fermion::d,Fermion::u,Fermion::s,Fermion::c,Fermion::b})
-    close(differentialCrossSectionFromAmplitudes(a,Fermion::electron,final,s,c,conversion),
-          3.0*expected,"quark color multiplicity");
-  close(differentialCrossSectionFromAmplitudes(a,Fermion::electron,Fermion::muon,s,c),
+  for(Fermion initial : {Fermion::ELE,Fermion::MUO,Fermion::TAU})
+  {
+    for(Fermion final : {Fermion::ELE,Fermion::MUO,Fermion::TAU})
+      if(initial != final)
+        close(differentialCrossSectionFromAmplitudes(a,initial,final,s,c,conversion),
+              expected,"charged-lepton normalization");
+    for(Fermion final : {Fermion::DQU,Fermion::UQU,Fermion::SQU,Fermion::CQU,Fermion::BQU})
+      close(differentialCrossSectionFromAmplitudes(a,initial,final,s,c,conversion),
+            3.0*expected,"quark color multiplicity");
+    rejects([&]{ differentialCrossSectionFromAmplitudes(a,initial,initial,s,c); },
+            "identical-species scattering accepted");
+  }
+  close(differentialCrossSectionFromAmplitudes(a,Fermion::ELE,Fermion::MUO,s,c),
         expected/conversion,"default GeV^-2 normalization");
   close(leptonSquare(Amplitudes{}),0.0,"zero amplitudes gave nonzero cross section");
   for(std::size_t k=0; k<4; ++k)
@@ -191,16 +205,16 @@ void testCrossSectionFromAmplitudes()
     const double chiral=0.25*((1+angle)*(1+angle)*(std::norm(ll)+std::norm(rr))
         +(1-angle)*(1-angle)*(std::norm(lr)+std::norm(rl)));
     close(chiral,angular,"chiral-square identity");
-    for(Fermion final : {Fermion::muon,Fermion::d})
+    for(Fermion final : {Fermion::MUO,Fermion::DQU})
     {
-      const double colors=final==Fermion::d ? 3.0 : 1.0;
+      const double colors=final==Fermion::DQU ? 3.0 : 1.0;
       const double sigma=differentialCrossSectionFromAmplitudes(
-          a,Fermion::electron,final,s,angle);
+          a,Fermion::ELE,final,s,angle);
       close(sigma*(32.0*Pi*s),colors*s*s*chiral,
             "spin-averaged, color-summed matrix-element normalization");
       for(double unit : {1.0,0.38937966e6,0.38937966e9})
         close(differentialCrossSectionFromAmplitudes(
-              a,Fermion::electron,final,s,angle,unit),
+              a,Fermion::ELE,final,s,angle,unit),
               colors*s/(32.0*Pi)*angular*unit,"legacy GeV^-2/nb/pb normalization");
     }
   }
@@ -212,31 +226,33 @@ void testCrossSectionFromAmplitudes()
   require(leptonSquare(b)>0.0,"correction square was discarded");
   for(double bad : {0.0,-1.0})
   {
-    rejects([&]{ differentialCrossSectionFromAmplitudes(a,Fermion::electron,
-        Fermion::muon,bad,c); },"nonpositive s accepted");
-    rejects([&]{ differentialCrossSectionFromAmplitudes(a,Fermion::electron,
-        Fermion::muon,s,c,bad); },"nonpositive conversion accepted");
+    rejects([&]{ differentialCrossSectionFromAmplitudes(a,Fermion::ELE,
+        Fermion::MUO,bad,c); },"nonpositive s accepted");
+    rejects([&]{ differentialCrossSectionFromAmplitudes(a,Fermion::ELE,
+        Fermion::MUO,s,c,bad); },"nonpositive conversion accepted");
   }
   for(double bad : {-1.1,1.1})
-    rejects([&]{ differentialCrossSectionFromAmplitudes(a,Fermion::electron,
-        Fermion::muon,s,bad); },"invalid angle accepted");
+    rejects([&]{ differentialCrossSectionFromAmplitudes(a,Fermion::ELE,
+        Fermion::MUO,s,bad); },"invalid angle accepted");
   for(double bad : {std::numeric_limits<double>::quiet_NaN(),
                    std::numeric_limits<double>::infinity(),
                    -std::numeric_limits<double>::infinity()})
   {
-    rejects([&]{ differentialCrossSectionFromAmplitudes(a,Fermion::electron,
-        Fermion::muon,bad,c); },"nonfinite s accepted");
-    rejects([&]{ differentialCrossSectionFromAmplitudes(a,Fermion::electron,
-        Fermion::muon,s,bad); },"nonfinite angle accepted");
-    rejects([&]{ differentialCrossSectionFromAmplitudes(a,Fermion::electron,
-        Fermion::muon,s,c,bad); },"nonfinite unit conversion accepted");
+    rejects([&]{ differentialCrossSectionFromAmplitudes(a,Fermion::ELE,
+        Fermion::MUO,bad,c); },"nonfinite s accepted");
+    rejects([&]{ differentialCrossSectionFromAmplitudes(a,Fermion::ELE,
+        Fermion::MUO,s,bad); },"nonfinite angle accepted");
+    rejects([&]{ differentialCrossSectionFromAmplitudes(a,Fermion::ELE,
+        Fermion::MUO,s,c,bad); },"nonfinite unit conversion accepted");
   }
-  for(Fermion bad : {Fermion::muon,Fermion::nuElectron,static_cast<Fermion>(999)})
-    rejects([&]{ differentialCrossSectionFromAmplitudes(a,bad,Fermion::muon,s,c); },
+  for(Fermion bad : {Fermion::NUE,Fermion::NUM,Fermion::NUT,
+                    Fermion::DQU,Fermion::UQU,Fermion::SQU,Fermion::CQU,Fermion::BQU,
+                    static_cast<Fermion>(999)})
+    rejects([&]{ differentialCrossSectionFromAmplitudes(a,bad,Fermion::MUO,s,c); },
             "unsupported initial state accepted");
-  for(Fermion bad : {Fermion::electron,Fermion::nuElectron,Fermion::nuMuon,
-                    Fermion::nuTau,static_cast<Fermion>(6),static_cast<Fermion>(999)})
-    rejects([&]{ differentialCrossSectionFromAmplitudes(a,Fermion::electron,bad,s,c); },
+  for(Fermion bad : {Fermion::ELE,Fermion::NUE,Fermion::NUM,
+                    Fermion::NUT,static_cast<Fermion>(6),static_cast<Fermion>(999)})
+    rejects([&]{ differentialCrossSectionFromAmplitudes(a,Fermion::ELE,bad,s,c); },
             "unsupported final state accepted");
 }
 
@@ -246,7 +262,7 @@ int main()
 {
   try
   {
-    testSetupAndFacade();
+    testInputsAndTemplates();
     testContactAmplitudeApi();
     testCrossSectionFromAmplitudes();
     std::cout << "Finite public API tests: PASS\n";

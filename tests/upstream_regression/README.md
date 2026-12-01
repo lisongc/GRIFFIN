@@ -1,8 +1,8 @@
 # Independent upstream v1.1.1 regression
 
-This test compares the public zero-Wilson `SMEFTCalculator`, which uses
-`mat_SMaas`, with frozen predictions from **a separately compiled upstream
-library**. The reference is the immutable `v1.1.1` commit
+This test compares zero-Wilson input, FA/SW, `matsmeft<mat_SMaas>`
+and `DifferentialCrossSection` compositions with frozen
+predictions from **a separately compiled upstream library**. The reference is the immutable `v1.1.1` commit
 `a18f53830283a78155750a23a3594ada8de4c074` (tree
 `55144aa54da8005033f87aacba95b60d54ce542e`). Its source is extracted with
 `git archive` and built without edits. `reference_driver.cc` links only to
@@ -12,6 +12,10 @@ merged scattering kernels.
 The reference includes the upstream v1.1.1 mixed electroweak–QCD stability
 correction. It is appropriate for the retained `mat_SMaas` calculation;
 it is not a reference for the new `mat_SMNNLO2` additions.
+The public `matsmeft<>` default is now `mat_SMNNLO`; this runner explicitly
+retains `mat_SMaas` to match the frozen reference content. Fixtures and
+tolerances are unchanged. The separate `test_smeft_matrix_elements` comparison
+covers the default and selectable matrix precisions.
 
 ## Input matching and independence
 
@@ -20,18 +24,42 @@ coefficients are zero and Lambda is 1000 GeV. `manifest.json` records the
 original running-width inputs, the legacy indices used for resolved inputs,
 the compiler, source hashes, units, and comparison tolerances.
 
-Generation asks the public calculator for its **separately resolved
-zero-Wilson SM inputs** (`smInputValues()`). These exact numeric masses,
-widths, couplings, and fermion masses are passed to a plain upstream `inval`.
-The upstream reference therefore performs no second W-mass solution or
-pole-mass conversion. In particular, the Gmu comparison isolates the
-scattering calculation from a mismatch between old and new W-mass solvers.
-The resolved inputs are also frozen in every fixture and checked during
-each offline run, for both `resolvedInput()` and `smInputValues()`.
+The fixtures were originally generated from the calculator's separately
+resolved zero-Wilson SM inputs. Those exact masses, widths, couplings and
+fermion masses were passed to a plain upstream `inval`. The upstream reference
+therefore performed no second W-mass solution or pole-mass conversion. In
+particular, the Gmu comparison isolates scattering from a mismatch between
+old and new W-mass solvers.
 
-**The amplitude kernels and angular-square reference are independent; the
-Gmu mass solver is not independently validated by this test.** The existing
-mass-solution and archived Jackson tests cover that separate responsibility.
+The current runner owns two independently constructed zero-coefficient
+`SMEFTInput` snapshots at the historical masses. For Gmu scattering, those
+masses come from the retained `SMvalGmu` calculation with its 80 GeV seed.
+The current `InputPoint<>` solution is emitted separately as `solved_inputs`;
+its tree-level seed can change the last accepted iterate without changing the
+mass equation. The runner evaluates both historical snapshots through the
+public templates. The
+non-installed composition functions in `tests/template_observables.h` create
+FA/SW, matrix and cross-section objects around those borrowed inputs; they
+introduce no matching or mass-solver formulas. That shared test header also
+contains FV composition for other tests, using `FV_SMNNLO` with its owned
+FA/SW replaced by SMEFT templates; FV is not part of this upstream comparison.
+
+The resolved inputs remain frozen in every fixture and are checked for both
+`resolved_inputs` and `sm_inputs` output fields. Their acceptance tolerances,
+all historical observable tolerances and fixture bytes are unchanged.
+Reference generation continues to consume those fixed-input fields.
+
+The runner independently evaluates the Gmu mass equation at both the current
+and historical solutions, requiring residuals no larger than
+`1e-4 + 5e-11 GeV²` (the allowance covers expression rounding). Separately,
+the comparison applies an additional `1e-4 GeV²` budget to the squared pole-MW
+difference and strictly checks the current solution's W-width conversion and
+other inputs. The difference budget is not a claim that two residual-bounded
+solutions must have that same separation.
+
+**The amplitude kernels and angular-square reference are independent.** The
+mass-equation check evaluates the supplied points without implementing another
+solver; it shares the library's Delta-r kernels.
 The cross section is the massless external-fermion unpolarized
 `d sigma / d cos(theta)` in pb, using `0.38937966e9` for GeV^-2 to pb.
 
@@ -43,8 +71,8 @@ The strict scan has 560 cases:
 - Electron initial states and muon, tau, u, d, s, c, b final states.
 - Energies 30, 50, 70, 90, 95, 120, 160, 190 GeV.
 - Cosines -0.8, -0.3, 0, 0.5, 0.8.
-- All four complex amplitudes in VV, AV, VA, AA order, checked through both
-  `amplitudes()` and `smAmplitudes()`, plus both cross-section views.
+- All four complex amplitudes in VV, AV, VA, AA order, checked for both
+  independently constructed zero-coefficient inputs, plus both cross sections.
 
 These give 10,080 direct numerical comparisons with the independent
 reference, in addition to resolved-input and zero-Wilson identity checks.
@@ -58,7 +86,7 @@ at cosine 0.5 for both schemes and all seven final states. These points lie
 inside v1.2's deliberately changed one-loop near-pole interpolation. The
 summary records their differences from v1.1.1, but **does not require
 cross-version equality there**. Finite output, fixed inputs, and equality
-of the two zero-Wilson public views are still required. Neither diagnostic
+of the two zero-Wilson template evaluations are still required. Neither diagnostic
 values nor a passing regression validate precision Z-lineshape predictions.
 The exact real pole is excluded.
 
@@ -77,8 +105,9 @@ CTest uses the checked-in fixtures; it needs Python's standard library,
 but neither Git access, a reference checkout, nor network access. Fixture
 bytes and the reference driver's source are checked against SHA-256 values
 in the manifest. The harness negative checks verify that common drift in
-both public amplitude views, mass drift, cross-section drift, malformed
-records, and nonfinite values are detected.
+both template amplitude outputs, mass drift, cross-section drift, malformed
+records, and nonfinite values are detected. The added `solved_inputs` field
+also has a negative check for current-solver mass drift.
 
 ## Reproducing the reference
 

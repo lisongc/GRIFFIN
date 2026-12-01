@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Negative checks that keep the independent regression sensitive to drift."""
 import copy
+import math
 import unittest
 
 from common import RESOLVED_INDICES, finite_json_records
@@ -15,7 +16,7 @@ class ComparisonTests(unittest.TestCase):
                             resolved_inputs=inputs,
                             expected=dict(amplitudes=amplitudes, sigma_pb=10.0))
         self.actual = {"case": dict(id="case", s_GeV2=10000.0,
-                                   resolved_inputs=inputs[:], sm_inputs=inputs[:],
+                                   resolved_inputs=inputs[:], sm_inputs=inputs[:], solved_inputs=inputs[:],
                                    total_amplitudes=copy.deepcopy(amplitudes),
                                    sm_amplitudes=copy.deepcopy(amplitudes),
                                    total_sigma_pb=10.0, sm_sigma_pb=10.0,
@@ -39,6 +40,21 @@ class ComparisonTests(unittest.TestCase):
         self.actual["case"]["sm_sigma_pb"] += 1e-6
         self.actual["case"]["resolved_inputs"][0] += 1e-6
         self.assertFalse(verify([self.fixture], self.actual, self.manifest)["passed"])
+
+    def test_current_solver_mass_budget_keeps_scattering_strict(self):
+        self.fixture["scheme"] = "gmu"
+        def set_mass(mw):
+            width = .3376186*mw**3*(1.0+.2122066)
+            conversion = math.sqrt(1.0+(width/mw)**2)
+            for index, value in {0: mw, 17: width, 20: mw*conversion, 22: width*conversion}.items():
+                self.actual["case"]["solved_inputs"][RESOLVED_INDICES.index(index)] = value
+        set_mass(1.0+1e-5)
+        self.assertTrue(verify([self.fixture], self.actual, self.manifest)["passed"])
+        set_mass(1.0+.001)
+        report = verify([self.fixture], self.actual, self.manifest)
+        self.assertFalse(report["passed"])
+        self.assertEqual({failure["field"] for failure in report["failures"]},
+                         {"gmu_solved_MW_squared_GeV2"})
 
     def test_near_pole_difference_is_reported_separately(self):
         self.fixture["group"] = "near_pole_diagnostic"

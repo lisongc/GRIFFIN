@@ -1,0 +1,29 @@
+{
+  "purpose": "Supplement missing W pole-mass metadata for ten historical FA/SW-only cases; original observable fixtures are unchanged.",
+  "provenance": {
+    "baseline": "Verified pre-tree-seed merged library using the 80 GeV iteration seed",
+    "library_sha256": "e035a1ebd4ec391f978528880a248c651d513214840a3175c3cdc8bca469b499",
+    "solver_source_sha256": "028aea65b0f102265cde74b1b31a9eca827555a2ad07c5087d93f9a52062457f",
+    "runner_source_sha256": "b97461064f820410fac2c2955d7472b247b2af5b7372aa5a6c8eb74d04e1fe04",
+    "fixture_sha256": "956234c20636f83187518926da5aa0e8b097297d7a269f012eb520f3bad919f1",
+    "command": "c++ -std=c++11 -O2 -Iinclude -Itests native_runner_before.cc before/libgriffin.a; native-runner-before --reference-smnnlo",
+    "observable_validation": {
+      "passed": true,
+      "numeric_comparisons": 20,
+      "max_FA_e_absolute_error": 0.0,
+      "max_SW_e_absolute_error": 0.0
+    }
+  },
+  "MW_pole_GeV": {
+    "earlier_table4_0001": 80.30063645287593,
+    "earlier_table4_0002": 80.36157720102815,
+    "earlier_table4_0004": 80.26783230184654,
+    "earlier_table4_0005": 80.39441096416128,
+    "earlier_table4_0007": 80.3311020947555,
+    "earlier_table4_0008": 80.3311020947555,
+    "earlier_table4_0010": 80.31467153746476,
+    "earlier_table4_0011": 80.34753567870115,
+    "earlier_table4_0013": 80.3311020947555,
+    "earlier_table4_0014": 80.3311020947555
+  }
+}

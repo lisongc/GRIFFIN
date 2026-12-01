@@ -15,12 +15,13 @@ namespace griffin {
 
 Cplx matel::coeffR(void) const
 {
+  // Neutral fermions have v/a = 1; never evaluate their undefined SW.
   Cplx zi, zf;
   
   switch(iff)
   {
     case Current::vector: zi = 2*I3f[index(it)]*sqrt(FAi->result())
-                        *(1.-4*fabs(Qf[index(it)])*realreg(SWi->result()));
+                        *(isNeutrino(it) ? 1.0 : 1.-4*fabs(Qf[index(it)])*realreg(SWi->result()));
               break;
     case Current::axial: zi = 2*I3f[index(it)]*sqrt(FAi->result());
               break;
@@ -29,7 +30,7 @@ Cplx matel::coeffR(void) const
   switch(off)
   {
     case Current::vector: zf = 2*I3f[index(ot)]*sqrt(FAo->result())
-                        *(1.-4*fabs(Qf[index(ot)])*realreg(SWo->result()));
+                        *(isNeutrino(ot) ? 1.0 : 1.-4*fabs(Qf[index(ot)])*realreg(SWo->result()));
               break;
     case Current::axial: zf = 2*I3f[index(ot)]*sqrt(FAo->result());
               break;
@@ -42,8 +43,8 @@ Cplx matel::coeffS(void) const
 {
   if(iff==Current::vector && off==Current::vector)
   {
-    double mz = ival->get(InputPar::ZMassComplex),
-	   gz = ival->get(InputPar::ZWidthComplex);
+    double mz = ival->get(InputPar::MZc),
+	   gz = ival->get(InputPar::GamZc);
     return(vg0(it,*ival) * vg0(ot,*ival) / (mz*mz) * (1.+ I*gz/mz));
   }
   else
@@ -54,7 +55,7 @@ Cplx matel::coeffSp(void) const
 {
   if(iff==Current::vector && off==Current::vector)
   {
-    double mz = ival->get(InputPar::ZMassComplex);
+    double mz = ival->get(InputPar::MZc);
     return(-vg0(it,*ival) * vg0(ot,*ival) / (mz*mz*mz*mz));
   }
   else
@@ -63,7 +64,7 @@ Cplx matel::coeffSp(void) const
 
 Cplx matel::resoffZ(void) const
 {
-  double mz = ival->get(InputPar::ZMassComplex);
+  double mz = ival->get(InputPar::MZc);
   double gi = g0(it,iff,*ival), gf = g0(ot,off,*ival);
   double res = gi*gf/s;
   if(it==ot)
@@ -89,8 +90,8 @@ Cplx matel::resoffZ(void) const
 
 Cplx matel::result(void) const
 {
-  double mz = ival->get(InputPar::ZMassComplex),
-         gz = ival->get(InputPar::ZWidthComplex);
+  double mz = ival->get(InputPar::MZc),
+         gz = ival->get(InputPar::GamZc);
   Cplx sminuss0(s - mz*mz, mz*gz);
   return(coeffR()/sminuss0 + resoffZ());
 }
@@ -109,8 +110,10 @@ Cplx FA_SMLO::result(void) const
 
 Cplx FV_SMLO::result(void) const
 {
-  double QVf = 1-4*fabs(Qf[index(ftyp)])*realreg(sw->result());
-  return(fa->result()*QVf*QVf);
+  const Cplx axial = fa->result();
+  const double weakAngle = realreg(sw->result());
+  double QVf = 1-4*fabs(Qf[index(ftyp)])*weakAngle;
+  return(axial*QVf*QVf);
 }
 
 Cplx FV_SMLO::errest(void) const
@@ -170,8 +173,8 @@ extern const double I3f[20] = { 0,
 // tree-level axial-vector Z vertex factors
 double az0(Fermion type, const inval& input)
 {
-  double el = sqrt(4*Pi * input.get(InputPar::alpha)),
-         cw = input.get(InputPar::WMassComplex)/input.get(InputPar::ZMassComplex);
+  double el = sqrt(4*Pi * input.get(InputPar::al)),
+         cw = input.get(InputPar::MWc)/input.get(InputPar::MZc);
   double sw = sqrt(1-cw*cw);
   
   return(I3f[index(type)]*el/(2*sw*cw));
@@ -180,7 +183,7 @@ double az0(Fermion type, const inval& input)
 // tree-level vector Z vertex factors
 double vz0(Fermion type, const inval& input)
 {
-  double cw = input.get(InputPar::WMassComplex)/input.get(InputPar::ZMassComplex);
+  double cw = input.get(InputPar::MWc)/input.get(InputPar::MZc);
   return az0(type,input) * (1- 4*fabs(Qf[index(type)])*(1 - cw*cw));
 }
 

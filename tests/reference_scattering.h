@@ -13,7 +13,7 @@
 // alternate installed API or an independent validation of the SM kernels.
 // The input masses come from the public finite solver and are separately
 // checked against the unchanged Jackson archive by compare_aas.py.
-#include "griffin/smeft/SMEFTCalculator.h"
+#include "template_observables.h"
 #include "griffin/sm/EWPOZ2.h"
 #include "griffin/sm/ff.h"
 #include "griffin/sm/ff0.h"
@@ -26,17 +26,19 @@
 
 namespace regression_reference {
 using namespace griffin;
-using namespace griffin::prediction;
+using smeft_test::Amplitudes;
+using smeft_test::Kinematics;
+using smeft_test::PoleQuantity;
 
 enum class ScatteringContent { ArchivedSMNNLO, ExtendedSMaas };
 
 struct PoleValues { Cplx fa, sw; };
 
-inline PoleValues pole(Fermion f, const inval& input, const smeft::Input& coefficients)
+inline PoleValues pole(Fermion f, const inval& input, const SMEFTInput& coefficients)
 {
   const double a = az0(f,input), v = vz0(f,input);
-  const double da = smeft::directZAxialShift(f,input,coefficients);
-  const double dv = smeft::directZVectorShift(f,input,coefficients);
+  const double da = directZAxialShift(f,input,coefficients);
+  const double dv = directZVectorShift(f,input,coefficients);
   PoleValues result;
   result.fa = FA_SMNNLO(f,input).result()+2.0*a*da;
   result.sw = SW_SMNNLO(f,input).result()
@@ -44,13 +46,13 @@ inline PoleValues pole(Fermion f, const inval& input, const smeft::Input& coeffi
   return result;
 }
 
-inline Cplx observable(PseudoObservable which, Fermion f, const inval& input,
-                       const smeft::Input& coefficients)
+inline Cplx observable(PoleQuantity which, Fermion f, const inval& input,
+                       const SMEFTInput& coefficients)
 {
   const PoleValues p = pole(f,input,coefficients);
-  if(which==PseudoObservable::FA) return p.fa;
-  if(which==PseudoObservable::SW) return p.sw;
-  if(which!=PseudoObservable::FV)
+  if(which==PoleQuantity::FA) return p.fa;
+  if(which==PoleQuantity::SW) return p.sw;
+  if(which!=PoleQuantity::FV)
     throw std::invalid_argument("reference only implements FA/SW/FV");
   const Fermion flavor=f;
   const double a=az0(flavor,input),v=vz0(flavor,input);
@@ -67,19 +69,19 @@ public:
   Cplx result() const override { return value_; }
 };
 
-inline SMEFTCalculator::Amplitudes contacts(const ScatteringPoint& point,
-                                           const smeft::Input& coefficients)
+inline Amplitudes contacts(const Kinematics& point,
+                                           const SMEFTInput& coefficients)
 {
   const Current ci[]={Current::vector,Current::axial,Current::vector,Current::axial};
   const Current cf[]={Current::vector,Current::vector,Current::axial,Current::axial};
-  SMEFTCalculator::Amplitudes result;
+  Amplitudes result;
   for(unsigned k=0;k<4;++k)
-    result[k]=smeft::fourFermionContactAmplitude(point.initial,point.final,ci[k],cf[k],coefficients);
+    result[k]=fourFermionContactAmplitude(point.initial,point.final,ci[k],cf[k],coefficients);
   return result;
 }
 
-inline SMEFTCalculator::Amplitudes amplitudes(const ScatteringPoint& point,
-    const inval& input,const smeft::Input& coefficients,ScatteringContent content)
+inline Amplitudes amplitudes(const Kinematics& point,
+    const inval& input,const SMEFTInput& coefficients,ScatteringContent content)
 {
   const PoleValues initial=pole(point.initial,input,coefficients);
   const PoleValues final=pole(point.final,input,coefficients);
@@ -87,7 +89,7 @@ inline SMEFTCalculator::Amplitudes amplitudes(const ScatteringPoint& point,
   const FixedPole swi(initial.sw,input),swf(final.sw,input);
   const Current ci[]={Current::vector,Current::axial,Current::vector,Current::axial};
   const Current cf[]={Current::vector,Current::vector,Current::axial,Current::axial};
-  SMEFTCalculator::Amplitudes result=contacts(point,coefficients);
+  Amplitudes result=contacts(point,coefficients);
   for(unsigned k=0;k<4;++k)
   {
     if(content==ScatteringContent::ArchivedSMNNLO)
@@ -100,8 +102,8 @@ inline SMEFTCalculator::Amplitudes amplitudes(const ScatteringPoint& point,
   return result;
 }
 
-inline double crossSection(const ScatteringPoint& point,
-                           const SMEFTCalculator::Amplitudes& amplitudes)
+inline double crossSection(const Kinematics& point,
+                           const Amplitudes& amplitudes)
 {
   double even=0.0;
   for(Cplx value:amplitudes) even+=std::norm(value);

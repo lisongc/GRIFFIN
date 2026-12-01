@@ -1,4 +1,6 @@
 // Numeric-mode results were frozen before the ownership repair on 2026-11-17.
+// Only the NNLO2 row was refreshed for the newer SM calculation, using
+// unmodified upstream 56fc36f: upstream_v12_reference/generate.cc --ownership.
 // These checks preserve behavior; they are not an independent physics derivation.
 #include "griffin/sm/SMval.h"
 #include "griffin/sm/xscnnlo2.h"
@@ -75,23 +77,23 @@ void counts(std::size_t created, std::size_t released, const char* message)
 SMval makeInput()
 {
   SMval input;
-  input.set(InputPar::ZMassExperiment,91.1876);
-  input.set(InputPar::WMassExperiment,80.377);
-  input.set(InputPar::ZWidthExperiment,2.4952);
-  input.set(InputPar::WWidthExperiment,2.085);
-  input.set(InputPar::alpha,1.0/137.03599976);
-  input.set(InputPar::alphaS,0.1179);
-  input.set(InputPar::HiggsMass,125.1);
-  input.set(InputPar::topMass,172.5);
-  input.set(InputPar::bottomMass,2.87);
-  input.set(InputPar::charmMass,1.27);
-  input.set(InputPar::tauMass,1.777);
-  input.set(InputPar::strangeMass,0.342);
-  input.set(InputPar::upMass,0.246);
-  input.set(InputPar::downMass,0.246);
-  input.set(InputPar::muonMass,0.1057);
-  input.set(InputPar::electronMass,0.000511);
-  input.set(InputPar::DeltaAlpha,0.059);
+  input.set(InputPar::MZ,91.1876);
+  input.set(InputPar::MW,80.377);
+  input.set(InputPar::GamZ,2.4952);
+  input.set(InputPar::GamW,2.085);
+  input.set(InputPar::al,1.0/137.03599976);
+  input.set(InputPar::als,0.1179);
+  input.set(InputPar::MH,125.1);
+  input.set(InputPar::MT,172.5);
+  input.set(InputPar::MB,2.87);
+  input.set(InputPar::MC,1.27);
+  input.set(InputPar::ML,1.777);
+  input.set(InputPar::MS,0.342);
+  input.set(InputPar::MU,0.246);
+  input.set(InputPar::MD,0.246);
+  input.set(InputPar::MM,0.1057);
+  input.set(InputPar::ME,0.000511);
+  input.set(InputPar::Delal,0.059);
   return input;
 }
 
@@ -151,7 +153,7 @@ struct Forms {
 template<typename Matrix>
 Matrix owned(const inval& input, bool alternate=false)
 {
-  return Matrix(Fermion::electron,alternate ? Fermion::c : Fermion::muon,
+  return Matrix(Fermion::ELE,alternate ? Fermion::CQU : Fermion::MUO,
       alternate ? Current::axial : Current::vector,
       alternate ? Current::axial : Current::vector,
       0.034,0.035,0.231,0.232,alternate ? 40000.0 : 10000.0,
@@ -161,7 +163,7 @@ Matrix owned(const inval& input, bool alternate=false)
 template<typename Matrix>
 Matrix borrowed(const inval& input, const Forms& forms)
 {
-  return Matrix(Fermion::electron,Fermion::muon,Current::vector,Current::vector,
+  return Matrix(Fermion::ELE,Fermion::MUO,Current::vector,Current::vector,
       forms.fai,forms.fao,forms.swi,forms.swo,10000.0,0.3,input);
 }
 
@@ -172,8 +174,8 @@ const Cplx references[][2] = {
    {-1.0733508111883957e-06,7.9733000407563842e-08}},
   {{9.8677752969976972e-06,-1.7266930073539909e-07},
    {-1.0735184237437252e-06,8.0464587426664389e-08}},
-  {{9.901279640691263e-06,-1.8647004996102968e-07},
-   {-1.073011899040708e-06,8.0598713328053806e-08}}
+  {{9.90824077872213939e-06,-1.89808958335603436e-07},
+   {-1.07139983232980122e-06,8.23950595885183130e-08}}
 };
 
 template<typename Matrix>
@@ -266,7 +268,7 @@ void checkCopiesAndMoves(const SMval& input)
   close(moved.result(),expected,"Moved-from matrix could not be restored by move assignment");
 
   SMval alternate=input;
-  alternate.set(InputPar::WMassExperiment,79.9);
+  alternate.set(InputPar::MW,79.9);
   original.setinput(alternate);
   close(original.result(),owned<M>(alternate).result(),"setinput changed fixed form-factor values");
 }
@@ -323,7 +325,7 @@ void checkBorrowingAndModeChanges(const SMval& input)
     close(source.result(),updated,"Borrowed self-move changed the result");
 
     SMval alternate=input;
-    alternate.set(InputPar::WMassExperiment,79.9);
+    alternate.set(InputPar::MW,79.9);
     source.setinput(alternate);
     close(source.result(),borrowed<M>(alternate,forms).result(),"Borrowed setinput changed form factors");
     require(forms.fai.inputAddress() == &input && forms.fao.inputAddress() == &input
@@ -340,7 +342,7 @@ void checkAllocationFailures(const SMval& input)
   typedef Inspect<Matrix> M;
   M source=owned<M>(input);
   SMval alternate=input;
-  alternate.set(InputPar::WMassExperiment,79.9);
+  alternate.set(InputPar::MW,79.9);
   int destroyed=0;
   Forms forms(alternate,destroyed);
   for(int fail=0; fail<4; ++fail)

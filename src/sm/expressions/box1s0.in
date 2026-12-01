@@ -2,18 +2,18 @@
 // terms with [log(1-s/s0)-log(1-s/mz^2)] to the case for arbitrary s
 Cplx B1s0(Fermion it, Fermion ot, Current if1, Current of1, double s, double cost, const inval& input)
 {
-  double MZs = sqr(input.get(InputPar::ZMassComplex)),
-         MWs = sqr(input.get(InputPar::WMassComplex)),
-         MTs = sqr(input.get(InputPar::topMass)),
-         AL = input.get(InputPar::alpha),
+  double MZs = sqr(input.get(InputPar::MZc)),
+         MWs = sqr(input.get(InputPar::MWc)),
+         MTs = sqr(input.get(InputPar::MT)),
+         AL = input.get(InputPar::al),
          MIs, MFs;
-  Cplx s0 = MZs - I*input.get(InputPar::ZMassComplex)*input.get(InputPar::ZWidthComplex),
+  Cplx s0 = MZs - I*input.get(InputPar::MZc)*input.get(InputPar::GamZc),
        res = 0;
-  if(it==Fermion::b)
+  if(it==Fermion::BQU)
     MIs = MTs;
   else
     MIs = 0;
-  if(ot==Fermion::b)
+  if(ot==Fermion::BQU)
     MFs = MTs;
   else
     MFs = 0;

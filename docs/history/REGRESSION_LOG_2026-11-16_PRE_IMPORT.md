@@ -41,8 +41,7 @@ with SHA-256
 `e03a1f2521d06eedfeb95068f0d9ca00c712308b015064736c0ac0fb4f81ec21`.
 All 22,475 historical and 28,290 extended comparisons pass. Fixture values,
 tolerances and the example's numerical output are unchanged. See the
-[machine-readable record](validation/results_2026-11-16_ewpo_split.json)
-and [include/build migration note](../MIGRATION.md#header-path-mapping).
+[include/build migration note](../MIGRATION.md#header-path-mapping).
 Sanitizers were not rerun for this source reorganization. These checks do
 not validate or repair the unchanged `mat_SMaas` near-pole limitation.
 Changes remain local, uncommitted and unpushed.
@@ -64,8 +63,7 @@ The 22,475 historical and 28,290 extended comparisons pass. Fixture values,
 tolerances and example results are unchanged. Source review against the
 pre-change snapshot confirms identical type/function definitions.
 
-See the [machine-readable record](validation/results_2026-11-16_ewpo_header.json)
-and [migration instructions](../MIGRATION.md#header-path-mapping).
+See the [migration instructions](../MIGRATION.md#header-path-mapping).
 No physics or `mat_SMaas` changes were made. Sanitizers were not rerun for
 this header rename. Changes remain local, uncommitted and unpushed.
 
@@ -92,7 +90,6 @@ fixtures, tolerances and the example's numerical output are unchanged.
 Independent source review against the pre-change working-tree snapshot
 confirms unchanged matching formulas and addition of contacts exactly once.
 
-See the [machine-readable record](validation/results_2026-11-16_contact_api.json).
 Changes remain local, uncommitted and unpushed. Sanitizers were not rerun
 for this interface-only cleanup; the `mat_SMaas` calculation is unchanged.
 
@@ -126,7 +123,6 @@ references and test-only comparison assemblies remain distinct: those routines
 evaluate nonzero as well as zero coefficients and are not the SM result.
 File-purpose/authorship/update metadata is retained or added to touched files.
 
-See the [machine-readable record](validation/results_2026-11-16_sm_names.json).
 Changes remain local, uncommitted and unpushed. Sanitizers were not rerun for
 this naming-only change; no physics formula or `mat_SMaas` calculation changed.
 
@@ -162,8 +158,7 @@ Chen, as requested. Inherited GRIFFIN credits are preserved, including Ayres
 Freitas and Lisong Chen's original utility-code record, separately from the
 integration contributors. Historical verification results are not rewritten.
 
-See the [machine-readable record](validation/results_2026-11-16_electroweak_setup.json)
-and [migration note](../MIGRATION.md#header-path-mapping).
+See the [migration note](../MIGRATION.md#header-path-mapping).
 These are local uncommitted changes; nothing was pushed. Sanitizers were not
 rerun for this header/comment-only consolidation, and the near-pole
 `mat_SMaas` limitation remains outside this verification's scope.
@@ -199,7 +194,6 @@ normalization. Existing width utilities, coefficient matching, mass solving,
 SM amplitude kernels and grids are unchanged; this does not repair or validate
 the separate near-pole `mat_SMaas` issue.
 
-See the [machine-readable record](validation/results_2026-11-16_cross_section_function.json).
 Sanitizers were not rerun for this refactor. All edits remain local,
 uncommitted and unpushed.
 
@@ -229,8 +223,7 @@ vertex/contact formulas and normalization factors are preserved. The SM
 kernels, grids and finite Gmu solver are untouched. Fixtures and tolerances
 were not changed; sanitizers were not rerun for this refactor.
 
-See the [machine-readable record](validation/results_2026-11-16_private_lookup.json)
-and [migration note](../MIGRATION.md#header-path-mapping).
+See the [migration note](../MIGRATION.md#header-path-mapping).
 The edits remain local, uncommitted and unpushed. This does not address the
 separate near-pole `mat_SMaas` issue.
 
@@ -266,8 +259,6 @@ or validate the near-pole background. Sanitizers were not rerun for this
 path-only change. Independent review found no stale active include paths
 or broken links in the updated guides.
 
-Machine-readable record:
-[results_2026-11-16_header_layout.json](validation/results_2026-11-16_header_layout.json).
 The layout edits were tested locally without committing or pushing them.
 
 ## W-mass solution rename — 14 November
@@ -292,8 +283,7 @@ Source comparison, allowing only the intended names, comments and formatting,
 confirms unchanged solver/calculator numerical code and defaults. The
 `mat_SMaas` calculation and warning are unchanged. Sanitizers were not rerun
 for this naming-only change. See the
-[machine-readable record](validation/results_2026-11-14_wmass_rename.json)
-and [migration note](../MIGRATION.md#header-path-mapping).
+[migration note](../MIGRATION.md#header-path-mapping).
 
 ## Committed collaborator checkout — 14 November
 
@@ -350,8 +340,6 @@ SHA-256 is `e03a1f2521d06eedfeb95068f0d9ca00c712308b015064736c0ac0fb4f81ec21`.
 The archived and extended regressions passed 22,475 and 28,290 numerical
 comparisons respectively. Fixtures and tolerances were unchanged.
 
-Machine-readable verification:
-[results_2026-11-14_helper_rename.json](validation/results_2026-11-14_helper_rename.json).
 Sanitizers were not rerun for this name-only change; the sanitizer result
 below belongs to the 13 November run. These checks do not resolve or
 independently validate the near-pole SM background issues.
@@ -386,7 +374,7 @@ FV is not a golden target: the merged FV is constructed from its FA/SW and
 the existing SM imaginary-ratio term.
 
 Machine-readable results for the 13 November cleanup:
-[results_2026-11-13_docs.json](validation/results_2026-11-13_docs.json).
+[results_2026-11-13_docs.json](validation/results_2026-11-12_aas.json).
 Fixture values and tolerances were not changed.
 
 ## Documentation and code cleanup — 13 November

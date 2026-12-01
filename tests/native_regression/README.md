@@ -2,46 +2,69 @@
 File: README.md
 Purpose: Describe archived regression inputs, comparison assemblies and rerun commands.
 Authors (merged-version documentation): Jackson Wallace and Lisong Chen
-Last updated: 2026-11-17
+Last updated: 2026-11-30
 -->
 
 # Finite-result regression: historical baseline and extended amplitude
 
-The current `mat_SMaas` calculation includes selected fermionic mixed
+The explicitly selected `mat_SMaas` calculation includes fermionic mixed
 electroweak–QCD terms in both the pole residue and off-resonance background,
 for both full and zero-coefficient predictions. The fixtures preserve the
 earlier `mat_SMNNLO` results and their existing canonical-strength mapping;
 they are bundled in this local directory. The runner's
-default mode uses `SMEFTCalculator` directly; no generic engine or
-perturbative-series projection is involved. The
+default mode constructs independent requested/zero-coefficient `SMEFTInput`
+objects at the archived W masses. It separately resolves each current Gmu
+point with `InputPoint<>` and checks its mass equation before fixing the
+historical scattering inputs. It then constructs `FA_smeft<>`, `SW_smeft<>`, `matsmeft<mat_SMaas>` and
+`DifferentialCrossSection` objects directly. The removed `SMEFTCalculator`
+is not involved. The
 [16 November regression audit](../../docs/history/REGRESSION_REPORT_2026-11-16.md)
 records the upstream import checks; current summaries are written into the
 build directory.
+
+The public `matsmeft<>` default is now `mat_SMNNLO`. This regression explicitly
+keeps `mat_SMaas` so the established extended-amplitude comparison retains
+the same SM content. No fixture or tolerance is rebased for the default change;
+`test_smeft_matrix_elements` separately exercises the default and precision choices.
 
 These fixtures preserve **Jackson's full, finite predictions**, not their
 linearization, a fitted derivative, or an independently reconstructed amplitude.
 The golden sources and manifest are never modified to accommodate the added
 SM terms. They describe the earlier `mat_SMNNLO` scattering setup, so the
-current public cross sections must not be compared to them as though the
-SM content had stayed fixed.
+runner's explicit `mat_SMaas` cross sections must not be compared to them
+as though the SM content had stayed fixed.
 
-The extended regression separates three checks:
+The extended regression separates four checks:
 
-1. A test-only assembly using `mat_SMNNLO` is checked against all original
+1. Current and archived Gmu points each satisfy an independently evaluated
+   mass equation with residual at most `1e-4 + 5e-11 GeV²`; the small allowance
+   covers expression rounding. Their squared pole-mass difference has a
+   separate `1e-4 GeV²` regression budget. This difference budget is not the
+   fixed-point residual criterion.
+
+2. A test-only assembly using `mat_SMNNLO` is checked against all original
    archived assertions, retaining the historical Jackson comparison.
-2. Public full/SM amplitudes, cross sections and finite shifts are
+3. Public full/SM amplitudes, cross sections and finite shifts are
    checked against a separately assembled `mat_SMaas` calculation.
-3. Quantities unaffected by the scattering-class change—masses, widths,
+4. Quantities unaffected by the scattering-class change—masses, widths,
    FA/SW/FV and contact amplitudes—are checked for consistency between the
    public calculation and comparison assemblies. The historical standalone Jackson FV
    remains excluded; FV comparisons here use the merged FA/SW construction.
 
-The test-only assemblies construct the pole inputs and scattering amplitude
-separately from the public amplitude method, but use the same resolved
-mass inputs and underlying SM kernels. Thus these tests validate assembly,
+The runner's default path uses the small, non-installed composition functions
+in `tests/template_observables.h`. Each function constructs public template
+objects around the input owned by the caller; the runner separately constructs
+the zero-coefficient input and subtracts the results. The helper introduces
+no mass equation, matching formula or production facade. FV now uses the
+public `FV_smeft<>` class, which owns matching SMEFT FA/SW helpers and retains
+the existing SM FV formula for charged fermions.
+
+The reference assemblies construct pole inputs and scattering amplitudes
+separately from the runner's public template path, but use the same archived mass
+inputs and underlying SM kernels. Thus these tests validate assembly,
 matching and the intended extension. They are not a new independent Jackson
-benchmark or an independent derivation of the SM corrections. No test-only
-mode is exposed by the library's public calculator.
+benchmark or an independent derivation of the SM corrections. The comparison
+modes are available only in this test executable.
 
 The v1.2 import also adds a separate
 [independent upstream v1.1.1 regression](../upstream_regression/README.md)
@@ -123,7 +146,7 @@ setters. The runner assigns each canonical value once. Alias setters use
 latest-write-wins semantics, so applying raw pieces sequentially through
 aliases, or zeroing an alias after setting the total, would corrupt the
 import. Do not set all 81 raw tuples including zeros; initialize with a new
-`Input` or `clearWilsonCoefficients()` and assign one aggregated value per
+`SMEFTInput` or `clearWilsonCoefficients()` and assign one aggregated value per
 unique operator. There is no new public importer API.
 
 For example, old independent `Cll1221=a`, `Cll2112=b` must be imported with
@@ -146,14 +169,16 @@ The executable reads CSV from stdin and emits one JSON object per line on
 stdout. Diagnostics belong on stderr. Input header:
 
 ```
-id,scheme,energy_GeV,cos_theta,Lambda_GeV,CphiD,CphiWB,Cphil1_11,Cphil1_22,Cphil3_11,Cphil3_22,Cphie_11,Cphie_22,Cll1122,Cll1221,Cee1122,Cle1122,Cle2211
+id,scheme,energy_GeV,cos_theta,Lambda_GeV,CphiD,CphiWB,Cphil1_11,Cphil1_22,Cphil3_11,Cphil3_22,Cphie_11,Cphie_22,Cll1122,Cll1221,Cee1122,Cle1122,Cle2211,archived_MW_pole_GeV
 ```
 
-`scheme` is `alpha` or `gmu`. Coefficients are dimensionless. Output must echo
+`scheme` is `alpha` or `gmu`. Coefficients are dimensionless. The final column
+supplies the archived pole MW for strict scattering comparisons; it is not a
+seed for the current solver. Output must echo
 the string `id` and provide the relevant numeric fields:
 
 ```
-sigma_pb, sm_baseline_pb, delta_sigma_pb,
+sigma_pb, sm_baseline_pb, delta_sigma_pb, solved_MW_pole_GeV,
 MW_pole_GeV, MW_running_GeV, GW_pole_GeV, GW_running_GeV, MZ_pole_GeV,
 FA_e, FA_mu, SW_e, SW_mu, amplitudes, contact_amplitudes
 ```
@@ -173,14 +198,18 @@ python3 tests/native_regression/compare_aas.py --runner build/release/tests/nati
 ctest --test-dir build/release --output-on-failure -R regression
 ```
 
-`compare_aas.py` runs the default public evaluator and the test-only
+`compare_aas.py` runs the runner's public `mat_SMaas` evaluator and the test-only
 `--reference-smnnlo` and `--reference-aas` runner modes. Optional
 `--save-actual path.jsonl`, `--save-reference-smnnlo path.jsonl` and
 `--save-reference-aas path.jsonl` retain those three outputs separately.
 Here "reference" means the test-only comparison assembly, which evaluates
-both nonzero and zero Wilson coefficients; it is not the public zero-coefficient
-SM result. The latter is read through `smResult()`, `smInputValues()` and
-`smAmplitudes(point)`.
+both nonzero and zero Wilson coefficients; it is not the independently
+constructed zero-coefficient input used for the public mode's SM result. The latter
+is evaluated through its own form factors, matrix and cross section. Existing
+CSV/JSON historical observable fields retain their meaning. The appended CSV
+mass and `solved_MW_pole_GeV` output separate the historical scattering point
+from the current Gmu solution. Fixture bytes and all historical observable
+tolerances remain unchanged.
 The summary separates the original archived assertions, the extended
 public-versus-low-level assembly comparison, and unchanged-output checks.
 The mass/width/FA/SW/contact subset is also checked directly against the
@@ -195,7 +224,7 @@ python3 tests/native_regression/test_compare.py
 python3 tests/native_regression/test_compare_aas.py
 ```
 
-Do not run `compare.py --runner` on the default public evaluator expecting
+Do not run `compare.py --runner` on the runner's public `mat_SMaas` evaluator expecting
 old scattering numbers: the extra SM terms intentionally change them.
 The old verifier's `--group individual` option (repeatable) restricts its
 archive checks; its default is all 943 cases. Reports give counts, failure
@@ -211,6 +240,25 @@ in `compare.py`, the extended-field settings in `compare_aas.py`, and the
 machine-readable reports. The **shift is checked
 separately**, so agreement in a large full cross section cannot mask an
 incorrect small coefficient-induced change.
+
+## Mass metadata for the seed change
+
+The analytic tree-level seed can change the last accepted Gmu iterate while
+both old and new points satisfy the fixed-point tolerance. To keep this effect
+separate from scattering regressions, the runner uses the stored pole MW for
+each historical point and derives its W widths with the unchanged prescription.
+The zero-Wilson scattering baseline uses the existing `SMvalGmu` calculation,
+which retains the historical 80 GeV seed. All 943 archived observable cases
+remain strict; none is downgraded to a diagnostic.
+
+Ten `earlier_table4` records contain FA/SW but no W mass. Their supplemental
+masses are in `archived_solver_masses.json`, captured once from the verified
+pre-change library using the 80 GeV seed. Before writing that sidecar, all
+20 original FA/SW values were reproduced exactly. The sidecar records the
+library, solver-source, runner-source and original fixture SHA-256 hashes.
+It supplies missing input metadata only: it does not replace or regenerate
+any golden observable. Normal tests read this metadata and never run an
+alternate mass solver.
 
 ## Rebuilding fixtures intentionally
 

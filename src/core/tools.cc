@@ -4,7 +4,7 @@
            supplied amplitudes into a differential cross section.
   Original authors: Lisong Chen and Ayres Freitas
   Integration contributors: Jackson Wallace and Lisong Chen
-  Last updated: 2026-11-16
+  Last updated: 2026-12-01
   The original author/revision record is preserved below.
 */
 
@@ -16,7 +16,7 @@ last revision: 19 Sep 2022
 some useful functions for computing decay widths and cross-sections
 -----------------------------------------------------------------------------*/
 
-#include "griffin/sm/tools.h"
+#include "griffin/core/tools.h"
 #include "griffin/sm/ff0.h"
 
 #include <cmath>
@@ -28,29 +28,30 @@ double differentialCrossSectionFromAmplitudes(
     const std::array<Cplx,4>& amplitudes, Fermion initial, Fermion final,
     double invariantMassSquared, double cosTheta, double unitConversion)
 {
-  if(initial != Fermion::electron)
+  if(initial != Fermion::ELE && initial != Fermion::MUO && initial != Fermion::TAU)
     throw std::invalid_argument(
-        "massless annihilation cross section currently requires an electron initial state");
+        "massless annihilation cross section requires a charged-lepton initial state");
+  if(initial == final)
+    throw std::domain_error(
+        "identical-species scattering requires dedicated s/t-channel and scalar/pseudoscalar structures");
   double color;
   switch(final)
   {
-    case Fermion::muon:
-    case Fermion::tau:
+    case Fermion::ELE:
+    case Fermion::MUO:
+    case Fermion::TAU:
       color = 1.0;
       break;
-    case Fermion::d:
-    case Fermion::u:
-    case Fermion::s:
-    case Fermion::c:
-    case Fermion::b:
+    case Fermion::DQU:
+    case Fermion::UQU:
+    case Fermion::SQU:
+    case Fermion::CQU:
+    case Fermion::BQU:
       color = 3.0;
       break;
-    case Fermion::electron:
-      throw std::domain_error(
-          "Bhabha scattering requires dedicated s/t-channel and scalar/pseudoscalar structures");
-    case Fermion::nuElectron:
-    case Fermion::nuMuon:
-    case Fermion::nuTau:
+    case Fermion::NUE:
+    case Fermion::NUM:
+    case Fermion::NUT:
       throw std::domain_error(
           "neutrino final states require a dedicated process implementation");
     default:
@@ -84,30 +85,30 @@ double differentialCrossSectionFromAmplitudes(
 double partzwidth(FA_SMLO& fa, FV_SMLO& fv, const Fermion type,
                   const inval& input, int scheme)
 {
-  double alp = input.get(InputPar::alpha)/Pi * (1+ input.get(InputPar::DeltaAlpha)),
-         alsp = input.get(InputPar::alphaS)/Pi;
-  double x = sqr(input.get(InputPar::ZMassComplex)/input.get(InputPar::topMass));
+  double alp = input.get(InputPar::al)/Pi * (1+ input.get(InputPar::Delal)),
+         alsp = input.get(InputPar::als)/Pi;
+  double x = sqr(input.get(InputPar::MZc)/input.get(InputPar::MT));
   double mf, fac, y, RV, RA;
   switch(type)
   {
-    case Fermion::electron: mf = input.get(InputPar::electronMass);  alsp = 0;  fac = 1;  break;
-    case Fermion::muon: mf = input.get(InputPar::muonMass);  alsp = 0;  fac = 1;  break;
-    case Fermion::tau: mf = input.get(InputPar::tauMass);  alsp = 0;  fac = 1;  break;
-    case Fermion::nuElectron:
-    case Fermion::nuMuon:
-    case Fermion::nuTau: mf = 0;  alsp = 0;  fac = 1;  break;
-    case Fermion::u: mf = input.get(InputPar::upMass);  fac = 3;  break;
-    case Fermion::c: mf = input.get(InputPar::charmMass);  fac = 3;  break;
-    case Fermion::d: mf = input.get(InputPar::downMass);  fac = 3;  break;
-    case Fermion::s: mf = input.get(InputPar::strangeMass);  fac = 3;  break;
-    case Fermion::b: mf = input.get(InputPar::bottomMass);  fac = 3;  break;
+    case Fermion::ELE: mf = input.get(InputPar::ME);  alsp = 0;  fac = 1;  break;
+    case Fermion::MUO: mf = input.get(InputPar::MM);  alsp = 0;  fac = 1;  break;
+    case Fermion::TAU: mf = input.get(InputPar::ML);  alsp = 0;  fac = 1;  break;
+    case Fermion::NUE:
+    case Fermion::NUM:
+    case Fermion::NUT: mf = 0;  alsp = 0;  fac = 1;  break;
+    case Fermion::UQU: mf = input.get(InputPar::MU);  fac = 3;  break;
+    case Fermion::CQU: mf = input.get(InputPar::MC);  fac = 3;  break;
+    case Fermion::DQU: mf = input.get(InputPar::MD);  fac = 3;  break;
+    case Fermion::SQU: mf = input.get(InputPar::MS);  fac = 3;  break;
+    case Fermion::BQU: mf = input.get(InputPar::MB);  fac = 3;  break;
     default: return(0);
   }
   // QCD+QED corrections from Phys.Rep.277,189; PRL 101,012002; PRL 108,222003;
   //  PLB 287,209
-  y = sqr(mf/input.get(InputPar::ZMassComplex));
+  y = sqr(mf/input.get(InputPar::MZc));
   RV = 1+ 0.75*sqr(Qf[index(type)])*alp + alsp
-       + (-1.1529539789360381 + x*(0.13037037037037036 
+       + (-1.1529539789360381 + x*(0.13037037037037036
            - 0.02962962962962963*log(x)))*sqr(Qf[index(type)])*sqr(alp)
        - 0.25*sqr(Qf[index(type)])*alp*alsp
        + (1.409230409109778 + x*(0.06518518518518518
@@ -116,7 +117,7 @@ double partzwidth(FA_SMLO& fa, FV_SMLO& fv, const Fermion type,
   RA = RV - 2*I3f[index(type)]*(
         (-3.083333 + 0.086420*x + 0.013167*x*x + log(x))*sqr(alsp)
 	+ (-15.98773 + 3.72222*log(x) + 1.91667*sqr(log(x)))*powint(alsp,3)
-	+ (49.0309 - 17.6637*log(x) + 14.6597*sqr(log(x)) 
+	+ (49.0309 - 17.6637*log(x) + 14.6597*sqr(log(x))
 	   + 3.6736*powint(log(x),3))*powint(alsp,4));
   RV += 12*y*alsp - 6*sqr(y);
   RA += -6*y - 22*y*alsp + 6*sqr(y);
@@ -125,8 +126,8 @@ double partzwidth(FA_SMLO& fa, FV_SMLO& fv, const Fermion type,
   fv.setftype(type);
   fv.setinput(input);
   if(scheme == RUNWIDTHSCHEME)
-    fac *= sqrt(1+sqr(input.get(InputPar::ZWidthComplex)/input.get(InputPar::ZMassComplex)));
-  return(input.get(InputPar::ZMassComplex)*fac/(12*Pi)
+    fac *= sqrt(1+sqr(input.get(InputPar::GamZc)/input.get(InputPar::MZc)));
+  return(input.get(InputPar::MZc)*fac/(12*Pi)
   	 * (RA*real(fa.result()) + RV*real(fv.result())));
 }
 
@@ -134,10 +135,10 @@ double partzwidth(FA_SMLO& fa, FV_SMLO& fv, const Fermion type,
 // by setting the fermion type and input
 double zwidth(FA_SMLO& fa, FV_SMLO& fv, const inval& input, int scheme)
 {
-  const Fermion leptons[] = {Fermion::electron, Fermion::muon, Fermion::tau};
-  const Fermion neutrinos[] = {Fermion::nuElectron, Fermion::nuMuon, Fermion::nuTau};
-  const Fermion upQuarks[] = {Fermion::u, Fermion::c};
-  const Fermion downQuarks[] = {Fermion::d, Fermion::s, Fermion::b};
+  const Fermion leptons[] = {Fermion::ELE, Fermion::MUO, Fermion::TAU};
+  const Fermion neutrinos[] = {Fermion::NUE, Fermion::NUM, Fermion::NUT};
+  const Fermion upQuarks[] = {Fermion::UQU, Fermion::CQU};
+  const Fermion downQuarks[] = {Fermion::DQU, Fermion::SQU, Fermion::BQU};
   double res=0;
   for(int gen=0; gen<=2; gen++)
     res += partzwidth(fa, fv, leptons[gen], input, scheme)

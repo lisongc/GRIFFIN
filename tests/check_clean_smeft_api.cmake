@@ -8,48 +8,34 @@ if(NOT DEFINED GRIFFIN_SOURCE_DIR)
   message(FATAL_ERROR "GRIFFIN_SOURCE_DIR is required")
 endif()
 
-# Only the convenience entry header belongs at the public include root.
-# SMEFT declarations live in smeft/; the shared electroweak setup lives in sm/.
+# Only the SMEFT convenience header belongs at the public include root.
+# SMEFT declarations and scheme selection live in smeft/.
 file(GLOB root_headers RELATIVE "${GRIFFIN_SOURCE_DIR}/include/griffin"
   "${GRIFFIN_SOURCE_DIR}/include/griffin/*.h")
 if(NOT "${root_headers}" STREQUAL "SMEFT.h")
   message(FATAL_ERROR "Expected only SMEFT.h at include/griffin/: ${root_headers}")
 endif()
-foreach(module_header SMEFTCalculator EWPO_smeft xsc_smeft)
+if(EXISTS "${GRIFFIN_SOURCE_DIR}/include/griffin/legacy")
+  message(FATAL_ERROR "Retired forwarding headers are still present")
+endif()
+foreach(module_header SMEFTInput SMEFTvalG EWPO_smeft xsc_smeft)
   if(NOT EXISTS "${GRIFFIN_SOURCE_DIR}/include/griffin/smeft/${module_header}.h")
     message(FATAL_ERROR "Missing SMEFT module header: ${module_header}.h")
   endif()
 endforeach()
 
-# Scattering requests belong with scattering; the EWPO header must remain
-# focused on electroweak selections. No duplicate or forwarding definitions.
-file(READ "${GRIFFIN_SOURCE_DIR}/include/griffin/smeft/EWPO_smeft.h" ewpo_header)
-file(READ "${GRIFFIN_SOURCE_DIR}/include/griffin/smeft/xsc_smeft.h" scattering_header)
-foreach(scattering_type ScatteringPoint CurrentChannel)
-  if(ewpo_header MATCHES "(struct|class)[ \t\r\n]+${scattering_type}")
-    message(FATAL_ERROR "Scattering type still defined in EWPO header: ${scattering_type}")
-  endif()
-  if(NOT scattering_header MATCHES "struct[ \t\r\n]+${scattering_type}")
-    message(FATAL_ERROR "Missing scattering type in xsc_smeft.h: ${scattering_type}")
-  endif()
-endforeach()
+# Scheme selection belongs with the unified input. Observable evaluation is
+# supplied by the ordinary precision-template interfaces, with no facade.
+file(READ "${GRIFFIN_SOURCE_DIR}/include/griffin/smeft/SMEFTInput.h" input_header)
+if(NOT input_header MATCHES "enum[ \t\r\n]+class[ \t\r\n]+EWInputScheme")
+  message(FATAL_ERROR "EWInputScheme must be defined with SMEFTInput")
+endif()
+if(NOT input_header MATCHES "ewInputSchemeName[ \t\r\n]*\\(")
+  message(FATAL_ERROR "Input-scheme names must be available from SMEFTInput.h")
+endif()
 if(NOT EXISTS "${GRIFFIN_SOURCE_DIR}/src/smeft/EWPO_smeft.cc")
-  message(FATAL_ERROR "Missing SMEFT electroweak-observable implementation")
+  message(FATAL_ERROR "Missing SMEFT form-factor physics implementation")
 endif()
-file(READ "${GRIFFIN_SOURCE_DIR}/src/smeft/EWPO_smeft.cc" ewpo_source)
-file(READ "${GRIFFIN_SOURCE_DIR}/src/smeft/SMEFTCalculator.cc" calculator_source)
-foreach(ewpo_helper poleInputs observableAt)
-  if(NOT ewpo_source MATCHES "SMEFTCalculator::${ewpo_helper}[ \t\r\n]*\\(")
-    message(FATAL_ERROR "EWPO helper is missing from EWPO_smeft.cc: ${ewpo_helper}")
-  endif()
-  if(calculator_source MATCHES "SMEFTCalculator::${ewpo_helper}[ \t\r\n]*\\(")
-    message(FATAL_ERROR "EWPO helper remains in SMEFTCalculator.cc: ${ewpo_helper}")
-  endif()
-endforeach()
-if(NOT EXISTS "${GRIFFIN_SOURCE_DIR}/include/griffin/sm/ElectroweakSetup.h")
-  message(FATAL_ERROR "Missing shared SM electroweak setup header")
-endif()
-
 foreach(retired_directory prediction models smeft)
   if(EXISTS "${GRIFFIN_SOURCE_DIR}/${retired_directory}")
     message(FATAL_ERROR "Retired top-level implementation directory: ${retired_directory}")
@@ -57,9 +43,12 @@ foreach(retired_directory prediction models smeft)
 endforeach()
 
 foreach(retired_file include/griffin/core/xscmassless.h src/core/xscmassless.cc
+    include/griffin/smeft/SMEFTCalculator.h src/smeft/SMEFTCalculator.cc
+    include/griffin/smeft/WMassSolution.h src/smeft/WMassSolution.cc
+    include/griffin/smeft/InputPoint.h
     include/griffin/smeft/Observables.h
     include/griffin/smeft/EWInputScheme.h include/griffin/smeft/ElectroweakSetup.h
-    include/griffin/sm/EWInputScheme.h
+    include/griffin/sm/EWInputScheme.h include/griffin/sm/ElectroweakSetup.h
     include/griffin/core/FermionPairCrossSection.h src/core/FermionPairCrossSection.cc
     src/smeft/detail/SMEFTFlavor.h
     include/griffin/smeft/NativeInputPoint.h src/smeft/NativeInputPoint.cc)
@@ -80,13 +69,23 @@ file(GLOB_RECURSE production_sources
 set(retired_symbols "azD6Tree|vzD6Tree|zD6Tree|DerivedMWShiftD6|derivedMWShiftD6|inducedDerivedMWShift|linearizedMW|deltaRSMEFTTree|SMEFTProvider|SW_SMEFTLO|FA_SMEFTLO|FV_SMEFTLO|dr_SMEFTLO|mat_SMEFTLO|differentialCrossSectionLinear|linearEFT|LinearEFT|linearInterference|angularInterference|compmw|PredictionEngine|TheoryProvider|PerturbativeSeries|PredictionResult|CombinationRule|LoopOrder|OrderTag|SMProvider")
 string(APPEND retired_symbols "|MasslessFermionCrossSectionBuilder|xscmassless\\.h")
 string(APPEND retired_symbols "|FermionPairCrossSection")
-string(APPEND retired_symbols "|NativeInputPoint|NativeSolverOptions")
+string(APPEND retired_symbols "|NativeInputPoint|NativeSolverOptions|WMassSolution|ElectroweakSetup|derivesMWFromGmu")
 string(APPEND retired_symbols "|SMEFTFlavor|FermionFamily|fermionInfo")
 string(APPEND retired_symbols "|referenceInput|referenceAmplitudes|referencePoint_|reference_")
 string(APPEND retired_symbols "|coeffS4fD6Tree|coeffSp4fD6Tree")
 string(APPEND retired_symbols "|GRIFFIN_PREDICTION_OBSERVABLES_H")
+string(APPEND retired_symbols "|SMEFTCalculator|FinitePrediction|PseudoObservable|pseudoObservableName|ScatteringPoint|CurrentChannel")
+string(APPEND retired_symbols "|PoleObservable")
+string(APPEND retired_symbols "|validateSMEFTInputs|requireFiniteSMEFTResult")
 foreach(source IN LISTS production_sources)
   file(READ "${source}" contents)
+  if(contents MATCHES "namespace[ \t\r\n]+smeft|smeft::")
+    message(FATAL_ERROR "Retired SMEFT namespace in ${source}: ${CMAKE_MATCH_0}")
+  endif()
+  if(source MATCHES "/(include/griffin|src)/smeft/"
+      AND contents MATCHES "namespace[ \t\r\n]+detail|detail::")
+    message(FATAL_ERROR "Retired SMEFT detail namespace in ${source}: ${CMAKE_MATCH_0}")
+  endif()
   if(contents MATCHES "${retired_symbols}")
     message(FATAL_ERROR "Retired API reference in ${source}: ${CMAKE_MATCH_0}")
   endif()
@@ -116,4 +115,4 @@ foreach(header IN LISTS public_headers)
     message(FATAL_ERROR "Private/retired include in public header: ${header}")
   endif()
 endforeach()
-message(STATUS "Clean public layout: one finite SMEFT calculation, no generic engine")
+message(STATUS "Clean public layout: unified inputs and precision templates, no calculator facade")

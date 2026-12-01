@@ -3,7 +3,7 @@
   Purpose: Define typed SM input, fermion and current labels and the base
            input, form-factor and scattering classes. Internally created form
            factors are owned and copied safely; external inputs remain borrowed.
-           Integer labels and header-dependent mass macros are not supported.
+           Familiar short names are typed constants for the enum labels.
   Merged-version authors: Jackson Wallace and Lisong Chen
   Last updated: 2026-11-17
 */
@@ -14,6 +14,8 @@
 #include <vector>
 #include <memory>
 #include <utility>
+#include <stdexcept>
+#include <string>
 #include <math.h>
 #include <iostream>
 using namespace std;
@@ -27,31 +29,64 @@ namespace griffin {
 ******************************************************************************/
 #define SIZE1 100 // default for data array
 
-enum class InputPar {
-  WMassComplex = 0,
-  ZMassComplex = 1,
-  HiggsMass = 2,
-  electronMass = 3,
-  muonMass = 4,
-  tauMass = 5,
-  downMass = 6,
-  strangeMass = 7,
-  bottomMass = 8,
-  upMass = 9,
-  charmMass = 10,
-  topMass = 11,
-  alpha = 12,
-  alphaS = 13,
-  DeltaAlpha = 14,
-  DeltaAlphaHad = 15,
-  fermiConstant = 16,
-  WWidthComplex = 17,
-  ZWidthComplex = 18,
-  WMassExperiment = 20,
-  ZMassExperiment = 21,
-  WWidthExperiment = 22,
-  ZWidthExperiment = 23
+// W/Z quantities with c use the complex-pole scheme; unsuffixed ones use running widths.
+// Ordinary enums preserve scoped names and also convert to legacy integer labels.
+// Keep their enumerators nested so names such as Current::vector do not leak.
+namespace labels {
+enum InputPar : int {
+  MWc = 0,
+  MZc = 1,
+  MH = 2,
+  ME = 3,
+  MM = 4,
+  ML = 5, // tau mass
+  MD = 6,
+  MS = 7,
+  MB = 8,
+  MU = 9,
+  MC = 10,
+  MT = 11,
+  al = 12,
+  als = 13,
+  Delal = 14,
+  Delalhad = 15,
+  Gmu = 16,
+  GamWc = 17,
+  GamZc = 18,
+  MW = 20,
+  MZ = 21,
+  GamW = 22,
+  GamZ = 23
 };
+} // namespace labels
+using InputPar = labels::InputPar;
+
+// Short names retain the enum type; both enum and integer calls use the same inputs.
+constexpr InputPar MWc = InputPar::MWc;
+constexpr InputPar MZc = InputPar::MZc;
+constexpr InputPar MH = InputPar::MH;
+constexpr InputPar ME = InputPar::ME;
+constexpr InputPar MM = InputPar::MM;
+constexpr InputPar ML = InputPar::ML;
+constexpr InputPar MD = InputPar::MD;
+constexpr InputPar MS = InputPar::MS;
+constexpr InputPar MB = InputPar::MB;
+constexpr InputPar MU = InputPar::MU;
+constexpr InputPar MC = InputPar::MC;
+constexpr InputPar MT = InputPar::MT;
+constexpr InputPar al = InputPar::al;
+constexpr InputPar als = InputPar::als;
+constexpr InputPar Delal = InputPar::Delal;
+constexpr InputPar Delalhad = InputPar::Delalhad;
+constexpr InputPar Gmu = InputPar::Gmu;
+constexpr InputPar GamWc = InputPar::GamWc;
+constexpr InputPar GamZc = InputPar::GamZc;
+constexpr InputPar MW = InputPar::MW;
+constexpr InputPar MZ = InputPar::MZ;
+constexpr InputPar GamW = InputPar::GamW;
+constexpr InputPar GamZ = InputPar::GamZ;
+constexpr InputPar GWc = InputPar::GamWc;
+constexpr InputPar GZc = InputPar::GamZc;
 
 inline int index(InputPar par)
 {
@@ -67,7 +102,17 @@ public:
   inval(const int sizealloc) : data(sizealloc, NAN) {};
   inval(void) : inval(SIZE1) {};
   inval(const inval& copyfrom) : data(copyfrom.data) {};
- 
+  inval& operator=(const inval& copyfrom)
+  {
+    if(this != &copyfrom)
+    {
+      data = copyfrom.data;
+      compute();
+    }
+    return *this;
+  }
+  virtual ~inval() = default;
+
   unsigned int getsize() const
   { return data.size(); }
      
@@ -78,11 +123,14 @@ public:
       data[idx] = val;
     else
     {
-      cerr << "Input value index " << idx << " outside of range" << endl;
-      exit(1);
+      throw std::out_of_range("Input value index " + std::to_string(idx)
+                              + " outside of range");
     }
     compute();
   }
+
+  void set(int par, double val)
+  { set(static_cast<InputPar>(par),val); }
 
   double get(const InputPar par) const
   {
@@ -92,9 +140,12 @@ public:
       if(isfinite(data[idx]))
         return(data[idx]);
     }
-    cerr << "Invalid or undefined input value for index " << idx << endl;
-    exit(1);
+    throw std::invalid_argument("Invalid or undefined input value for index "
+                                 + std::to_string(idx));
   }
+
+  double get(int par) const
+  { return get(static_cast<InputPar>(par)); }
 
 };
 
@@ -111,6 +162,7 @@ public:
   // Release derived objects correctly when deleted through psobs/FA/SW pointers.
   virtual ~psobs() = default;
   virtual void setinput(const inval& input) { ival = &input; }
+  const inval& getinput() const { return *ival; }
   virtual Cplx result(void) const = 0;
   virtual Cplx errest(void) const { return 0; }
 };
@@ -129,19 +181,34 @@ public:
 
 // Particle codes used by the internal charge/isospin tables.
 
-enum class Fermion {
-  d = 1,
-  u = 2,
-  s = 3,
-  c = 4,
-  b = 5,
-  electron = 11,
-  nuElectron = 12,
-  muon = 13,
-  nuMuon = 14,
-  tau = 15,
-  nuTau = 16
+namespace labels {
+enum Fermion : int {
+  DQU = 1,
+  UQU = 2,
+  SQU = 3,
+  CQU = 4,
+  BQU = 5,
+  ELE = 11,
+  NUE = 12,
+  MUO = 13,
+  NUM = 14,
+  TAU = 15,
+  NUT = 16
 };
+} // namespace labels
+using Fermion = labels::Fermion;
+
+constexpr Fermion DQU = Fermion::DQU;
+constexpr Fermion UQU = Fermion::UQU;
+constexpr Fermion SQU = Fermion::SQU;
+constexpr Fermion CQU = Fermion::CQU;
+constexpr Fermion BQU = Fermion::BQU;
+constexpr Fermion ELE = Fermion::ELE;
+constexpr Fermion NUE = Fermion::NUE;
+constexpr Fermion MUO = Fermion::MUO;
+constexpr Fermion NUM = Fermion::NUM;
+constexpr Fermion TAU = Fermion::TAU;
+constexpr Fermion NUT = Fermion::NUT;
 
 inline int index(Fermion type)
 {
@@ -150,23 +217,40 @@ inline int index(Fermion type)
 
 inline bool isNeutrino(Fermion type)
 {
-  return type == Fermion::nuElectron
-      || type == Fermion::nuMuon
-      || type == Fermion::nuTau;
+  return type == Fermion::NUE
+      || type == Fermion::NUM
+      || type == Fermion::NUT;
 }
+
+inline bool isNeutrino(int type)
+{ return isNeutrino(static_cast<Fermion>(type)); }
 
 // Scalar and pseudoscalar currents are relevant only for Bhabha scattering.
 
-enum class Current {
+namespace labels {
+enum Current : int {
   vector = 0,
   axial = 1,
   scalar = 2,
   pseudoscalar = 3
 };
+} // namespace labels
+using Current = labels::Current;
+
+constexpr Current VEC = Current::vector;
+constexpr Current AXV = Current::axial;
+constexpr Current SCA = Current::scalar;
+constexpr Current PSC = Current::pseudoscalar;
 
 inline int index(Current current)
 {
   return static_cast<int>(current);
+}
+
+// Preserve unqualified helper calls through argument-dependent lookup.
+namespace labels {
+using ::griffin::index;
+using ::griffin::isNeutrino;
 }
 
 // object for matrix element computation
@@ -271,17 +355,28 @@ public:
     iff = inform; off = outform;
   }
 
+  void setform(int inform, int outform)
+  { setform(static_cast<Current>(inform),static_cast<Current>(outform)); }
+
   // change initial-state and final-state fermion types
   void setftype(const Fermion intype, const Fermion outtype)
   {
     it = intype; ot = outtype;
   }
 
+  void setftype(int intype, int outtype)
+  { setftype(static_cast<Fermion>(intype),static_cast<Fermion>(outtype)); }
+
   // change kinematic variables
   void setkinvar(const double sval, const double costheta)
   {
     s = sval; cost = costheta;
   }
+
+  Fermion initialFermion() const { return it; }
+  Fermion finalFermion() const { return ot; }
+  double invariantMassSquared() const { return s; }
+  double cosTheta() const { return cost; }
 
   /* in the base version of matel, the following functions implement tree-level
      expressions; see classes.cc for the code */
@@ -307,10 +402,13 @@ public:
   {
     ftyp = type;
   }
+  Fermion getftype() const { return ftyp; }
   void setftype(const Fermion type) // change fermion type
   {
     ftyp = type;
   }
+  void setftype(int type)
+  { setftype(static_cast<Fermion>(type)); }
   
   Cplx result(void) const override;  // see classes.cc for code
 };
@@ -328,10 +426,13 @@ public:
   {
     ftyp = type;
   }
+  Fermion getftype() const { return ftyp; }
   void setftype(const Fermion type) // change fermion type
   {
     ftyp = type;
   }
+  void setftype(int type)
+  { setftype(static_cast<Fermion>(type)); }
     
   Cplx result(void) const override;  // see classes.cc for code
 };
@@ -357,6 +458,9 @@ protected:
           std::unique_ptr<FA_SMLO> axiaff, std::unique_ptr<SW_SMLO> swtheff)
     : psobs(input), ftyp(type), fa(std::move(axiaff)), sw(std::move(swtheff)) {}
 public:
+  // The FA/SW precision used by this FV implementation.
+  using AxialFormFactor = FA_SMLO;
+  using WeakAngleFormFactor = SW_SMLO;
 
   FV_SMLO(const Fermion type, const inval& input)
     : FV_SMLO(type, input,
@@ -399,6 +503,8 @@ public:
     fa->setftype(type);
     sw->setftype(type);
   }
+  void setftype(int type)
+  { setftype(static_cast<Fermion>(type)); }
   
   Cplx result(void) const override;  // see classes.cc for code
   Cplx errest(void) const override;  // see classes.cc for code

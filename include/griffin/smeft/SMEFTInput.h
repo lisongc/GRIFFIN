@@ -9,14 +9,15 @@
 /*
   SMEFTInput.h: scheme-independent SMEFT input parameters
 
-  This module stores only the parameters of
+  This input class stores the SM parameters and the coefficients of
 
     L_SMEFT = L_SM + Sum_i C_i Q_i / Lambda^2,
 
   with dimensionless Wilson coefficients C_i and Lambda expressed in GeV.
-  It deliberately does not inherit from inval/SMvalGmu and does not compute
-  MW, electroweak input-scheme shifts, form factors, or observables. Those
-  calculations consume an Input object together with a separate SM input.
+  It extends inval directly: ordinary parameters use the inherited set/get
+  interface, and Wilson coefficients use the named accessors below. Derived
+  input classes such as SMEFTvalGmu implement compute() to resolve dependent
+  parameters after either kind of input changes.
 
   The public API follows the coefficient names and flavor-index conventions
   documented in docs/SMEFT_IMPLEMENTATION.md. All coefficients default to zero;
@@ -32,7 +33,22 @@
 #include <cstddef>
 
 namespace griffin {
-namespace smeft {
+
+// Electroweak inputs used when resolving a unified SMEFT parameter point.
+enum class EWInputScheme {
+  GmuAlphaMZ,
+  AlphaMWMZ
+};
+
+inline const char* ewInputSchemeName(EWInputScheme scheme)
+{
+  switch(scheme)
+  {
+    case EWInputScheme::GmuAlphaMZ: return "{Gmu, alpha, MZ}";
+    case EWInputScheme::AlphaMWMZ: return "{alpha, MW, MZ}";
+  }
+  return "unknown electroweak input scheme";
+}
 
 // Public generation labels follow the one-based Warsaw-basis convention.
 enum class Generation {
@@ -42,10 +58,8 @@ enum class Generation {
 };
 
 // Defined only in the vertex/contact implementation files, not user interfaces.
-namespace detail {
 struct ChiralWilsonCoefficients;
 struct ChiralContact;
-}
 
 /*
   Scheme-independent SMEFT input container.
@@ -58,12 +72,21 @@ struct ChiralContact;
   No extra flavor-symmetry or Hermiticity assumptions are imposed. Other
   tensors retain their independent entries (apart from the Ceq/Cqe alias).
 */
-class Input {
+class SMEFTInput : public inval {
 public:
-  Input();
+  SMEFTInput();
+  SMEFTInput(const SMEFTInput&) = default;
+  SMEFTInput& operator=(const SMEFTInput& input);
+  explicit SMEFTInput(const inval& smInput);
+  SMEFTInput(const inval& smInput, const SMEFTInput& coefficients);
+
+  // Views of the same owned parameter point, for observable/adaptor code.
+  const inval& smInput() const { return *this; }
+  const SMEFTInput& coefficients() const { return *this; }
 
   // Lambda is mandatory, uses GeV, and must be finite and positive.
   void setLambdaGeV(double value);
+  bool hasLambdaGeV() const { return lambdaIsSet_; }
   double lambdaGeV() const;
   // Returns 1/Lambda^2 in GeV^-2 and also checks that Lambda was set.
   double inverseLambdaSquaredGeV() const;
@@ -175,12 +198,17 @@ public:
   // Reset every Wilson coefficient to zero without changing Lambda.
   void clearWilsonCoefficients();
 
+protected:
+  // Derived value assignment copies its configuration/diagnostics as well;
+  // avoid dispatching compute() until that complete state is in place.
+  void copyInputs(const SMEFTInput& input);
+
 private:
   // Internal particle lookup used to select coefficient generation indices.
   // It neither changes coefficients nor calculates observables. Only the
-  // vertex/contact matching helpers may use it; it is not a public Input API.
-  friend struct detail::ChiralWilsonCoefficients;
-  friend struct detail::ChiralContact;
+  // vertex/contact matching helpers may use it; it is not a public SMEFTInput API.
+  friend struct ChiralWilsonCoefficients;
+  friend struct ChiralContact;
 
   enum class FermionCategory {
     neutrino,
@@ -197,7 +225,7 @@ private:
   static FermionInfo lookupFermion(Fermion type);
 
   /*
-    Fixed-size flat storage keeps the object allocation-free and compact:
+    Fixed-size flat Wilson storage requires no additional allocations:
       Matrix3: 3^2 entries for C[i,j]
       Tensor4: 3^4 entries for C[p,r,s,t]
     Users never depend on this representation; access is through named methods.
@@ -261,7 +289,6 @@ private:
   Tensor4 Cee_;
 };
 
-} // namespace smeft
 } // namespace griffin
 
 #endif // GRIFFIN_SMEFT_INPUT_H

@@ -7,13 +7,12 @@
 
 namespace griffin {
 
-// Selected fermionic two-loop off-peak additions to mat_SMaas, imported from
-// upstream ca2d523. The upstream off-shell fermion-boson vertex/self-energy
-// term and pure-photon vacuum-polarization term are currently disabled.
-// This low-level class is separate from SMEFTCalculator's fixed mat_SMaas path.
-// It requires positive charged-fermion masses. Its fermion-boson sector is
-// incomplete for bottom, neutrino and identical-flavor channels, and the new
-// box contribution is not validated near the Z pole. See docs/KNOWN_ISSUES.md.
+// Selected fermionic two-loop off-peak additions to mat_SMaas, updated to
+// upstream 56fc36f: vertex/self-energy, complex-pole box and photon terms.
+// Select this class explicitly when the added off-peak terms are needed.
+// It requires positive charged-fermion masses and excludes bottom, neutrino
+// and identical-flavor channels. The upstream compboxfb(sval) use of member s
+// is retained. See docs/KNOWN_ISSUES.md for remaining limitations.
 class mat_SMNNLO2 : public mat_SMaas {
 private:
   Cplx compoffZ2f(double sval) const;  // for computation of O(af^2) off-resonance contribution

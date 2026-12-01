@@ -146,6 +146,64 @@ input, int AA, int AZ, int LS, int ZZ=1, int WW=1);
 Cplx B1s0(Fermion it, Fermion ot, Current if1, Current of1, double s, double cost, const inval&
 input);
 
+// Integer labels used by older main programs forward to the enum interface.
+inline double rz1f(int type, int form, const inval& input)
+{ return rz1f(static_cast<Fermion>(type),static_cast<Current>(form),input); }
+inline double iz1f(int type, int form, const inval& input)
+{ return iz1f(static_cast<Fermion>(type),static_cast<Current>(form),input); }
+inline double rz1b(int type, int form, const inval& input)
+{ return rz1b(static_cast<Fermion>(type),static_cast<Current>(form),input); }
+inline double iz1b(int type, int form, const inval& input)
+{ return iz1b(static_cast<Fermion>(type),static_cast<Current>(form),input); }
+inline double rz1fp(int type, int form, const inval& input)
+{ return rz1fp(static_cast<Fermion>(type),static_cast<Current>(form),input); }
+inline double iz1fp(int type, int form, const inval& input)
+{ return iz1fp(static_cast<Fermion>(type),static_cast<Current>(form),input); }
+inline double rz1bp(int type, int form, const inval& input)
+{ return rz1bp(static_cast<Fermion>(type),static_cast<Current>(form),input); }
+inline double iz1bp(int type, int form, const inval& input)
+{ return iz1bp(static_cast<Fermion>(type),static_cast<Current>(form),input); }
+inline double rg1f(int type, int form, const inval& input)
+{ return rg1f(static_cast<Fermion>(type),static_cast<Current>(form),input); }
+inline double ig1f(int type, int form, const inval& input)
+{ return ig1f(static_cast<Fermion>(type),static_cast<Current>(form),input); }
+inline double rg1b(int type, int form, const inval& input)
+{ return rg1b(static_cast<Fermion>(type),static_cast<Current>(form),input); }
+inline double ig1b(int type, int form, const inval& input)
+{ return ig1b(static_cast<Fermion>(type),static_cast<Current>(form),input); }
+inline Cplx B1(int it, int ot, int if1, int of1,
+                double s, double cost, const inval& input, int AA, int AZ, double gzflag = 1)
+{ return B1(static_cast<Fermion>(it),static_cast<Fermion>(ot),
+      static_cast<Current>(if1),static_cast<Current>(of1),
+      s,cost,input,AA,AZ,gzflag); }
+inline double bRaz1(int it, int ot, double cost, const inval& input)
+{ return bRaz1(static_cast<Fermion>(it),static_cast<Fermion>(ot),cost,input); }
+inline double rz1fs(int type, int form, double s, const inval& input)
+{ return rz1fs(static_cast<Fermion>(type),static_cast<Current>(form),s,input); }
+inline double iz1fs(int type, int form, double s, const inval& input)
+{ return iz1fs(static_cast<Fermion>(type),static_cast<Current>(form),s,input); }
+inline double rz1bs(int type, int form, double s, const inval& input)
+{ return rz1bs(static_cast<Fermion>(type),static_cast<Current>(form),s,input); }
+inline double iz1bs(int type, int form, double s, const inval& input)
+{ return iz1bs(static_cast<Fermion>(type),static_cast<Current>(form),s,input); }
+inline double rg1fs(int type, int form, double s, const inval& input)
+{ return rg1fs(static_cast<Fermion>(type),static_cast<Current>(form),s,input); }
+inline double ig1fs(int type, int form, double s, const inval& input)
+{ return ig1fs(static_cast<Fermion>(type),static_cast<Current>(form),s,input); }
+inline double rg1bs(int type, int form, double s, const inval& input)
+{ return rg1bs(static_cast<Fermion>(type),static_cast<Current>(form),s,input); }
+inline double ig1bs(int type, int form, double s, const inval& input)
+{ return ig1bs(static_cast<Fermion>(type),static_cast<Current>(form),s,input); }
+inline Cplx B1s(int it, int ot, int if1, int of1,
+                double s, double t, const inval& input, int AA, int AZ, int LS, int ZZ=1, int WW=1)
+{ return B1s(static_cast<Fermion>(it),static_cast<Fermion>(ot),
+      static_cast<Current>(if1),static_cast<Current>(of1),
+      s,t,input,AA,AZ,LS,ZZ,WW); }
+inline Cplx B1s0(int it, int ot, int if1, int of1, double s, double cost, const inval& input)
+{ return B1s0(static_cast<Fermion>(it),static_cast<Fermion>(ot),
+      static_cast<Current>(if1),static_cast<Current>(of1),
+      s,cost,input); }
+
 } // namespace
 
 #endif // GRIFFIN_SM_FF_H

@@ -16,45 +16,93 @@
 #include <stdexcept>
 
 namespace griffin {
-namespace smeft {
 
-Input::FermionInfo Input::lookupFermion(Fermion type)
+SMEFTInput::FermionInfo SMEFTInput::lookupFermion(Fermion type)
 {
   switch(type)
   {
-    case Fermion::nuElectron: return {Generation::first,FermionCategory::neutrino};
-    case Fermion::nuMuon: return {Generation::second,FermionCategory::neutrino};
-    case Fermion::nuTau: return {Generation::third,FermionCategory::neutrino};
-    case Fermion::electron: return {Generation::first,FermionCategory::chargedLepton};
-    case Fermion::muon: return {Generation::second,FermionCategory::chargedLepton};
-    case Fermion::tau: return {Generation::third,FermionCategory::chargedLepton};
-    case Fermion::u: return {Generation::first,FermionCategory::upQuark};
-    case Fermion::c: return {Generation::second,FermionCategory::upQuark};
-    case Fermion::d: return {Generation::first,FermionCategory::downQuark};
-    case Fermion::s: return {Generation::second,FermionCategory::downQuark};
-    case Fermion::b: return {Generation::third,FermionCategory::downQuark};
+    case Fermion::NUE: return {Generation::first,FermionCategory::neutrino};
+    case Fermion::NUM: return {Generation::second,FermionCategory::neutrino};
+    case Fermion::NUT: return {Generation::third,FermionCategory::neutrino};
+    case Fermion::ELE: return {Generation::first,FermionCategory::chargedLepton};
+    case Fermion::MUO: return {Generation::second,FermionCategory::chargedLepton};
+    case Fermion::TAU: return {Generation::third,FermionCategory::chargedLepton};
+    case Fermion::UQU: return {Generation::first,FermionCategory::upQuark};
+    case Fermion::CQU: return {Generation::second,FermionCategory::upQuark};
+    case Fermion::DQU: return {Generation::first,FermionCategory::downQuark};
+    case Fermion::SQU: return {Generation::second,FermionCategory::downQuark};
+    case Fermion::BQU: return {Generation::third,FermionCategory::downQuark};
     default:
       throw std::invalid_argument("unsupported fermion type in SMEFT calculation");
   }
 }
 
 // Wilson coefficients start at the SM point. Lambda remains deliberately unset.
-Input::Input()
+SMEFTInput::SMEFTInput()
   : lambdaGeV_(0.0), lambdaIsSet_(false), CphiWB_(0.0), CphiD_(0.0)
 {
   clearWilsonCoefficients();
 }
 
-void Input::setLambdaGeV(double value)
+SMEFTInput::SMEFTInput(const inval& smInput)
+  : SMEFTInput()
+{
+  inval::operator=(smInput);
+}
+
+SMEFTInput::SMEFTInput(const inval& smInput, const SMEFTInput& coefficients)
+  : SMEFTInput(coefficients)
+{
+  inval::operator=(smInput);
+}
+
+SMEFTInput& SMEFTInput::operator=(const SMEFTInput& input)
+{
+  if(this != &input)
+  {
+    copyInputs(input);
+    compute();
+  }
+  return *this;
+}
+
+void SMEFTInput::copyInputs(const SMEFTInput& input)
+{
+  data = input.data;
+  lambdaGeV_ = input.lambdaGeV_;
+  lambdaIsSet_ = input.lambdaIsSet_;
+  CphiWB_ = input.CphiWB_;
+  CphiD_ = input.CphiD_;
+  Cphil1_ = input.Cphil1_;
+  Cphil3_ = input.Cphil3_;
+  Cphie_ = input.Cphie_;
+  Cphiq1_ = input.Cphiq1_;
+  Cphiq3_ = input.Cphiq3_;
+  Cphiu_ = input.Cphiu_;
+  Cphid_ = input.Cphid_;
+  Cll_ = input.Cll_;
+  Clq1_ = input.Clq1_;
+  Clq3_ = input.Clq3_;
+  Clu_ = input.Clu_;
+  Cld_ = input.Cld_;
+  Cqe_ = input.Cqe_;
+  Ceu_ = input.Ceu_;
+  Ced_ = input.Ced_;
+  Cle_ = input.Cle_;
+  Cee_ = input.Cee_;
+}
+
+void SMEFTInput::setLambdaGeV(double value)
 {
   if(!std::isfinite(value) || value <= 0.0)
     throw std::invalid_argument("SMEFT Lambda must be finite and positive");
 
   lambdaGeV_ = value;
   lambdaIsSet_ = true;
+  compute();
 }
 
-double Input::lambdaGeV() const
+double SMEFTInput::lambdaGeV() const
 {
   if(!lambdaIsSet_)
     throw std::logic_error("SMEFT Lambda has not been set");
@@ -62,13 +110,13 @@ double Input::lambdaGeV() const
   return lambdaGeV_;
 }
 
-double Input::inverseLambdaSquaredGeV() const
+double SMEFTInput::inverseLambdaSquaredGeV() const
 {
   const double lambda = lambdaGeV();
   return 1.0/(lambda*lambda);
 }
 
-std::size_t Input::generationIndex(Generation generation)
+std::size_t SMEFTInput::generationIndex(Generation generation)
 {
   // Physics notation is one-based; std::array storage is zero-based.
   const int value = static_cast<int>(generation);
@@ -78,13 +126,13 @@ std::size_t Input::generationIndex(Generation generation)
   return static_cast<std::size_t>(value - 1);
 }
 
-std::size_t Input::matrixIndex(Generation i, Generation j)
+std::size_t SMEFTInput::matrixIndex(Generation i, Generation j)
 {
   // Row-major layout for the 3x3 matrix: [i][j] -> 3*i+j.
   return 3*generationIndex(i) + generationIndex(j);
 }
 
-std::size_t Input::tensorIndex(Generation p, Generation r,
+std::size_t SMEFTInput::tensorIndex(Generation p, Generation r,
                                Generation s, Generation t)
 {
   // Row-major layout for a 3x3x3x3 tensor.
@@ -92,7 +140,7 @@ std::size_t Input::tensorIndex(Generation p, Generation r,
        + 3*generationIndex(s) + generationIndex(t);
 }
 
-std::size_t Input::cllIndex(Generation p, Generation r,
+std::size_t SMEFTInput::cllIndex(Generation p, Generation r,
                            Generation s, Generation t)
 {
   // The SU(2)-singlet doublet currents can be exchanged. Do not additionally
@@ -100,7 +148,7 @@ std::size_t Input::cllIndex(Generation p, Generation r,
   return std::min(tensorIndex(p,r,s,t),tensorIndex(s,t,p,r));
 }
 
-std::size_t Input::ceeIndex(Generation p, Generation r,
+std::size_t SMEFTInput::ceeIndex(Generation p, Generation r,
                            Generation s, Generation t)
 {
   // Current exchange plus the 4D chiral Fierz identity generate this orbit.
@@ -108,266 +156,285 @@ std::size_t Input::ceeIndex(Generation p, Generation r,
   return std::min(cllIndex(p,r,s,t),cllIndex(p,t,s,r));
 }
 
-void Input::validateWilsonValue(double value)
+void SMEFTInput::validateWilsonValue(double value)
 {
   if(!std::isfinite(value))
     throw std::invalid_argument("SMEFT Wilson coefficient must be finite");
 }
 
-void Input::setMatrix(Matrix3& coefficient, Generation i, Generation j,
+void SMEFTInput::setMatrix(Matrix3& coefficient, Generation i, Generation j,
                       double value)
 {
   validateWilsonValue(value);
   coefficient[matrixIndex(i,j)] = value;
 }
 
-double Input::getMatrix(const Matrix3& coefficient, Generation i,
+double SMEFTInput::getMatrix(const Matrix3& coefficient, Generation i,
                         Generation j)
 {
   return coefficient[matrixIndex(i,j)];
 }
 
-void Input::setTensor(Tensor4& coefficient, Generation p, Generation r,
+void SMEFTInput::setTensor(Tensor4& coefficient, Generation p, Generation r,
                       Generation s, Generation t, double value)
 {
   validateWilsonValue(value);
   coefficient[tensorIndex(p,r,s,t)] = value;
 }
 
-double Input::getTensor(const Tensor4& coefficient, Generation p,
+double SMEFTInput::getTensor(const Tensor4& coefficient, Generation p,
                         Generation r, Generation s, Generation t)
 {
   return coefficient[tensorIndex(p,r,s,t)];
 }
 
-void Input::setCphiWB(double value)
+void SMEFTInput::setCphiWB(double value)
 {
   validateWilsonValue(value);
   CphiWB_ = value;
+  compute();
 }
 
-double Input::CphiWB() const
+double SMEFTInput::CphiWB() const
 {
   return CphiWB_;
 }
 
-void Input::setCphiD(double value)
+void SMEFTInput::setCphiD(double value)
 {
   validateWilsonValue(value);
   CphiD_ = value;
+  compute();
 }
 
-double Input::CphiD() const
+double SMEFTInput::CphiD() const
 {
   return CphiD_;
 }
 
-void Input::setCphil1(Generation i, Generation j, double value)
+void SMEFTInput::setCphil1(Generation i, Generation j, double value)
 {
   setMatrix(Cphil1_,i,j,value);
+  compute();
 }
 
-double Input::Cphil1(Generation i, Generation j) const
+double SMEFTInput::Cphil1(Generation i, Generation j) const
 {
   return getMatrix(Cphil1_,i,j);
 }
 
-void Input::setCphil3(Generation i, Generation j, double value)
+void SMEFTInput::setCphil3(Generation i, Generation j, double value)
 {
   setMatrix(Cphil3_,i,j,value);
+  compute();
 }
 
-double Input::Cphil3(Generation i, Generation j) const
+double SMEFTInput::Cphil3(Generation i, Generation j) const
 {
   return getMatrix(Cphil3_,i,j);
 }
 
-void Input::setCphie(Generation i, Generation j, double value)
+void SMEFTInput::setCphie(Generation i, Generation j, double value)
 {
   setMatrix(Cphie_,i,j,value);
+  compute();
 }
 
-double Input::Cphie(Generation i, Generation j) const
+double SMEFTInput::Cphie(Generation i, Generation j) const
 {
   return getMatrix(Cphie_,i,j);
 }
 
-void Input::setCphiq1(Generation i, Generation j, double value)
+void SMEFTInput::setCphiq1(Generation i, Generation j, double value)
 {
   setMatrix(Cphiq1_,i,j,value);
+  compute();
 }
 
-double Input::Cphiq1(Generation i, Generation j) const
+double SMEFTInput::Cphiq1(Generation i, Generation j) const
 {
   return getMatrix(Cphiq1_,i,j);
 }
 
-void Input::setCphiq3(Generation i, Generation j, double value)
+void SMEFTInput::setCphiq3(Generation i, Generation j, double value)
 {
   setMatrix(Cphiq3_,i,j,value);
+  compute();
 }
 
-double Input::Cphiq3(Generation i, Generation j) const
+double SMEFTInput::Cphiq3(Generation i, Generation j) const
 {
   return getMatrix(Cphiq3_,i,j);
 }
 
-void Input::setCphiu(Generation i, Generation j, double value)
+void SMEFTInput::setCphiu(Generation i, Generation j, double value)
 {
   setMatrix(Cphiu_,i,j,value);
+  compute();
 }
 
-double Input::Cphiu(Generation i, Generation j) const
+double SMEFTInput::Cphiu(Generation i, Generation j) const
 {
   return getMatrix(Cphiu_,i,j);
 }
 
-void Input::setCphid(Generation i, Generation j, double value)
+void SMEFTInput::setCphid(Generation i, Generation j, double value)
 {
   setMatrix(Cphid_,i,j,value);
+  compute();
 }
 
-double Input::Cphid(Generation i, Generation j) const
+double SMEFTInput::Cphid(Generation i, Generation j) const
 {
   return getMatrix(Cphid_,i,j);
 }
 
-void Input::setCll(Generation p, Generation r, Generation s, Generation t,
+void SMEFTInput::setCll(Generation p, Generation r, Generation s, Generation t,
                    double value)
 {
   validateWilsonValue(value);
   Cll_[cllIndex(p,r,s,t)] = value;
+  compute();
 }
 
-double Input::Cll(Generation p, Generation r, Generation s,
+double SMEFTInput::Cll(Generation p, Generation r, Generation s,
                   Generation t) const
 {
   return Cll_[cllIndex(p,r,s,t)];
 }
 
-void Input::setClq1(Generation p, Generation r, Generation s, Generation t,
+void SMEFTInput::setClq1(Generation p, Generation r, Generation s, Generation t,
                     double value)
 {
   setTensor(Clq1_,p,r,s,t,value);
+  compute();
 }
 
-double Input::Clq1(Generation p, Generation r, Generation s,
+double SMEFTInput::Clq1(Generation p, Generation r, Generation s,
                    Generation t) const
 {
   return getTensor(Clq1_,p,r,s,t);
 }
 
-void Input::setClq3(Generation p, Generation r, Generation s, Generation t,
+void SMEFTInput::setClq3(Generation p, Generation r, Generation s, Generation t,
                     double value)
 {
   setTensor(Clq3_,p,r,s,t,value);
+  compute();
 }
 
-double Input::Clq3(Generation p, Generation r, Generation s,
+double SMEFTInput::Clq3(Generation p, Generation r, Generation s,
                    Generation t) const
 {
   return getTensor(Clq3_,p,r,s,t);
 }
 
-void Input::setClu(Generation p, Generation r, Generation s, Generation t,
+void SMEFTInput::setClu(Generation p, Generation r, Generation s, Generation t,
                    double value)
 {
   setTensor(Clu_,p,r,s,t,value);
+  compute();
 }
 
-double Input::Clu(Generation p, Generation r, Generation s,
+double SMEFTInput::Clu(Generation p, Generation r, Generation s,
                   Generation t) const
 {
   return getTensor(Clu_,p,r,s,t);
 }
 
-void Input::setCld(Generation p, Generation r, Generation s, Generation t,
+void SMEFTInput::setCld(Generation p, Generation r, Generation s, Generation t,
                    double value)
 {
   setTensor(Cld_,p,r,s,t,value);
+  compute();
 }
 
-double Input::Cld(Generation p, Generation r, Generation s,
+double SMEFTInput::Cld(Generation p, Generation r, Generation s,
                   Generation t) const
 {
   return getTensor(Cld_,p,r,s,t);
 }
 
-void Input::setCqe(Generation p, Generation r, Generation s, Generation t,
+void SMEFTInput::setCqe(Generation p, Generation r, Generation s, Generation t,
                    double value)
 {
   setTensor(Cqe_,p,r,s,t,value);
+  compute();
 }
 
-double Input::Cqe(Generation p, Generation r, Generation s,
+double SMEFTInput::Cqe(Generation p, Generation r, Generation s,
                   Generation t) const
 {
   return getTensor(Cqe_,p,r,s,t);
 }
 
-void Input::setCeq(Generation p, Generation r, Generation s, Generation t,
+void SMEFTInput::setCeq(Generation p, Generation r, Generation s, Generation t,
                    double value)
 {
   // Ceq[p,r,s,t] is the legacy current-reordered spelling of Cqe[s,t,p,r].
   setCqe(s,t,p,r,value);
 }
 
-double Input::Ceq(Generation p, Generation r, Generation s,
+double SMEFTInput::Ceq(Generation p, Generation r, Generation s,
                   Generation t) const
 {
   return Cqe(s,t,p,r);
 }
 
-void Input::setCeu(Generation p, Generation r, Generation s, Generation t,
+void SMEFTInput::setCeu(Generation p, Generation r, Generation s, Generation t,
                    double value)
 {
   setTensor(Ceu_,p,r,s,t,value);
+  compute();
 }
 
-double Input::Ceu(Generation p, Generation r, Generation s,
+double SMEFTInput::Ceu(Generation p, Generation r, Generation s,
                   Generation t) const
 {
   return getTensor(Ceu_,p,r,s,t);
 }
 
-void Input::setCed(Generation p, Generation r, Generation s, Generation t,
+void SMEFTInput::setCed(Generation p, Generation r, Generation s, Generation t,
                    double value)
 {
   setTensor(Ced_,p,r,s,t,value);
+  compute();
 }
 
-double Input::Ced(Generation p, Generation r, Generation s,
+double SMEFTInput::Ced(Generation p, Generation r, Generation s,
                   Generation t) const
 {
   return getTensor(Ced_,p,r,s,t);
 }
 
-void Input::setCle(Generation p, Generation r, Generation s, Generation t,
+void SMEFTInput::setCle(Generation p, Generation r, Generation s, Generation t,
                    double value)
 {
   setTensor(Cle_,p,r,s,t,value);
+  compute();
 }
 
-double Input::Cle(Generation p, Generation r, Generation s,
+double SMEFTInput::Cle(Generation p, Generation r, Generation s,
                   Generation t) const
 {
   return getTensor(Cle_,p,r,s,t);
 }
 
-void Input::setCee(Generation p, Generation r, Generation s, Generation t,
+void SMEFTInput::setCee(Generation p, Generation r, Generation s, Generation t,
                    double value)
 {
   validateWilsonValue(value);
   Cee_[ceeIndex(p,r,s,t)] = value;
+  compute();
 }
 
-double Input::Cee(Generation p, Generation r, Generation s,
+double SMEFTInput::Cee(Generation p, Generation r, Generation s,
                   Generation t) const
 {
   return Cee_[ceeIndex(p,r,s,t)];
 }
 
-void Input::clearWilsonCoefficients()
+void SMEFTInput::clearWilsonCoefficients()
 {
   // Lambda is a separate model scale and is intentionally preserved.
   CphiWB_ = 0.0;
@@ -391,7 +458,7 @@ void Input::clearWilsonCoefficients()
   Ced_.fill(0.0);
   Cle_.fill(0.0);
   Cee_.fill(0.0);
+  compute();
 }
 
-} // namespace smeft
 } // namespace griffin

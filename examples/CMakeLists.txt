@@ -1,8 +1,12 @@
 if(GRIFFIN_BUILD_EXAMPLES)
-  foreach(example IN ITEMS smeft_example testmatel2)
+  foreach(example IN ITEMS smeft_example smeft_precision_example smeft_form_factors smeft_matrix_elements smeft_contact_channels testmatel2)
     add_executable(${example} ${example}.cc)
     target_link_libraries(${example} PRIVATE GRIFFIN::griffin)
   endforeach()
+  if(BUILD_TESTING)
+    add_test(NAME test_smeft_form_factors COMMAND smeft_form_factors)
+    add_test(NAME test_smeft_matrix_elements COMMAND smeft_matrix_elements)
+  endif()
 endif()
 
 if(GRIFFIN_BUILD_LEGACY_EXAMPLES)

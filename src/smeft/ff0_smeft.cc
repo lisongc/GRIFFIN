@@ -12,8 +12,8 @@
   Conventions follow L_SMEFT = L_SM + Sum_i C_i Q_i/Lambda^2 with
   dimensionless Wilson coefficients.  These are the explicit dimension-six
   tree vertex formulas at the supplied alpha, MW and MZ.  The finite input
-  resolution belongs to WMassSolution; it is not repeated or linearized
-  here.  SMEFTCalculator uses these shifts in its full finite prediction.
+  resolution belongs to SMEFTvalGmu; it is not repeated or linearized
+  here. FA_smeft and SW_smeft use these shifts at their supplied input point.
 */
 
 #include "griffin/smeft/ff0_smeft.h"
@@ -24,40 +24,38 @@
 #include "griffin/sm/ff0.h"
 
 namespace griffin {
-namespace smeft {
-namespace detail {
 
 struct ChiralWilsonCoefficients {
   double right;
   double leftSinglet;
   double leftTriplet;
-  static ChiralWilsonCoefficients forFermion(Fermion type, const Input& input);
+  static ChiralWilsonCoefficients forFermion(Fermion type, const SMEFTInput& input);
 };
 
 ChiralWilsonCoefficients ChiralWilsonCoefficients::forFermion(
-    Fermion type, const Input& input)
+    Fermion type, const SMEFTInput& input)
 {
-  const Input::FermionInfo info = Input::lookupFermion(type);
+  const SMEFTInput::FermionInfo info = SMEFTInput::lookupFermion(type);
   const Generation i = info.generation;
   ChiralWilsonCoefficients coefficients;
   switch(info.category)
   {
-    case Input::FermionCategory::neutrino:
+    case SMEFTInput::FermionCategory::neutrino:
       coefficients.right = 0.0;
       coefficients.leftSinglet = input.Cphil1(i,i);
       coefficients.leftTriplet = input.Cphil3(i,i);
       return coefficients;
-    case Input::FermionCategory::chargedLepton:
+    case SMEFTInput::FermionCategory::chargedLepton:
       coefficients.right = input.Cphie(i,i);
       coefficients.leftSinglet = input.Cphil1(i,i);
       coefficients.leftTriplet = input.Cphil3(i,i);
       return coefficients;
-    case Input::FermionCategory::upQuark:
+    case SMEFTInput::FermionCategory::upQuark:
       coefficients.right = input.Cphiu(i,i);
       coefficients.leftSinglet = input.Cphiq1(i,i);
       coefficients.leftTriplet = input.Cphiq3(i,i);
       return coefficients;
-    case Input::FermionCategory::downQuark:
+    case SMEFTInput::FermionCategory::downQuark:
       coefficients.right = input.Cphid(i,i);
       coefficients.leftSinglet = input.Cphiq1(i,i);
       coefficients.leftTriplet = input.Cphiq3(i,i);
@@ -65,8 +63,6 @@ ChiralWilsonCoefficients ChiralWilsonCoefficients::forFermion(
   }
   throw std::logic_error("unreachable fermion category");
 }
-
-} // namespace detail
 
 namespace {
 
@@ -78,17 +74,17 @@ struct VertexShift {
 /*
   Direct SMEFT correction with {alpha, MW, MZ} held fixed.  This is the signed,
   arbitrary-Lambda version of Jackson's z0SMEFT() chiral formula.  A Gmu
-  calculation supplies the W mass already resolved by WMassSolution.
+  calculation supplies the W mass already resolved by SMEFTvalGmu.
 */
 VertexShift directZShift(Fermion type, const inval& smInput,
-                         const Input& eftInput)
+                         const SMEFTInput& eftInput)
 {
-  const detail::ChiralWilsonCoefficients coefficients =
-      detail::ChiralWilsonCoefficients::forFermion(type,eftInput);
+  const ChiralWilsonCoefficients coefficients =
+      ChiralWilsonCoefficients::forFermion(type,eftInput);
 
-  const double alpha = smInput.get(InputPar::alpha);
-  const double mw = smInput.get(InputPar::WMassComplex);
-  const double mz = smInput.get(InputPar::ZMassComplex);
+  const double alpha = smInput.get(InputPar::al);
+  const double mw = smInput.get(InputPar::MWc);
+  const double mz = smInput.get(InputPar::MZc);
   if(alpha <= 0.0 || mw <= 0.0 || mz <= 0.0)
     throw std::domain_error("electroweak vertex inputs must be positive");
 
@@ -126,15 +122,14 @@ VertexShift directZShift(Fermion type, const inval& smInput,
 
 } // namespace
 
-double directZAxialShift(Fermion type, const inval& smInput, const Input& eftInput)
+double directZAxialShift(Fermion type, const inval& smInput, const SMEFTInput& eftInput)
 {
   return directZShift(type,smInput,eftInput).axial;
 }
 
-double directZVectorShift(Fermion type, const inval& smInput, const Input& eftInput)
+double directZVectorShift(Fermion type, const inval& smInput, const SMEFTInput& eftInput)
 {
   return directZShift(type,smInput,eftInput).vector;
 }
 
-} // namespace smeft
 } // namespace griffin

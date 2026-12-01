@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Unit-test comparison failure modes without a physics executable."""
 import unittest
-from compare import compare, input_csv
+from compare import compare, compare_solver_masses, input_csv
 
 
 class ComparisonTests(unittest.TestCase):
@@ -41,11 +41,22 @@ class ComparisonTests(unittest.TestCase):
         self.actual[0]["amplitudes"] = [[1e-5, 0.]]
         self.assertFalse(compare(self.cases, self.actual)["passed"])
 
+    def test_solver_accuracy_is_separate_from_observable_tolerances(self):
+        case = {"id": "a", "group": "unit", "inputs": {"scheme": "gmu"},
+                "expected": {"MW_pole_GeV": 80.0}}
+        row = {"id": "a", "solved_MW_pole_GeV": 80.0 + 3e-7}
+        self.assertTrue(compare_solver_masses([case], [row])["passed"])
+        row["solved_MW_pole_GeV"] += .001
+        self.assertFalse(compare_solver_masses([case], [row])["passed"])
+        del row["solved_MW_pole_GeV"]
+        self.assertFalse(compare_solver_masses([case], [row])["passed"])
+
     def test_csv_zero_fills_unused_coefficients(self):
         case = {"id": "a", "inputs": {"scheme": "gmu", "energy_GeV": 50,
-                "cos_theta": .5, "Lambda_GeV": 246, "coefficients": {"CphiD": .001}}}
+                "cos_theta": .5, "Lambda_GeV": 246, "coefficients": {"CphiD": .001}},
+                "expected": {"MW_pole_GeV": 80.0}}
         value = input_csv([case], ["CphiD", "CphiWB"])
-        self.assertEqual(value.splitlines()[1], "a,gmu,50,0.5,246,0.001,0.0")
+        self.assertEqual(value.splitlines()[1], "a,gmu,50,0.5,246,0.001,0.0,80.0")
 
 
 if __name__ == "__main__":

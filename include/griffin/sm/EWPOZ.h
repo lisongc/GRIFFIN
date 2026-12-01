@@ -60,6 +60,9 @@ protected:
            std::unique_ptr<FA_SMLO> axiaff, std::unique_ptr<SW_SMLO> swtheff)
     : FV_SMLO(type, input, std::move(axiaff), std::move(swtheff)) {}
 public:
+  using AxialFormFactor = FA_SMNLO;
+  using WeakAngleFormFactor = SW_SMNLO;
+
   // Allocate only the pair used in this prediction; FV_SMLO owns both.
   FV_SMNLO(const Fermion type, const inval& input)
     : FV_SMNLO(type, input,

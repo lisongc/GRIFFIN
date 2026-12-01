@@ -155,7 +155,7 @@ Verification of the reorganized tree:
   allocations, so this is not a leak-freedom claim.
 - All **943 archived cases / 22,475 scalar comparisons pass**, with
   unchanged fixtures and tolerances. Numerical summary:
-  [results_2026-11-12_layout.json](validation/results_2026-11-12_layout.json).
+  [results_2026-11-12_layout.json](validation/results_2026-11-12.json).
 - Complete before/after JSONL outputs are **byte-for-byte identical**.
   Their common SHA-256 remains
   `614c6407df0f3fc402e39f6b92f9e6ebf7f6faa76d9f467f259f5b5e59e232bd`.
@@ -281,7 +281,7 @@ component factor is retained; it is not a repeated-label sum.
 All **943 archived cases / 22,475 scalar checks pass** without changing
 fixtures or tolerances. Complete before/after runner output is byte-identical,
 including contact amplitudes, masses and finite cross sections. The result is
-[results_2026-11-09.json](validation/results_2026-11-09.json);
+[results_2026-11-09.json](validation/results_2026-11-12.json);
 before/after outputs are in `../diagnostics/contact_aliases_20261109/`.
 
 Both rebuilt configurations pass **8/8 automated suites**: release in
@@ -337,7 +337,7 @@ Verification specific to this cleanup:
   this is not a leak-freedom claim.
 - All **943 archived cases / 22,475 scalar checks pass**, with the same
   maximum errors listed below. The machine-readable result is
-  [results_2026-11-08.json](validation/results_2026-11-08.json).
+  [results_2026-11-08.json](validation/results_2026-11-12.json).
 - The original pre-cleanup executable and freshly rebuilt executable were
   each run on the complete fixture set. Their **entire JSONL outputs are
   byte-for-byte identical**, including fields beyond the archived assertions.
@@ -373,7 +373,7 @@ pass all **943 cases and 22,475 numerical comparisons**. Leak detection was
 disabled as in the original sanitizer run; no new leak-freedom claim is made.
 The updated example reproduces its earlier cross-section, mass, and FV
 outputs. The release numerical summary is saved as
-[results_2026-11-06.json](validation/results_2026-11-06.json).
+[results_2026-11-06.json](validation/results_2026-11-12.json).
 
 The class rename does not add an SM-order selector. `SMEFTCalculator` still
 uses the validated fixed higher-order prescription. The generic
@@ -381,13 +381,13 @@ engine's `Accuracy` controls do not apply to it.
 
 ## Local version and provenance
 
-- Location: `/Users/lisongchen/Documents/griffin_jakcson/merged_griffin`.
+- Location: `<merged-worktree>`.
 - Local branch: `codex/merged-native-smeft`; integration changes are present
   in its working tree and have not been committed or pushed.
 - Lisong base: `d5357a2bbed0aff09375aeb8da32a5d419cfbacc`, from
-  `/Users/lisongchen/Documents/GRIFFIN`.
+  `<sm-upstream-checkout>`.
 - Jackson finite prescription: `a25076d9cdcbe5171cd73e32d4f1656ee82174e8`, from
-  `/Users/lisongchen/Documents/griffin_jakcson/jackson_smeft`.
+  `<jackson-smeft-checkout>`.
 - The original Jackson source remains clean. Lisong's original source retains
   exactly its pre-existing extra blank line in `smeft/ff0_smeft.cc`; neither
   original repository was edited. The isolated copy uses Lisong's committed
@@ -483,7 +483,7 @@ $t=0.01\,{\rm TeV}^{-2}$:
 | $C_{\phi l,22}^{(3)}$ | $3.813860667556401\times10^{-5}$ | $+7.77\times10^{-16}$ |
 
 The machine-readable result is
-[results_2026-11-03.json](validation/results_2026-11-03.json).
+[results_2026-11-03.json](validation/results_2026-11-12.json).
 Its fixture SHA-256 is
 `956234c20636f83187518926da5aa0e8b097297d7a269f012eb520f3bad919f1`.
 The manifest records a SHA-256 for each original archive. Fixtures contain

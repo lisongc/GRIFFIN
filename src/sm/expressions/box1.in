@@ -1,18 +1,18 @@
 // one-loop box diagrams for s=mz^2
 Cplx B1(Fermion it, Fermion ot, Current if1, Current of1, double s, double cost, const inval& input, int AA, int AZ, double gzflag)
 {
-  double MZs = sqr(input.get(InputPar::ZMassComplex)),
-         MWs = sqr(input.get(InputPar::WMassComplex)),
-         MTs = sqr(input.get(InputPar::topMass)),
-         AL = input.get(InputPar::alpha),
+  double MZs = sqr(input.get(InputPar::MZc)),
+         MWs = sqr(input.get(InputPar::MWc)),
+         MTs = sqr(input.get(InputPar::MT)),
+         AL = input.get(InputPar::al),
          MIs, MFs;
-  Cplx s0 = MZs - gzflag*I*input.get(InputPar::ZMassComplex)*input.get(InputPar::ZWidthComplex),
+  Cplx s0 = MZs - gzflag*I*input.get(InputPar::MZc)*input.get(InputPar::GamZc),
        res = 0;
-  if(it==Fermion::b)
+  if(it==Fermion::BQU)
     MIs = MTs;
   else
     MIs = 0;
-  if(ot==Fermion::b)
+  if(ot==Fermion::BQU)
     MFs = MTs;
   else
     MFs = 0;
@@ -52,7 +52,7 @@ Cplx B1(Fermion it, Fermion ot, Current if1, Current of1, double s, double cost,
 // contribution from gamma-Z box contributing to R
 double bRaz1(Fermion it, Fermion ot, double cost, const inval& input)
 {
-  double AL = input.get(InputPar::alpha);
+  double AL = input.get(InputPar::al);
   Cplx res = -li2((-1 + cost)/(1 + cost)) + li2((1 + cost)/(-1 + cost)) + log((1 - cost)/(1 + cost))*(-0.5 - log(-4/(-1 + sqr(cost)))/2.);
   return(real(res)*(AL*Qf[index(it)]*Qf[index(ot)])/Pi);
 }

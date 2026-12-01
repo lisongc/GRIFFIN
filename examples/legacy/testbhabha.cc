@@ -1,3 +1,4 @@
+#include <exception>
 #include <iostream>
 using namespace std;
 
@@ -6,7 +7,7 @@ using namespace std;
 #include "griffin/sm/SMval.h"
 using namespace griffin;
 
-int main()
+int main() try
 {
   cout<<"======================================================"<<endl;
   cout<<"======================================================"<<endl;
@@ -21,24 +22,24 @@ int main()
   cout<<"======================================================"<<endl;
 
   SMval myinput;	// convert masses from PDG values to complex pole scheme
-  myinput.set(InputPar::alpha, 1/137.03599976);
-  myinput.set(InputPar::ZMassExperiment, 91.1876);
-  myinput.set(InputPar::WMassExperiment, 80.377);
-  myinput.set(InputPar::ZWidthExperiment, 2.4952);
-  myinput.set(InputPar::WWidthExperiment, 2.085);
-  myinput.set(InputPar::HiggsMass, 125.1);
-  myinput.set(InputPar::topMass, 172.5);
-  myinput.set(InputPar::bottomMass, 2.87);
-  myinput.set(InputPar::DeltaAlpha, 0.059);
-  myinput.set(InputPar::alphaS, 0.1179);
+  myinput.set(al, 1/137.03599976);
+  myinput.set(MZ, 91.1876);
+  myinput.set(MW, 80.377);
+  myinput.set(GamZ, 2.4952);
+  myinput.set(GamW, 2.085);
+  myinput.set(MH, 125.1);
+  myinput.set(MT, 172.5);
+  myinput.set(MB, 2.87);
+  myinput.set(Delal, 0.059);
+  myinput.set(als, 0.1179);
 
-  cout << endl << "Complex-pole masses: MW=" << myinput.get(InputPar::WMassComplex) << ", MZ="
-    << myinput.get(InputPar::ZMassComplex) << endl << endl;
+  cout << endl << "Complex-pole masses: MW=" << myinput.get(MWc) << ", MZ="
+    << myinput.get(MZc) << endl << endl;
 
   // compute matrix element for ee->ee with vector coupling in initial
   // state and vector coupling in final state
-  Fermion ini = Fermion::electron, fin = Fermion::electron;
-  Current iff = Current::vector, off = Current::vector;
+  Fermion ini = ELE, fin = ELE;
+  Current iff = VEC, off = VEC;
 
   cout << "=== Matrix element for ee->ee (i=e, f=e) ===" << endl << endl;
 
@@ -77,17 +78,17 @@ int main()
   for(cme = 10.; cme <= 190.; cme += 20.)
   {
     M.setkinvar(cme*cme, cost);
-    M.setform(Current::vector, Current::vector);
+    M.setform(VEC, VEC);
     resvv = M.result();
-    M.setform(Current::axial, Current::vector);
+    M.setform(AXV, VEC);
     resav = M.result();
-    M.setform(Current::vector, Current::axial);
+    M.setform(VEC, AXV);
     resva = M.result();
-    M.setform(Current::axial, Current::axial);
+    M.setform(AXV, AXV);
     resaa = M.result();
-    M.setform(Current::scalar, Current::scalar);
+    M.setform(SCA, SCA);
     resss = M.result();
-    M.setform(Current::pseudoscalar, Current::pseudoscalar);
+    M.setform(PSC, PSC);
     respp = M.result();
     xsec = real((1+cost*cost)*(resvv*conj(resvv) + resav*conj(resav)
                              + resva*conj(resva) + resaa*conj(resaa)) +
@@ -97,4 +98,9 @@ int main()
     cout << cme << " \t" << xsec << endl;
   }
   return 0;
+}
+catch(const std::exception& error)
+{
+  std::cerr << error.what() << '\n';
+  return 1;
 }

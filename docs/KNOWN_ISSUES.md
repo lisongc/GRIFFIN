@@ -2,14 +2,14 @@
 File: KNOWN_ISSUES.md
 Purpose: Record supported-domain limits and unresolved issues.
 Authors (merged-version documentation): Jackson Wallace and Lisong Chen
-Last updated: 2026-11-17
+Last updated: 2026-12-01
 -->
 
 # Known issues and current scope
 
-The supported SMEFT path is [`SMEFTCalculator`](USER_GUIDE.md), with fixed
-SM content and a finite prescription. The retained nonlinear terms are
-deliberate. See [migration](MIGRATION.md) for retired interfaces and input changes.
+The public SMEFT templates select SM form-factor, matrix-element and Gmu
+Delta-r implementations. They use the finite prescription; the retained
+nonlinear terms are deliberate. See [migration](MIGRATION.md) for retired interfaces and input changes.
 
 ## 1. Corrected mixed background and remaining pole restriction
 
@@ -31,7 +31,9 @@ and the corrected `mat_SMaas` cross section is stable at the sampled
 near-pole points. See the [dated audit](history/REGRESSION_REPORT_2026-11-16.md).
 
 Exactly $s=M_Z^2$ still requires an explicit analytic limit: `resoffZaas()`
-contains real-pole divisions, and `SMEFTCalculator` rejects that point.
+contains real-pole divisions, and `matsmeft` rejects that point.
+The wrapper retains this exclusion for every matrix selection, including
+the default `mat_SMNNLO`.
 Precision accuracy and smooth derivatives at interpolation boundaries have
 not been established by the regression scans. These are remaining domain
 and validation restrictions, not evidence that the old grid defect persists.
@@ -65,108 +67,172 @@ assigning a canonical strength. Follow the authoritative
 
 ## 3. Process and observable coverage
 
-The finite calculator supports massless electron annihilation to muons,
-taus and $u,d,s,c,b$, with vector/axial channels. It rejects Bhabha scattering,
-neutrino final states, non-electron initial states and collinear endpoints.
-SM Bhabha support and local neutrino contacts do not supply the missing
-crossed diagrams or complete SMEFT processes. SW for neutral fermions and a
-finite DeltaR observable are also unavailable.
+The SMEFT matrix workflow supports reduced neutral-current amplitudes
+$f_i\bar f_i\to f_j\bar f_j$ with massless external kinematics and V/A
+currents. The species may be charged leptons, neutrinos or $u,d,s,c,b$, with
+at least one lepton and distinct initial/final species. A charged lepton
+paired with its same-generation neutrino is excluded in either direction:
+the calculation lacks its t-channel W contribution. These rules allow 84
+ordered species pairs with `matel` (`mat_SMNLO`), `mat_SMNNLO` or `mat_SMaas`.
+`mat_SMNNLO2` additionally rejects neutrinos and bottom on either side.
 
-The cross section is a partonic two-body quantity without beam polarization,
+Identical-species scattering (including Bhabha), four-quark channels, top,
+external flavor-changing channels, scalar/pseudoscalar currents and collinear
+endpoints remain unsupported. SM Bhabha support and local contacts do not
+supply the missing crossed diagrams. Standalone SW for neutral fermions and
+a finite SMEFT DeltaR observable are also unavailable. A neutrino matrix leg
+uses equal vector/axial couplings without evaluating its supplied SW object.
+
+The merged contact helper now matches distinct charged/neutral lepton pairs
+and lepton-quark pairs in both directions for every available generation.
+[Jackson's original `r4fSMEFT()`](https://github.com/lisongc/GRIFFIN/blob/a25076d9cdcbe5171cd73e32d4f1656ee82174e8/ffSMEFT0.in#L117)
+provides this broader nonidentical-species matching; it has been restored
+using canonical coefficients and configurable Lambda. Neither version supplies
+four-quark or scalar/tensor contacts. Jackson's identical-species cases are
+explicitly incomplete and remain rejected here. Local same-generation
+charged-lepton–neutrino contacts remain available, although complete amplitudes
+for that pair are rejected.
+
+`DifferentialCrossSection` and `differentialCrossSectionFromAmplitudes` still
+support only charged-lepton beams into different charged leptons or
+$u,d,s,c,b$. They reject quark/neutrino beams and neutrino final states;
+the broader amplitude interface does not change their spin/color convention.
+Partonic Drell–Yan amplitudes require separate initial-color averaging and
+PDF convolution to form hadronic predictions. The existing cross section is
+a partonic two-body quantity without beam polarization,
 real-radiation integration, ISR convolution, fragmentation or detector cuts.
 Color multiplicity three is not an inclusive QCD correction. The caller
 supplies the desired unit conversion.
 
-## 4. SM accuracy is fixed in the SMEFT calculator
+## 4. Selectable SM ingredients
 
-The calculator uses `FA_SMNNLO`, `SW_SMNNLO`, `mat_SMaas` and `dr_SMNNLO`,
-with no SM-order selector. FA/SW contain NNLO plus selected three-/four-loop
+`FA_smeft<SMFA>`, `SW_smeft<SMSW>`, `FV_smeft<SMFV>`, `matsmeft<SMMatrix>`
+and `InputPoint<SMDeltaR>` select their SM ingredients independently.
+FV owns SMEFT FA/SW helpers at the precision of its selected SM FV base.
+Inherited form-factor error estimates cover the SM contribution only.
+Changing a template argument does not supply additional SMEFT loop corrections
+or establish the validity of every possible combination. The precision example
+names each selected class; `mat_SMNLO` is an alias of `matel` and does not add
+the one-loop off-resonance background supplied by `mat_SMNNLO`.
+
+The defaults are NNLO+ form factors, `dr_SMNNLO` and `mat_SMNNLO`.
+`mat_SMaas` remains explicitly selectable for its added mixed scattering terms.
+A `matsmeft<mat_SMNNLO2>` selection remains subject to the
+limitations below; its wrapper rejects neutrinos and bottom on either side.
+The caller must supply positive charged-fermion masses for the SM logarithms; the wrapper
+does not prevalidate them. The updated SM terms retain the upstream box
+interpolation behavior described below.
+
+The default `FA_SMNNLO` and `SW_SMNNLO` contain NNLO plus selected three-/four-loop
 terms (**NNLO+**) and their own mixed electroweak–QCD corrections.
 `mat_SMaas` adds selected fermionic mixed terms in both residue and background,
-for the full and zero-Wilson results at their separately resolved masses.
+at the input's resolved mass. Full and zero-Wilson comparisons require
+independently resolved inputs.
 This is not complete off-resonance NNLO, nor a set of additional SMEFT loops.
 
-Historical Jackson fixtures check the older amplitude assembly. Current
-assembly tests share the production SM kernels. The additional
-[upstream v1.1.1 regression](../tests/upstream_regression/README.md) uses
-independently compiled scattering kernels at matched resolved inputs;
-it does not independently validate the Gmu mass solver. Near-pole differences
-are reported separately. Direct SM classes remain available under `sm/`.
+Historical fixtures and current assembly tests are supplemented by the
+[independent Jackson full-amplitude comparison](SMEFT_IMPLEMENTATION.md#independent-jackson-amplitude-comparison)
+and [upstream v1.1.1 regression](../tests/upstream_regression/README.md).
+Both use separately compiled references at matched inputs; neither independently
+validates the Gmu mass solver. Jackson's near-pole background differs from the
+merged interpolation, so the main-scan agreement must not be extrapolated to
+the narrow interpolation window. Direct SM classes remain available under `sm/`.
 
 ### Upstream v1.2 SM class
 
 `mat_SMNNLO2` is available from `<griffin/sm/xscnnlo2.h>`. Its `result()`
 adds `resoffZ2f()`, `resoffZfb()` and `resvpol()` to the inherited construction.
-The imported snapshot has these material limits:
+The calculation now follows upstream `56fc36f`: `resoffZfb()` includes both
+`compoffZfb()` and `compboxfb()`, and `resvpol()` includes `resaaa` and `resaaz`.
+The updated boxes use complex-pole logarithms and the new `aafbboxs0.in` term.
+**These complex-pole box terms are intentional additions to the calculation,
+not a limitation.** The earlier `ca2d523` growth measurements in the historical
+report describe the previous calculation, not this updated implementation.
 
-- `resoffZfb()` returns `compboxfb(s)`; `compoffZfb(s)` is disabled.
-- `resvpol()` returns `resaaz`; its computed `resaaa` term is disabled.
-- The new fermion–boson box sector reports identical initial/final flavors,
-  bottom quarks and neutrinos as unimplemented, then returns zero for that
-  sector. A finite total can therefore have incomplete correction coverage.
+The upstream interpolation prescription is also retained: `resoffZfb()`
+interpolates inside `|1-s/MZc^2| < 1e-5`, using endpoints
+`MZc^2*(1 +/- 1.1e-5)`. Within this prescription, `compboxfb(double sval)`
+uses the matrix's stored `s` rather than `sval`, so the box contribution is not
+evaluated at the shifted endpoints. This is intentionally preserved upstream
+behavior. The separate validation limits concern precision accuracy and smooth
+derivatives at the interpolation boundaries.
+
+Remaining domain and validation limits:
+
+- The fermion–boson sector rejects identical initial/final flavors, bottom
+  quarks and neutrinos on either side with `std::domain_error`. The SMEFT
+  wrapper applies these restrictions to both initial and final species.
 - `resvpol()` takes logarithms of every charged-fermion mass from electron
-  through top, requiring strictly positive masses. Interpolation routines can
-  extrapolate outside their tabulated axes without an accuracy guarantee.
+  through top, requiring strictly positive masses. Grid extrapolation has
+  no accuracy guarantee.
+- Precision accuracy and smooth derivatives across the interpolation
+  boundaries are not established by agreement with the upstream implementation.
+- Exactly `s=MZc^2` remains excluded by the SMEFT matrix wrapper. The new
+  complex-pole box terms do not remove real-pole divisions elsewhere.
 
-The new `resoffZfb()` contribution has observed near-pole growth. In this
-snapshot it consists of the active `compboxfb(s)` box contribution; the
-separate `compoffZfb(s)` term is disabled. For $e^+e^-\to\mu^+\mu^-$ at
-$\cos\theta=0.5$, the recorded **differential cross section**
-$d\sigma/d\cos\theta$ is:
-
-| $s-M_Z^2$ (GeV$^2$, pole mass) | Corrected `mat_SMaas` (nb) | `mat_SMNNLO2` (nb) |
-|---|---:|---:|
-| $-0.1$ | 0.95498 | 0.96130 |
-| $-0.01$ | 0.95497 | 1.21544 |
-
-The second point differs by about **27%**. The
-[component diagnostic](history/validation/results_2026-11-16_v12.json)
-localizes the growing contribution to `resoffZfb()`, but does not establish
-its underlying cause or a validity/exclusion window for all channels.
-These are differential values at one angle, not integrated cross sections.
-
-**This unresolved near-pole behavior is an important reason for keeping
-`mat_SMNNLO2` separate from `SMEFTCalculator`.** The disabled terms and missing
-bottom-quark box contribution are additional concerns: the calculator
-supports bottom final states. It retains its existing `mat_SMaas`
-prescription. Using `mat_SMNNLO2` with SMEFT would require resolving or
-establishing the validity range of the added terms and validating their
-combination with the finite SMEFT pole inputs and supported flavors.
-The class name alone does not establish complete off-resonance NNLO coverage.
+The [independent reference](../tests/upstream_v12_reference/README.md) checks
+60 points against unmodified upstream at matching pole inputs, including
+points within the interpolation window. This establishes agreement with that
+implementation, not a separate theory validation or complete off-resonance
+NNLO coverage. The combination with finite SMEFT inputs retains the same
+process and domain restrictions.
 
 ## 5. Fixed memory leaks and remaining low-level input errors
 
 **The FV and `matel` memory leaks were fixed in `smeft_v1.1.2`.**
+The [memory and ownership report](reports/MEMORY_OWNERSHIP_REPORT.md) describes
+the ownership rules, repairs and verification scope.
 
-`SMEFTCalculator` has no identified ownership leak. It owns copies of its
-SM/coefficient inputs and uses temporary pole form factors whose lifetimes
-cover their evaluation. It checks required inputs, kinematics and nonfinite
-results, reporting detected errors with exceptions that external users can catch.
-These validation errors are separate from memory leaks.
+The unified inputs own their parameter values. Form factors and matrix
+elements borrow their `SMEFTInput`, and matrices also borrow supplied form
+factors; those objects must outlive their borrowers. These are lifetime
+requirements, not unresolved allocation leaks. SMEFT templates do not
+prevalidate numerical SM inputs during construction or rebinding and add no
+general result-finiteness guard. They read inputs through `inval::get()`, so
+an accessed missing or nonfinite value throws `std::invalid_argument`.
 
-`ElectroweakSetup` borrows its input until the calculator copies it at
-construction. Keep that input alive while using the setup; references
-returned by the calculator require the calculator itself to remain alive.
-These are lifetime requirements, not unresolved allocation leaks.
+Raw FA and FV composed from it can return nonpositive formula values.
+`matsmeft::result()` still rejects nonpositive FA for its pole construction.
+The complete amplitude and contact-bearing component accessors retain their
+supported-process and kinematic checks. Matching the borrowed form-factor
+inputs and flavors is the caller's responsibility, as with SM matrices;
+these bindings are not checked at evaluation. Inherited `coeffR()` and
+`coeffSp()` have no additional SMEFT validation. Wilson/Lambda validation
+and the finite mass solver also retain their exception behavior.
+`DifferentialCrossSection` separately rejects nonfinite amplitudes and final
+results; evaluating a form factor or matrix directly does not add that check.
 
-The remaining issues below concern the **low-level SM input classes**:
+`inval` now has a virtual destructor, so derived inputs can be destroyed
+safely through an `inval*`. Rebuild external programs after this class-layout
+change. `SMEFTInput` uses the common input hierarchy, and `SMEFTvalGmu` checks
+its storage and invalidates derived W values after incomplete or failed solves.
 
-| Location | Remaining behavior | Proposed repair |
+The shared input behavior also applies to SMEFT observables:
+
+| Location | Current behavior | Policy / remaining limitation |
 |---|---|---|
-| `inval::get()` / `set()` | Invalid accesses can call `exit(1)`, terminating the program. | Throw `std::out_of_range` for invalid keys and `std::domain_error` for invalid reads. |
-| `inval` destructor | Deleting a derived input through an `inval*` does not have safe polymorphic destruction. | Add a virtual destructor; rebuild external programs. |
-| Custom-capacity `SMval` / `SMvalGmu` / `invalGmu` inputs | Their `compute()` routines access storage directly; undersized containers can access memory out of bounds before calculator validation. | Require sufficient storage in these constructors, including construction from another `inval`, or remove custom-capacity construction for these fixed-layout inputs. |
+| `inval::get()` / `set()` | `set()` throws `std::out_of_range` for an invalid index; `get()` throws `std::invalid_argument` for an invalid index or an unset or nonfinite value. | `set()` can store nonfinite values for staged initialization. Supply complete inputs before evaluation and catch errors at the application boundary. |
+| Custom-capacity `SMval` / `SMvalGmu` / `invalGmu` inputs | Their `compute()` routines access storage directly; undersized containers can access memory out of bounds before observable evaluation. | Require sufficient storage in these constructors, including construction from another `inval`, or remove custom-capacity construction for these fixed-layout inputs. |
 
-Use the default-size input constructors. The calculator's checked input
-copies and derived-W storage check protect its evaluation path; they cannot
-repair an input object that was already constructed or used incorrectly.
+Use the default-size input constructors. The SMEFT solver checks storage
+for its own mass calculation; the observable templates do not provide a
+separate input-validation layer. Neither can repair an input object that was
+already constructed or used incorrectly.
 
-Some older numerical routines also print an error and return zero for
-unsupported cases, for example `C0` and `D0`. Such a finite value cannot be
-detected by a nonfinite-output check. Their error paths need explicit failure
-reporting as a separate change from memory ownership.
+The diagnosed unsupported cases in numerical routines such as `C0` and `D0`
+now throw standard exceptions instead of printing and returning zero or
+`HUGE_VAL`. SM diagnostic error paths follow the same policy. The library
+does not print these errors; executables catch `std::exception` and report
+`what()` once. This change does not add blanket finiteness checks to silent
+mathematical functions or alter internal NaN staging, `realreg()` or
+theoretical `errest()` estimates.
 
-`SMval.h` no longer redefines mass macros. All input accesses now use explicit
-`InputPar` keys, so the former pole/running-width header-order issue is fixed.
+`SMval.h` no longer redefines mass macros. SM kernels use explicit `InputPar`
+keys, so the former pole/running-width header-order issue is fixed. Integer
+input access preserves the same slot meanings. Form-factor and matrix
+constructors require typed labels. The ordinary enums and remaining integer
+overloads for input access, setters and free functions permit category mixups
+that `enum class` previously rejected; use the appropriate input, particle or
+current names.
 The distinct slots and external-user changes are listed in
 [the migration guide](MIGRATION.md#typed-labels).

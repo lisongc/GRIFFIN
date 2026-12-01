@@ -15,23 +15,23 @@ class SMvalGmu : public invalGmu {
 protected:
   void compute(void)
   {
-    data[index(InputPar::ZMassComplex)] = data[index(InputPar::ZMassExperiment)]
-        /sqrt(1+sqr(data[index(InputPar::ZWidthExperiment)]
-                  /data[index(InputPar::ZMassExperiment)]));
-    data[index(InputPar::ZWidthComplex)] = data[index(InputPar::ZWidthExperiment)]
-        /sqrt(1+sqr(data[index(InputPar::ZWidthExperiment)]
-                  /data[index(InputPar::ZMassExperiment)]));
+    data[index(InputPar::MZc)] = data[index(InputPar::MZ)]
+        /sqrt(1+sqr(data[index(InputPar::GamZ)]
+                  /data[index(InputPar::MZ)]));
+    data[index(InputPar::GamZc)] = data[index(InputPar::GamZ)]
+        /sqrt(1+sqr(data[index(InputPar::GamZ)]
+                  /data[index(InputPar::MZ)]));
     invalGmu::compute();
-    data[index(InputPar::WWidthComplex)] =
-        0.3376186*data[index(InputPar::fermiConstant)]
-        *powint(data[index(InputPar::WMassComplex)],3)
-        *(1+ 0.2122066*data[index(InputPar::alphaS)]);
-    data[index(InputPar::WMassExperiment)] = data[index(InputPar::WMassComplex)]
-        *sqrt(1+sqr(data[index(InputPar::WWidthComplex)]
-                  /data[index(InputPar::WMassComplex)]));
-    data[index(InputPar::WWidthExperiment)] = data[index(InputPar::WWidthComplex)]
-        *sqrt(1+sqr(data[index(InputPar::WWidthComplex)]
-                  /data[index(InputPar::WMassComplex)]));
+    data[index(InputPar::GamWc)] =
+        0.3376186*data[index(InputPar::Gmu)]
+        *powint(data[index(InputPar::MWc)],3)
+        *(1+ 0.2122066*data[index(InputPar::als)]);
+    data[index(InputPar::MW)] = data[index(InputPar::MWc)]
+        *sqrt(1+sqr(data[index(InputPar::GamWc)]
+                  /data[index(InputPar::MWc)]));
+    data[index(InputPar::GamW)] = data[index(InputPar::GamWc)]
+        *sqrt(1+sqr(data[index(InputPar::GamWc)]
+                  /data[index(InputPar::MWc)]));
   }
 public:
   using invalGmu::invalGmu;

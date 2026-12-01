@@ -31,8 +31,8 @@ double SW_SMNLO::res1b(void) const
    Nf = # of fermions, 2 = combinatorial fudge factor */
 Cplx SW_SMNLO::errest(void) const
 {  
-  double ewfac = ival->get(InputPar::alpha)/(Pi*(1-sqr(ival->get(InputPar::WMassComplex)/ival->get(InputPar::ZMassComplex))))*(3*3+3);
-  double qcdfac = ival->get(InputPar::alphaS)/Pi*8/3.;
+  double ewfac = ival->get(InputPar::al)/(Pi*(1-sqr(ival->get(InputPar::MWc)/ival->get(InputPar::MZc))))*(3*3+3);
+  double qcdfac = ival->get(InputPar::als)/Pi*8/3.;
   return(res1f()*sqrt(sqr(ewfac)+sqr(qcdfac)) + res1b()*ewfac); 
 }
 
@@ -52,8 +52,8 @@ double FA_SMNLO::res1b(void) const
    Nf = # of fermions, 2 = combinatorial fudge factor */
 Cplx FA_SMNLO::errest(void) const
 {  
-  double ewfac = ival->get(InputPar::alpha)/(Pi*(1-sqr(ival->get(InputPar::WMassComplex)/ival->get(InputPar::ZMassComplex))))*(3*3+3);
-  double qcdfac = ival->get(InputPar::alphaS)/Pi*8/3.;
+  double ewfac = ival->get(InputPar::al)/(Pi*(1-sqr(ival->get(InputPar::MWc)/ival->get(InputPar::MZc))))*(3*3+3);
+  double qcdfac = ival->get(InputPar::als)/Pi*8/3.;
   return(res1f()*sqrt(sqr(ewfac)+sqr(qcdfac)) + res1b()*ewfac); 
 }
 
