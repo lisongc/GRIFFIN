@@ -46,7 +46,7 @@ void SMEFTvalGmu::compute()
   // Copies of smaller inval objects still need room for the derived values.
   if(data.size() <= GamZ) data.resize(GamZ+1,NAN);
   // Keep W values undefined until the whole calculation succeeds.
-  for(InputPar parameter : {MWc,GamWc,MW,GamW})
+  for(InputPar parameter : {MWc,GWc,MW,GamW})
     data[parameter] = NAN;
 
   // Select running-width Z inputs when present, otherwise retain pole inputs.
@@ -55,7 +55,7 @@ void SMEFTvalGmu::compute()
     const double mass = data[MZ], width = data[GamZ];
     const double conversion = sqrt(1.0+sqr(width/mass));
     data[MZc] = mass/conversion;
-    data[GamZc] = width/conversion;
+    data[GZc] = width/conversion;
   }
 
   // Like invalGmu, permit filling the object one input at a time.
@@ -100,7 +100,7 @@ void SMEFTvalGmu::compute()
       throw domain_error("SMEFT W-width conversion is nonphysical");
 
     data[MWc] = mass;
-    data[GamWc] = width;
+    data[GWc] = width;
     data[MW] = runningMass;
     data[GamW] = runningWidth;
   };

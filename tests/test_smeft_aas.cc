@@ -153,7 +153,7 @@ Assembly assemble(const inval& input, const SMEFTInput& eft,
   const FixedPoleInput swi(explicitSW(point.initial,input,eft),input);
   const FixedPoleInput swf(explicitSW(point.final,input,eft),input);
   const double mz=input.get(InputPar::MZc);
-  const Cplx denominator(point.s-mz*mz,mz*input.get(InputPar::GamZc));
+  const Cplx denominator(point.s-mz*mz,mz*input.get(InputPar::GZc));
   const Current ci[]={Current::VEC,Current::AXV,Current::VEC,Current::AXV};
   const Current cf[]={Current::VEC,Current::VEC,Current::AXV,Current::AXV};
   Assembly result;

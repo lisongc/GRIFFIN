@@ -168,10 +168,10 @@ void testZeroAndSquare(const inval& context)
     smeft_test::checkGmuEquation(prediction,"zero SMEFT Gmu mass equation");
     const SMEFTInput smPoint(context,zero());
     smeft_test::checkGmuEquation(smPoint,"SM Gmu mass equation");
-    close(input.get(InputPar::GamWc),
+    close(input.get(InputPar::GWc),
           smeft_test::gmuPoleWidth(input,input.get(InputPar::MWc)),
           "zero SMEFT Gmu width formula");
-    close(context.get(InputPar::GamWc),
+    close(context.get(InputPar::GWc),
           smeft_test::gmuPoleWidth(context,context.get(InputPar::MWc)),
           "SM Gmu width formula");
   }
@@ -299,7 +299,7 @@ void testFiniteGmu(const inval& context)
   const SMEFTInput mixed=Input(SMEFTInput(context,benchmark()));
   checkFiniteEquation(p); checkFiniteEquation(m);
   checkFiniteEquation(z); checkFiniteEquation(mixed);
-  const double gw = p.get(InputPar::GamWc);
+  const double gw = p.get(InputPar::GWc);
   const double expectedWidth = 0.3376186*p.get(InputPar::Gmu)
       *powint(mwp,3)*(1.0+0.2122066*p.get(InputPar::als));
   close(gw,expectedWidth,"finite mass did not update W width");

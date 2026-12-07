@@ -44,7 +44,7 @@ Cplx matel::coeffS(void) const
   if(iff==Current::VEC && off==Current::VEC)
   {
     double mz = ival->get(InputPar::MZc),
-	   gz = ival->get(InputPar::GamZc);
+	   gz = ival->get(InputPar::GZc);
     return(vg0(it,*ival) * vg0(ot,*ival) / (mz*mz) * (1.+ I*gz/mz));
   }
   else
@@ -91,7 +91,7 @@ Cplx matel::resoffZ(void) const
 Cplx matel::result(void) const
 {
   double mz = ival->get(InputPar::MZc),
-         gz = ival->get(InputPar::GamZc);
+         gz = ival->get(InputPar::GZc);
   Cplx sminuss0(s - mz*mz, mz*gz);
   return(coeffR()/sminuss0 + resoffZ());
 }

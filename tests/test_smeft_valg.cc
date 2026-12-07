@@ -76,7 +76,7 @@ public:
 };
 void requireInvalidW(const InspectableGmu& input)
 {
-  for(InputPar parameter : {InputPar::MWc,InputPar::GamWc,
+  for(InputPar parameter : {InputPar::MWc,InputPar::GWc,
                            InputPar::MW,InputPar::GamW})
     require(!isfinite(input.raw(parameter)),"stale derived W parameter survived invalid input");
 }
@@ -135,12 +135,12 @@ void checkConversionsAndEquation(const SMEFTInput& input)
   const double gzRun=input.get(InputPar::GamZ);
   const double zConversion=sqrt(1.0+sqr(gzRun/mzRun));
   close(input.get(InputPar::MZc),mzRun/zConversion,"running Z mass conversion");
-  close(input.get(InputPar::GamZc),gzRun/zConversion,"running Z width conversion");
+  close(input.get(InputPar::GZc),gzRun/zConversion,"running Z width conversion");
   const double mw=input.get(InputPar::MWc);
   const double gw=.3376186*input.get(InputPar::Gmu)*powint(mw,3)
       *(1.0+.2122066*input.get(InputPar::als));
   const double wConversion=sqrt(1.0+sqr(gw/mw));
-  close(input.get(InputPar::GamWc),gw,"derived W width");
+  close(input.get(InputPar::GWc),gw,"derived W width");
   close(input.get(InputPar::MW),mw*wConversion,"running W mass conversion");
   close(input.get(InputPar::GamW),gw*wConversion,"running W width conversion");
   checkEquation<dr_SMNNLO>(input);
@@ -148,7 +148,7 @@ void checkConversionsAndEquation(const SMEFTInput& input)
 void sameAsFresh(const SMEFTvalGmu& input)
 {
   const SMEFTvalGmu fresh(static_cast<const SMEFTInput&>(input));
-  for(InputPar parameter : {InputPar::MWc,InputPar::GamWc,
+  for(InputPar parameter : {InputPar::MWc,InputPar::GWc,
                            InputPar::MW,InputPar::GamW})
     close(input.get(parameter),fresh.get(parameter),"input update disagrees with fresh resolution");
   checkConversionsAndEquation(input);
@@ -309,7 +309,7 @@ void checkPoleInputsAndPrecision()
   // Running-width inputs always take precedence when both conventions exist.
   SMEFTInput running(solved);
   running.set(InputPar::MZc,99.0);
-  running.set(InputPar::GamZc,3.0);
+  running.set(InputPar::GZc,3.0);
   const SMEFTvalGmu converted(running);
   close(converted.get(InputPar::MZc),solved.get(InputPar::MZc),
         "running Z input did not replace an inconsistent pole value");
@@ -350,7 +350,7 @@ void checkMinimalTreeInputs()
     minimal.set(parameter,reference.get(parameter));
 
   InputPoint<dr_SMLO> lo(minimal);
-  for(InputPar parameter : {MWc,GamWc,MW,GamW})
+  for(InputPar parameter : {MWc,GWc,MW,GamW})
     close(lo.get(parameter),reference.get(parameter),
           "tree-level resolution depends on unused loop inputs");
   checkEquation<dr_SMLO>(lo);
@@ -408,9 +408,9 @@ void checkDirectClassTransition()
     arbitraryW.set(MW,55.0);
     arbitraryW.set(GamW,30.0);
     arbitraryW.set(MWc,110.0);
-    arbitraryW.set(GamWc,20.0);
+    arbitraryW.set(GWc,20.0);
     SMEFTvalGmu ignoresW(arbitraryW);
-    for(InputPar parameter : {MW,GamW,MWc,GamWc,MZc,GamZc})
+    for(InputPar parameter : {MW,GamW,MWc,GWc,MZc,GZc})
     {
       close(derived.get(parameter),fromLegacy.get(parameter),
             "SMEFTval-to-Gmu transition changed legacy result");
@@ -419,7 +419,7 @@ void checkDirectClassTransition()
       close(derived.get(parameter),ignoresW.get(parameter),
             "supplied W inputs affected Gmu solution");
     }
-    for(InputPar parameter : {MW,GamW,MWc,GamWc})
+    for(InputPar parameter : {MW,GamW,MWc,GWc})
     {
       ignoresW.set(parameter,10.0);
       close(ignoresW.get(parameter),derived.get(parameter),
@@ -434,7 +434,7 @@ void checkDirectClassTransition()
       checkEquation<dr_SMNNLO>(SMEFTInput(standard,measured));
       // Both fixed-point solvers stop at 1e-4 GeV^2; their different seeds
       // allow sub-micro-GeV differences. Bound the observed mass/width drift.
-      for(InputPar parameter : {MW,GamW,MWc,GamWc})
+      for(InputPar parameter : {MW,GamW,MWc,GWc})
         require(abs(derived.get(parameter)-standard.get(parameter))<2e-6,
                 "zero-Wilson class transition disagrees with SMvalGmu");
     }
@@ -500,7 +500,7 @@ void checkSeedAndGuards()
   const ControlledGmu expanded(shortInput);
   require(expanded.getsize()>GamZ,"short input has no space for derived slots");
   checkEquation<dr_SMLO>(expanded);
-  close(expanded.get(GamWc),smeft_test::gmuPoleWidth(expanded,expanded.get(MWc)),
+  close(expanded.get(GWc),smeft_test::gmuPoleWidth(expanded,expanded.get(MWc)),
         "expanded input lost the derived W width");
 
   ControlledGmu input(makeInput());
@@ -510,7 +510,7 @@ void checkSeedAndGuards()
   {
     ControlledGmu::fixedDeltaR=invalidDeltaR;
     rejects([&]{input.set(InputPar::MT,174.0);},"nonphysical fixed-point map accepted");
-    for(InputPar parameter : {InputPar::MWc,InputPar::GamWc,InputPar::MW,InputPar::GamW})
+    for(InputPar parameter : {InputPar::MWc,InputPar::GWc,InputPar::MW,InputPar::GamW})
       require(!isfinite(input.raw(parameter)),"failed map retained stale W parameters");
     ControlledGmu::fixedDeltaR=0.0;
     input.set(InputPar::MT,172.5);
@@ -526,7 +526,7 @@ void checkNonconvergence()
   ControlledGmu::calls=0;
   rejects([&]{input.set(InputPar::MT,174.0);},"oscillating solver did not stop");
   require(ControlledGmu::calls==1000,"solver did not enforce its fixed iteration bound");
-  for(InputPar parameter : {InputPar::MWc,InputPar::GamWc,InputPar::MW,InputPar::GamW})
+  for(InputPar parameter : {InputPar::MWc,InputPar::GWc,InputPar::MW,InputPar::GamW})
     require(!isfinite(input.raw(parameter)),"nonconvergence retained stale W parameters");
   ControlledGmu::oscillate=false;
   input.set(InputPar::MT,172.5);

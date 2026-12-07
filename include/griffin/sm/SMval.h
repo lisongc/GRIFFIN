@@ -22,13 +22,13 @@ protected:
     data[index(InputPar::MWc)] = data[index(InputPar::MW)]
         /sqrt(1+sqr(data[index(InputPar::GamW)]
                   /data[index(InputPar::MW)]));
-    data[index(InputPar::GamWc)] = data[index(InputPar::GamW)]
+    data[index(InputPar::GWc)] = data[index(InputPar::GamW)]
         /sqrt(1+sqr(data[index(InputPar::GamW)]
                   /data[index(InputPar::MW)]));
     data[index(InputPar::MZc)] = data[index(InputPar::MZ)]
         /sqrt(1+sqr(data[index(InputPar::GamZ)]
                   /data[index(InputPar::MZ)]));
-    data[index(InputPar::GamZc)] = data[index(InputPar::GamZ)]
+    data[index(InputPar::GZc)] = data[index(InputPar::GamZ)]
         /sqrt(1+sqr(data[index(InputPar::GamZ)]
                   /data[index(InputPar::MZ)]));
   }

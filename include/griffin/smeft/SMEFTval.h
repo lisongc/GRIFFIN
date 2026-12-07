@@ -34,10 +34,10 @@ protected:
     // a pole mass twice. Missing members of a pair invalidate its pole slots.
     const double wConversion = sqrt(1+sqr(data[GamW]/data[MW]));
     data[MWc] = data[MW]/wConversion;
-    data[GamWc] = data[GamW]/wConversion;
+    data[GWc] = data[GamW]/wConversion;
     const double zConversion = sqrt(1+sqr(data[GamZ]/data[MZ]));
     data[MZc] = data[MZ]/zConversion;
-    data[GamZc] = data[GamZ]/zConversion;
+    data[GZc] = data[GamZ]/zConversion;
   }
 };
 

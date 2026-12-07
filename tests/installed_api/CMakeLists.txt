@@ -71,7 +71,7 @@ int main()
   }
   direct.setLambdaGeV(1000.0);
   direct.set(SMEFTPar::CphiWB, 0.01);
-  for(InputPar parameter : {MWc,GamWc,MZc,GamZc})
+  for(InputPar parameter : {MWc,GWc,MZc,GZc})
     if(direct.get(parameter)!=sm.get(parameter)) return 1;
   return 0;
 }
@@ -185,8 +185,8 @@ function(check_typed_labels)
       "scoped and unscoped label names agree");
     static_assert(VEC==0 && AXV==1 && SCA==2 && PSC==3,
       "current codes retain their legacy values");
-    static_assert(GWc==InputPar::GamWc && GZc==InputPar::GamZc,
-      "alternate width aliases retain their values");
+    static_assert(GWc==InputPar::GWc && GZc==InputPar::GZc,
+      "qualified and short pole-width labels agree");
     static_assert(std::is_constructible<FA_SMNNLO,Fermion,const inval&>::value,
       "form factors accept Fermion");
     static_assert(!std::is_constructible<FA_SMNNLO,int,const inval&>::value,

@@ -259,7 +259,7 @@ void checkFrozen(const inval& alpha,const inval& gmu)
       smeft_test::checkGmuEquation(point,"archived mass violates finite equation");
       const double width=smeft_test::gmuPoleWidth(point,reference.mw);
       const double conversion=sqrt(1+sqr(width/reference.mw));
-      point.set(InputPar::GamWc,width);
+      point.set(InputPar::GWc,width);
       point.set(InputPar::MW,reference.mw*conversion);
       point.set(InputPar::GamW,width*conversion);
     }
@@ -407,7 +407,7 @@ void checkVectorSelection(const inval& smInput)
         const double mz=point.get(InputPar::MZc);
         const double width=mz*real(fa.result())/(6*Pi);
         close(partzwidth(fa,fv,f,point),width,"neutrino pole width");
-        const double conversion=sqrt(1+pow(point.get(InputPar::GamZc)/mz,2));
+        const double conversion=sqrt(1+pow(point.get(InputPar::GZc)/mz,2));
         close(partzwidth(fa,fv,f,point,RUNWIDTHSCHEME),width*conversion,
               "neutrino running width");
       }

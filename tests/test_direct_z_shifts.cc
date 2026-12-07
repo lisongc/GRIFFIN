@@ -133,7 +133,7 @@ void testIsolation(const inval& sm)
 {
   const double mw=sm.get(InputPar::MWc);
   const double mz=sm.get(InputPar::MZc);
-  const double gw=sm.get(InputPar::GamWc);
+  const double gw=sm.get(InputPar::GWc);
   SMEFTInput contacts=empty();
   contacts.set(Wilson4::Cll, Generation::first,Generation::second,
                   Generation::second,Generation::first,.15);
@@ -150,7 +150,7 @@ void testIsolation(const inval& sm)
       check(f,sm,electron,0.0,0.0,"unrelated flavor changed");
   close(sm.get(InputPar::MWc),mw,"direct function changed supplied MW");
   close(sm.get(InputPar::MZc),mz,"direct function changed supplied MZ");
-  close(sm.get(InputPar::GamWc),gw,"direct function changed supplied width");
+  close(sm.get(InputPar::GWc),gw,"direct function changed supplied width");
 }
 } // namespace
 

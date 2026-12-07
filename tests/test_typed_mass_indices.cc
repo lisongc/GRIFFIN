@@ -23,9 +23,9 @@ static_assert(static_cast<int>(InputPar::MWc) == 0, "Pole MW slot changed");
 static_assert(static_cast<int>(InputPar::MW) == 20, "Running MW slot changed");
 static_assert(static_cast<int>(InputPar::MZc) == 1, "Pole MZ slot changed");
 static_assert(static_cast<int>(InputPar::MZ) == 21, "Running MZ slot changed");
-static_assert(static_cast<int>(InputPar::GamWc) == 17, "Pole GW slot changed");
+static_assert(static_cast<int>(InputPar::GWc) == 17, "Pole GW slot changed");
 static_assert(static_cast<int>(InputPar::GamW) == 22, "Running GW slot changed");
-static_assert(static_cast<int>(InputPar::GamZc) == 18, "Pole GZ slot changed");
+static_assert(static_cast<int>(InputPar::GZc) == 18, "Pole GZ slot changed");
 static_assert(static_cast<int>(InputPar::GamZ) == 23, "Running GZ slot changed");
 
 #if defined(MW) || defined(MZ) || defined(GamW) || defined(GamZ) \
@@ -76,8 +76,8 @@ void checkConversionsAndPolePrefactors(double wWidth, double zWidth)
   const double zPole=91.1876/hypot(1.0,zWidth/91.1876);
   close(input.get(InputPar::MWc),wPole,"SMval pole MW conversion");
   close(input.get(InputPar::MZc),zPole,"SMval pole MZ conversion");
-  close(input.get(InputPar::GamWc),wWidth*wPole/80.377,"SMval pole W width");
-  close(input.get(InputPar::GamZc),zWidth*zPole/91.1876,"SMval pole Z width");
+  close(input.get(InputPar::GWc),wWidth*wPole/80.377,"SMval pole W width");
+  close(input.get(InputPar::GZc),zWidth*zPole/91.1876,"SMval pole Z width");
   close(input.get(InputPar::MW),80.377,"SMval changed running MW",0,0);
   close(input.get(InputPar::MZ),91.1876,"SMval changed running MZ",0,0);
   close(input.get(InputPar::GamW),wWidth,"SMval changed running W width",0,0);
@@ -113,13 +113,13 @@ void checkGmuMassSlots()
   close(zPole,running.get(InputPar::MZc),"Gmu solve changed pole MZ");
   close(solved.get(InputPar::MZ),91.1876,"Gmu solve changed running MZ",0,0);
   close(solved.get(InputPar::GamZ),2.4952,"Gmu solve changed running Z width",0,0);
-  close(solved.get(InputPar::GamZc),running.get(InputPar::GamZc),
+  close(solved.get(InputPar::GZc),running.get(InputPar::GZc),
         "Gmu solve changed pole Z width");
 
   const double wPoleWidth=0.3376186*solved.get(InputPar::Gmu)
       *wPole*wPole*wPole*(1+0.2122066*solved.get(InputPar::als));
   const double conversion=hypot(1.0,wPoleWidth/wPole);
-  close(solved.get(InputPar::GamWc),wPoleWidth,"Gmu pole W width");
+  close(solved.get(InputPar::GWc),wPoleWidth,"Gmu pole W width");
   close(solved.get(InputPar::MW),wPole*conversion,"Gmu running MW");
   close(solved.get(InputPar::GamW),wPoleWidth*conversion,"Gmu running W width");
   require(solved.get(InputPar::MW)-wPole>0.01,

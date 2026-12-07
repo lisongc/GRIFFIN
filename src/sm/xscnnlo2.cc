@@ -903,7 +903,7 @@ Cplx mat_SMNNLO2::resoffZfb(void) const
 Cplx mat_SMNNLO2::result(void) const
 {
   double mz = ival->get(InputPar::MZc),
-         gz = ival->get(InputPar::GamZc);
+         gz = ival->get(InputPar::GZc);
   Cplx sminuss0(s - mz*mz, mz*gz);
   return(coeffR()/sminuss0 + resoffZ() + resvpol());
 }

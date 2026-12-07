@@ -229,7 +229,7 @@ void testNeutrinoFinals()
   SMEFTInput point=makeInput();
   point.set(Wilson4::Cll, one,one,two,two,.3);
   point.set(Wilson4::Cle, two,two,one,one,-.17);
-  const double mz=point.get(InputPar::MZc),gz=point.get(InputPar::GamZc);
+  const double mz=point.get(InputPar::MZc),gz=point.get(InputPar::GZc);
   for(const auto& channel : {pair<Fermion,Fermion>(ELE,NUM),{MUO,NUT},{TAU,NUE},
                              {UQU,NUM},{DQU,NUT}})
   {

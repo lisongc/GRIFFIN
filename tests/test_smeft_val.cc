@@ -79,12 +79,12 @@ void checkPole(const inval& input,InputPar mass,InputPar width,
 }
 void checkPoles(const inval& input)
 {
-  checkPole(input,MW,GamW,MWc,GamWc);
-  checkPole(input,MZ,GamZ,MZc,GamZc);
+  checkPole(input,MW,GamW,MWc,GWc);
+  checkPole(input,MZ,GamZ,MZc,GZc);
 }
 void sameMasses(const inval& actual,const inval& expected)
 {
-  for(InputPar parameter : {MW,GamW,MZ,GamZ,MWc,GamWc,MZc,GamZc})
+  for(InputPar parameter : {MW,GamW,MZ,GamZ,MWc,GWc,MZc,GZc})
     close(actual.get(parameter),expected.get(parameter),"legacy mass conversion changed");
 }
 
@@ -202,9 +202,9 @@ void checkConstructorsAndPartialInputs()
   inval raw;
   fill(raw);
   raw.set(MWc,1.0);
-  raw.set(GamWc,2.0);
+  raw.set(GWc,2.0);
   raw.set(MZc,3.0);
-  raw.set(GamZc,4.0);
+  raw.set(GZc,4.0);
   const SMEFTval fromSM(raw);
   checkPoles(fromSM);
   require(!fromSM.hasLambdaGeV(),"conversion unexpectedly needs or supplies Lambda");
@@ -226,7 +226,7 @@ void checkConstructorsAndPartialInputs()
     input.set(parameter,nan);
     const bool w=parameter==MW || parameter==GamW;
     rejects([&]{(void)input.get(w ? MWc : MZc);},"partial pair retained pole mass");
-    rejects([&]{(void)input.get(w ? GamWc : GamZc);},"partial pair retained pole width");
+    rejects([&]{(void)input.get(w ? GWc : GZc);},"partial pair retained pole width");
     close(input.get(w ? MZc : MWc),merged.get(w ? MZc : MWc),
           "partial pair invalidated the independent boson");
     input.set(parameter,merged.get(parameter));

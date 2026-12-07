@@ -107,7 +107,7 @@ void evaluate(const vector<string>& row, const inval& input,
     const double width=gmuPoleWidth(prediction,mass);
     const double conversion=sqrt(1.0+sqr(width/mass));
     prediction.set(InputPar::MWc,mass);
-    prediction.set(InputPar::GamWc,width);
+    prediction.set(InputPar::GWc,width);
     prediction.set(InputPar::MW,mass*conversion);
     prediction.set(InputPar::GamW,width*conversion);
     checkGmuEquation(prediction,"archived Gmu point violates the mass equation");
@@ -147,7 +147,7 @@ void evaluate(const vector<string>& row, const inval& input,
             << ",\"MW_pole_GeV\":" << resolved.get(InputPar::MWc)
             << ",\"MZ_pole_GeV\":" << resolved.get(InputPar::MZc)
             << ",\"MW_running_GeV\":" << resolved.get(InputPar::MW)
-            << ",\"GW_pole_GeV\":" << resolved.get(InputPar::GamWc)
+            << ",\"GW_pole_GeV\":" << resolved.get(InputPar::GWc)
             << ",\"GW_running_GeV\":" << resolved.get(InputPar::GamW);
   const PoleQuantity observables[]={PoleQuantity::FA,PoleQuantity::SW,
                                       PoleQuantity::FV};

@@ -20,7 +20,7 @@ Cplx mat_SMNNLO::coeffR(void) const
                               // not have a s-channel resonance 
   
   double mz = ival->get(InputPar::MZc),
-	 gz = ival->get(InputPar::GamZc);
+	 gz = ival->get(InputPar::GZc);
   double QWe, QWf, IVe, IVf, rIAA, xI,
          zie0 = z0(it,iff,*ival), zjf0 = z0(ot,off,*ival),
 	 iszp1 = isz1fp(*ival)+isz1bp(*ival), 
@@ -66,7 +66,7 @@ Cplx mat_SMNNLO::coeffR(void) const
 Cplx mat_SMNNLO::coeffS1f(void) const
 {
   double mz = ival->get(InputPar::MZc),
-	 gz = ival->get(InputPar::GamZc);
+	 gz = ival->get(InputPar::GZc);
   double gie0 = g0(it,iff,*ival), gjf0 = g0(ot,off,*ival),
          zie0 = z0(it,iff,*ival), zjf0 = z0(ot,off,*ival);
   Cplx zpie1 = Cplx(rz1fp(it,iff,*ival), iz1fp(it,iff,*ival)),
@@ -83,7 +83,7 @@ Cplx mat_SMNNLO::coeffS1f(void) const
 Cplx mat_SMNNLO::coeffS1b(void) const
 {
   double mz = ival->get(InputPar::MZc),
-	 gz = ival->get(InputPar::GamZc);
+	 gz = ival->get(InputPar::GZc);
   double gie0 = g0(it,iff,*ival), gjf0 = g0(ot,off,*ival),
          zie0 = z0(it,iff,*ival), zjf0 = z0(ot,off,*ival);
   Cplx zpie1 = Cplx(rz1bp(it,iff,*ival), iz1bp(it,iff,*ival)),
@@ -260,7 +260,7 @@ Cplx mat_SMNNLO::resoffZ1b(void) const
 Cplx mat_SMNNLO::result(void) const
 {
   double mz = ival->get(InputPar::MZc),
-         gz = ival->get(InputPar::GamZc);
+         gz = ival->get(InputPar::GZc);
   Cplx sminuss0(s - mz*mz, mz*gz);
   return(coeffR()/sminuss0 + resoffZ());
 }

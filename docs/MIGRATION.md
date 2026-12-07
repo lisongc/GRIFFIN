@@ -90,10 +90,13 @@ short standard names except for `std::move`, which remains explicit.
 
 Mass slots retain their explicit meanings: plain `inval` stores the selected
 slot without copying between running-width and pole values. Supply pole
-inputs through `MWc`, `MZc`, `GamWc` and `GamZc` for direct calculations.
+inputs through `MWc`, `MZc`, `GWc` and `GZc` for direct calculations.
 `SMval` converts running-width inputs, and `SMvalGmu` solves and converts as
-before. `invalGmu` writes its solved pole mass to `MWc`. `GWc` and `GZc` alias
-`GamWc` and `GamZc`. Header order changes none of these names.
+before. `invalGmu` writes its solved pole mass to `MWc`. Pole widths use the
+upstream v1.2 names `GWc` and `GZc` as enum members. Replace the earlier merged
+spellings `GamWc` and `GamZc` with `GWc` and `GZc`, including qualified forms
+such as `InputPar::GWc`. Their numeric slots remain 17 and 18; running widths
+remain `GamW` and `GamZ`. Header order changes none of these names.
 
 ## Unified SMEFT inputs
 
@@ -205,7 +208,7 @@ an input containing the pole slots without running-width Z slots.
 `WMassSolverOptions`, public evaluator-callback constructors, `inputScheme()`,
 `massSolution()`, `additiveMassSquaredShiftOverMZ2()`, `iterations()` and
 `finalResidualGeV2()` are removed. Read physical values directly, for example
-`input.get(InputPar::MWc)` and `input.get(InputPar::GamWc)`. There is no public
+`input.get(InputPar::MWc)` and `input.get(InputPar::GWc)`. There is no public
 replacement for convergence diagnostics or tolerance/iteration controls.
 The internal convergence controls remain $10^{-4}$ GeV$^2$ and 1000 iterations.
 The starting value is now the analytic SM tree-level mass, computed internally
@@ -499,8 +502,8 @@ Choose mass keys by convention, not by header order:
 |---|---|---|
 | W mass | `MWc` (0) | `MW` (20) |
 | Z mass | `MZc` (1) | `MZ` (21) |
-| W width | `GamWc` (17) | `GamW` (22) |
-| Z width | `GamZc` (18) | `GamZ` (23) |
+| W width | `GWc` (17) | `GamW` (22) |
+| Z width | `GZc` (18) | `GamZ` (23) |
 
 These are `InputPar::` members. Fill the running-width keys in `SMval` or
 `SMEFTval`; they derive the pole values. Both mass and width are divided by

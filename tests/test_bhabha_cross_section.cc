@@ -260,7 +260,7 @@ static void testTreeMatrix()
 {
   inval input;
   input.set(al,1.0/137.03599976); input.set(MZc,91.1876);
-  input.set(MWc,80.377); input.set(GamZc,2.4952);
+  input.set(MWc,80.377); input.set(GZc,2.4952);
   const double photon=vg0(ELE,input),zv=vz0(ELE,input),za=az0(ELE,input);
   const double sw=1-sqr(input.get(MWc)/input.get(MZc));
   cout << "SM tree Bhabha (massless, unpolarized)\n"
@@ -273,7 +273,7 @@ static void testTreeMatrix()
       matel matrix(ELE,ELE,AXV,VEC,za*za,za*za,sw,sw,s,c,input);
       const Cplx original=matrix.result();
       const double reference=diagramSpinSum(s,c,photon,zv,za,
-          input.get(MZc),input.get(GamZc))/(32*Pi*s);
+          input.get(MZc),input.get(GZc))/(32*Pi*s);
       DifferentialCrossSection<matel> crossSection(matrix);
       close(crossSection.result(),reference,"SM tree wrapper versus direct photon/Z diagrams");
       close(differentialCrossSectionFromAmplitudes(amplitudes(matrix),ELE,ELE,s,c),
@@ -285,7 +285,7 @@ static void testTreeMatrix()
       close(resultPB,reference*toPB,"wrapper pb conversion");
       crossSection.setkinvar(s,.2);
       close(crossSection.result(),diagramSpinSum(s,.2,photon,zv,za,
-            input.get(MZc),input.get(GamZc))/(32*Pi*s)*toPB,"wrapper kinematic update");
+            input.get(MZc),input.get(GZc))/(32*Pi*s)*toPB,"wrapper kinematic update");
       close(matrix.cosTheta(),c,"kinematic update mutated original matrix");
       crossSection.setkinvar(s,1.0);
       rejects([&]{ crossSection.result(); },"wrapper accepted forward Bhabha pole");

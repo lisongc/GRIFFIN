@@ -5,7 +5,7 @@
            factors are owned and copied safely; external inputs remain borrowed.
            Familiar short names are the enum labels themselves.
   Merged-version authors: Jackson Wallace and Lisong Chen
-  Last updated: 2026-12-04
+  Last updated: 2026-12-07
 */
 
 #ifndef __classes__
@@ -50,17 +50,13 @@ enum InputPar : int {
   Delal = 14,
   Delalhad = 15,
   Gmu = 16,
-  GamWc = 17,
-  GamZc = 18,
+  GWc = 17,
+  GZc = 18,
   MW = 20,
   MZ = 21,
   GamW = 22,
   GamZ = 23
 };
-
-// Alternate spellings for the pole widths.
-constexpr InputPar GWc = InputPar::GamWc;
-constexpr InputPar GZc = InputPar::GamZc;
 
 inline int index(InputPar par)
 {

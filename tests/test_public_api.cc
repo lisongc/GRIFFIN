@@ -131,10 +131,10 @@ void testInputsAndTemplates(const inval& input)
     smeft_test::checkGmuEquation(point,"zero Wilson Gmu mass equation");
     const SMEFTInput smPoint(input,zero);
     smeft_test::checkGmuEquation(smPoint,"SM Gmu mass equation");
-    close(point.get(InputPar::GamWc),
+    close(point.get(InputPar::GWc),
           smeft_test::gmuPoleWidth(point,point.get(InputPar::MWc)),
           "zero Wilson Gmu width formula");
-    close(input.get(InputPar::GamWc),smeft_test::gmuPoleWidth(input,mw),
+    close(input.get(InputPar::GWc),smeft_test::gmuPoleWidth(input,mw),
           "SM Gmu width formula");
   }
 

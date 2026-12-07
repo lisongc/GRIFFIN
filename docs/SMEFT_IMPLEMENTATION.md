@@ -201,7 +201,7 @@ the running-width slots. Missing or partial running pairs leave the
 corresponding pole pair undefined, including when a source has old pole values.
 
 For already-converted pole parameters, use plain `SMEFTInput` and fill
-`MWc`, `GamWc`, `MZc` and `GamZc` directly. It performs no conversion. A copy
+`MWc`, `GWc`, `MZc` and `GZc` directly. It performs no conversion. A copy
 from a populated `SMval` or `SMEFTval` preserves its pole values as a snapshot;
 subsequent running-width setters on that base snapshot do not update them.
 Do not put already-converted pole values in the running-width slots.

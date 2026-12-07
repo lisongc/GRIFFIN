@@ -81,8 +81,9 @@ verified on 7 December 2026.
    `griffin::labels`. Current names change from `Current::vector`, `axial`,
    `scalar` and `pseudoscalar` to `Current::VEC`, `AXV`, `SCA` and `PSC`.
    Short names such as `MZ`, `ELE` and `VEC` are the enumerators themselves;
-   integer values and the `GWc`/`GZc` aliases are preserved. Standard-library
-   imports in public headers now stay inside `griffin`, so callers relying
+   integer values are preserved. Pole widths use the upstream v1.2 names
+   `GWc` and `GZc` as enum members. Standard-library imports in public headers
+   now stay inside `griffin`, so callers relying
    on global names such as `cout` must qualify or import them explicitly.
    Rebuild the library and callers together because enum type identities and
    exported symbols changed. See [caller migration](docs/MIGRATION.md#older-sm-callers).

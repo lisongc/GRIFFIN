@@ -6,7 +6,7 @@ Cplx B1(Fermion it, Fermion ot, Current if1, Current of1, double s, double cost,
          MTs = sqr(input.get(InputPar::MT)),
          AL = input.get(InputPar::al),
          MIs, MFs;
-  Cplx s0 = MZs - gzflag*I*input.get(InputPar::MZc)*input.get(InputPar::GamZc),
+  Cplx s0 = MZs - gzflag*I*input.get(InputPar::MZc)*input.get(InputPar::GZc),
        res = 0;
   if(it==Fermion::BQU)
     MIs = MTs;

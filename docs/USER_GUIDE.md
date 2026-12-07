@@ -59,7 +59,7 @@ for replacements of the removed per-coefficient methods.
 For a supplied W mass, use `SMEFTval` from `<griffin/smeft/SMEFTval.h>`. Fill
 running-width `MW`, `GamW`, `MZ` and `GamZ`, exactly as with `SMval`. Each
 setter recomputes the corresponding fixed-width complex-pole masses and widths
-in `MWc`, `GamWc`, `MZc` and `GamZc`. Wilson coefficients do not change the
+in `MWc`, `GWc`, `MZc` and `GZc`. Wilson coefficients do not change the
 supplied W mass. Missing or partial running pairs leave their pole pair
 undefined. For already-converted pole inputs, use plain `SMEFTInput` and set
 the `...c` keys directly; the base performs no conversion.
@@ -494,7 +494,7 @@ factors and matrix element. No setup object or enum is required. A plain
 subsequent changes to its running-width keys do not recompute the pole slots.
 
 `MZ`/`GamZ` are running-width inputs that `SMval`, `SMEFTval`, `SMvalGmu` and
-`SMEFTvalGmu` convert to `MZc`/`GamZc`. For either boson the conversion is
+`SMEFTvalGmu` convert to `MZc`/`GZc`. For either boson the conversion is
 `M_pole = M_run / sqrt(1 + (Gamma_run/M_run)^2)`, with the same divisor for
 the width. `SMEFTvalGmu` instead derives the W pole mass and width, then
 multiplies both by `sqrt(1 + (Gamma_pole/M_pole)^2)` to obtain the W

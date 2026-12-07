@@ -235,7 +235,7 @@ void analyticNeutrinoPole()
     const Fermion initial=pair.first,final=pair.second;
     const FA_smeft<FA_SMLO> fai(initial,input),faf(final,input);
     const SW_smeft<SW_SMLO> swi(initial,input),swf(final,input);
-    const double s=14400,mz=input.get(InputPar::MZc),gz=input.get(InputPar::GamZc);
+    const double s=14400,mz=input.get(InputPar::MZc),gz=input.get(InputPar::GZc);
     matsmeft<matel> forward(initial,final,VEC,VEC,fai,faf,swi,swf,s,.2,input);
     matsmeft<matel> reverse(final,initial,VEC,VEC,faf,fai,swf,swi,s,.2,input);
     for(Current ci:currents) for(Current cf:currents)
@@ -317,7 +317,7 @@ void treeBoundaries()
 {
   const SMEFTInput input=contactInput();
   const psobsfix fa(.034,input),sw(.23,input);
-  const double mz=input.get(MZc),gz=input.get(GamZc);
+  const double mz=input.get(MZc),gz=input.get(GZc);
   matsmeft<matel> matrix(ELE,MUO,VEC,VEC,fa,fa,sw,sw,10000,0,input);
   for(double s:{10000.0,mz*mz}) for(double angle:{-1.0,1.0})
     for(Current ci:currents) for(Current cf:currents)

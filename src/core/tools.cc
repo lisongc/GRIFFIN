@@ -146,7 +146,7 @@ double partzwidth(FA_SMLO& fa, FV_SMLO& fv, const Fermion type,
   fv.setftype(type);
   fv.setinput(input);
   if(scheme == RUNWIDTHSCHEME)
-    fac *= sqrt(1+sqr(input.get(InputPar::GamZc)/input.get(InputPar::MZc)));
+    fac *= sqrt(1+sqr(input.get(InputPar::GZc)/input.get(InputPar::MZc)));
   return(input.get(InputPar::MZc)*fac/(12*Pi)
   	 * (RA*real(fa.result()) + RV*real(fv.result())));
 }

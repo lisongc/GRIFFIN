@@ -18,19 +18,19 @@ protected:
     data[index(InputPar::MZc)] = data[index(InputPar::MZ)]
         /sqrt(1+sqr(data[index(InputPar::GamZ)]
                   /data[index(InputPar::MZ)]));
-    data[index(InputPar::GamZc)] = data[index(InputPar::GamZ)]
+    data[index(InputPar::GZc)] = data[index(InputPar::GamZ)]
         /sqrt(1+sqr(data[index(InputPar::GamZ)]
                   /data[index(InputPar::MZ)]));
     invalGmu::compute();
-    data[index(InputPar::GamWc)] =
+    data[index(InputPar::GWc)] =
         0.3376186*data[index(InputPar::Gmu)]
         *powint(data[index(InputPar::MWc)],3)
         *(1+ 0.2122066*data[index(InputPar::als)]);
     data[index(InputPar::MW)] = data[index(InputPar::MWc)]
-        *sqrt(1+sqr(data[index(InputPar::GamWc)]
+        *sqrt(1+sqr(data[index(InputPar::GWc)]
                   /data[index(InputPar::MWc)]));
-    data[index(InputPar::GamW)] = data[index(InputPar::GamWc)]
-        *sqrt(1+sqr(data[index(InputPar::GamWc)]
+    data[index(InputPar::GamW)] = data[index(InputPar::GWc)]
+        *sqrt(1+sqr(data[index(InputPar::GWc)]
                   /data[index(InputPar::MWc)]));
   }
 public:

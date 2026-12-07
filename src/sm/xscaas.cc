@@ -161,7 +161,7 @@ Cplx mat_SMaas::coeffR(void) const
                               // not have a s-channel resonance 
 
   double mz = ival->get(InputPar::MZc),
-	 gz = ival->get(InputPar::GamZc);
+	 gz = ival->get(InputPar::GZc);
   double QWe, QWf, IVe, IVf, rIAA, xI, IVe2, IVf2, rIAA2,
          zie0 = z0(it,iff,*ival), zjf0 = z0(ot,off,*ival),
 	 iszp1 = isz1fp(*ival)+isz1bp(*ival), 
@@ -232,7 +232,7 @@ Cplx mat_SMaas::resoffZaas(void) const
 Cplx mat_SMaas::result(void) const
 {
   double mz = ival->get(InputPar::MZc),
-         gz = ival->get(InputPar::GamZc);
+         gz = ival->get(InputPar::GZc);
   Cplx sminuss0(s - mz*mz, mz*gz);
   return(coeffR()/sminuss0 + resoffZ());
 }

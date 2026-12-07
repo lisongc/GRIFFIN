@@ -33,7 +33,7 @@ const InputPar resolvedParameters[] = {
   InputPar::ME,InputPar::MM,InputPar::ML,InputPar::MD,
   InputPar::MS,InputPar::MB,InputPar::MU,InputPar::MC,
   InputPar::MT,InputPar::al,InputPar::als,InputPar::Delal,
-  InputPar::Gmu,InputPar::GamWc,InputPar::GamZc,
+  InputPar::Gmu,InputPar::GWc,InputPar::GZc,
   InputPar::MW,InputPar::MZ,
   InputPar::GamW,InputPar::GamZ
 };
