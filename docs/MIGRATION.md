@@ -126,20 +126,21 @@ double cll = input.Cll(one, two, two, one);
 Use the scoped coefficient identifiers instead:
 
 ```cpp
-const auto one = Generation::first, two = Generation::second;
 input.set(SMEFTPar::CphiWB, 0.01);
-input.set(Wilson2::Cphil3, one, one, 0.02);
-input.set(Wilson4::Cll, one, two, two, one, 0.03);
+input.set(Wilson2::Cphil3, 1, 1, 0.02);
+input.set(Wilson4::Cll, 1, 2, 2, 1, 0.03);
 double cphiWB = input.get(SMEFTPar::CphiWB);
-double cphil3 = input.get(Wilson2::Cphil3, one, one);
-double cll = input.get(Wilson4::Cll, one, two, two, one);
+double cphil3 = input.get(Wilson2::Cphil3, 1, 1);
+double cll = input.get(Wilson4::Cll, 1, 2, 2, 1);
 ```
 
 `SMEFTPar` identifies the bosonic coefficients `CphiWB` and `CphiD`.
 `Wilson2` identifies the two-index current coefficients, and `Wilson4` the
 four-index contact coefficients. All three are scoped enums in `griffin`;
 they do not implicitly convert to the integer SM input slots. The overload
-requires the matching number of `Generation` indices. The
+requires the matching number of generation indices. Integer indices `1`,
+`2`, `3` and the existing `Generation` overloads access the same coefficients;
+indices outside `1–3` throw `std::out_of_range`. The
 [coefficient table](SMEFT_IMPLEMENTATION.md#input-object-and-operator-coverage)
 lists the supported identifiers, including the `Wilson4::Ceq` alias.
 

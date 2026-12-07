@@ -31,7 +31,9 @@ Choose the input class just as for `SMval` and `SMvalGmu`. `SMEFTval` and
 Set ordinary parameters through `set(InputPar, value)` and Wilson coefficients
 through `set`/`get` overloads on that same object. The scoped identifier
 selects the coefficient rank: `SMEFTPar` takes no flavor indices, `Wilson2`
-takes two, and `Wilson4` takes four. Each index is a `Generation` value.
+takes two, and `Wilson4` takes four. Supply generation indices as integers
+`1`, `2`, `3`, or use the existing `Generation::first`, `second`, `third`
+labels. Indices outside `1–3` throw `std::out_of_range`.
 Real dimensionless coefficients default to zero; Lambda in GeV must be
 supplied explicitly.
 
@@ -39,13 +41,12 @@ supplied explicitly.
 using namespace griffin;
 SMEFTInput input;
 input.setLambdaGeV(1000.0);
-const auto one = Generation::first, two = Generation::second;
 input.set(SMEFTPar::CphiWB, 0.01);
-input.set(Wilson2::Cphil3, one, one, 0.02);
-input.set(Wilson4::Cll, one, two, two, one, 0.03);
+input.set(Wilson2::Cphil3, 1, 1, 0.02);
+input.set(Wilson4::Cll, 1, 2, 2, 1, 0.03);
 double cphiWB = input.get(SMEFTPar::CphiWB);
-double cphil3 = input.get(Wilson2::Cphil3, one, one);
-double cll = input.get(Wilson4::Cll, one, two, two, one);
+double cphil3 = input.get(Wilson2::Cphil3, 1, 1);
+double cll = input.get(Wilson4::Cll, 1, 2, 2, 1);
 ```
 
 The same overloads are inherited by `SMEFTval` and `SMEFTvalGmu`. Each `set`
@@ -347,8 +348,7 @@ only Wilson coefficients and Lambda:
 ```cpp
 SMEFTInput coefficients;
 coefficients.setLambdaGeV(1000.0);
-const auto two = Generation::second;
-coefficients.set(Wilson4::Clq3, two, two, two, two, 0.2);
+coefficients.set(Wilson4::Clq3, 2, 2, 2, 2, 0.2);
 const Cplx vv = fourFermionContactAmplitude(
     Fermion::NUM, Fermion::CQU, Current::VEC, Current::VEC, coefficients);
 // vv = +0.2 / (4 * 1000^2) GeV^-2; MUO -> CQU has the opposite sign.

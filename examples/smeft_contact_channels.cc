@@ -43,15 +43,13 @@ int main()
   try
   {
     using namespace griffin;
-    const auto two = Generation::second;
-    const auto three = Generation::third;
     SMEFTInput input;
     input.setLambdaGeV(1000.0);
-    input.set(Wilson4::Cll,two,two,three,three,0.2);
-    input.set(Wilson4::Cle,two,two,three,three,0.1);
-    input.set(Wilson4::Clq3,two,two,two,two,0.3);
-    input.set(Wilson4::Clu,two,two,two,two,0.4);
-    input.set(Wilson4::Cll,two,two,two,two,0.15);
+    input.set(Wilson4::Cll,2,2,3,3,0.2);
+    input.set(Wilson4::Cle,2,2,3,3,0.1);
+    input.set(Wilson4::Clq3,2,2,2,2,0.3);
+    input.set(Wilson4::Clu,2,2,2,2,0.4);
+    input.set(Wilson4::Cll,2,2,2,2,0.15);
 
     const struct { const char* name; Fermion initial; Fermion final; } channels[] = {
       {"mu mu -> tau tau",Fermion::MUO,Fermion::TAU},
@@ -100,8 +98,8 @@ int main()
     point.set(ME,0.000511);
     point.set(Delal,0.059);
     point.set(SMEFTPar::CphiWB,0.01);
-    point.set(Wilson4::Clq3,two,two,Generation::first,Generation::first,0.3);
-    point.set(Wilson4::Clq1,three,three,Generation::first,Generation::first,-0.2);
+    point.set(Wilson4::Clq3,2,2,1,1,0.3);
+    point.set(Wilson4::Clq1,3,3,1,1,-0.2);
     cout << "\nFull reduced neutral-current amplitudes in GeV^-2,"
                  " sqrt(s) = 120 GeV, cos(theta) = 0.2.\n"
               << "Default mat_SMNNLO plus finite SMEFT shifts and local contacts.\n"

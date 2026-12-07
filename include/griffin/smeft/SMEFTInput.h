@@ -88,6 +88,10 @@ public:
   double get(SMEFTPar coefficient) const;
 
   // Current coefficients C[i,j], with one-based generation labels.
+  // Accept integers 1, 2, 3 or the corresponding Generation enum labels;
+  // out-of-range generations throw std::out_of_range for both set and get.
+  void set(Wilson2 coefficient, int i, int j, double value);
+  double get(Wilson2 coefficient, int i, int j) const;
   void set(Wilson2 coefficient, Generation i, Generation j, double value);
   double get(Wilson2 coefficient, Generation i, Generation j) const;
 
@@ -100,6 +104,9 @@ public:
   // - Ceq[p,r,s,t] is Cqe[s,t,p,r], with Qqe = (bar q q)(bar e e).
   // Aliases overwrite, including zero. Importers must first sum any raw
   // redundant contributions; see docs/SMEFT_IMPLEMENTATION.md.
+  // Generation labels follow the same 1, 2, 3 convention as Wilson2.
+  void set(Wilson4 coefficient, int p, int r, int s, int t, double value);
+  double get(Wilson4 coefficient, int p, int r, int s, int t) const;
   void set(Wilson4 coefficient, Generation p, Generation r,
            Generation s, Generation t, double value);
   double get(Wilson4 coefficient, Generation p, Generation r,

@@ -91,8 +91,7 @@ int main()
     point.set(InputPar::Delal,0.059);
     point.setLambdaGeV(1000.0);
     point.set(SMEFTPar::CphiWB,0.01);
-    point.set(Wilson4::Cll,Generation::first,Generation::first,
-                 Generation::second,Generation::second,0.01);
+    point.set(Wilson4::Cll,1,1,2,2,0.01);
 
     cout << "e+e- -> mu+mu-, sqrt(s) = " << energyGeV
               << " GeV, cos(theta) = " << cosine << '\n'

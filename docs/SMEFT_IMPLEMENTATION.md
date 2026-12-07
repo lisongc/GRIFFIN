@@ -71,7 +71,11 @@ for a four-index coefficient. The identifier types are scoped enums, so the
 required number of flavor indices is explicit in the overload. The old
 per-coefficient setters/getters are removed; the Lambda API is unchanged.
 
-`Generation::first`, `second` and `third` are one-based flavor labels.
+Both `set` and `get` accept one-based integer flavor labels `1`, `2`, `3`;
+the existing overloads taking `Generation::first`, `second` and `third`
+remain available. For example, `set(Wilson4::Cll, 1, 1, 2, 2, 0.01)` sets
+the same coefficient as the corresponding `Generation` call. Invalid
+generation indices throw `std::out_of_range` before a setter changes storage.
 The API accepts all $3^2$ two-index and $3^4$ four-index label tuples, with
 equivalent Cll/Cee labels sharing canonical storage as described below.
 Storage does not imply that every coefficient contributes to the supported
@@ -124,9 +128,7 @@ contributions, sum them first and set the canonical value once. For example,
 old independent `Cll1221=a` and `Cll2112=b` become
 
 ```cpp
-const auto one = Generation::first;
-const auto two = Generation::second;
-coefficients.set(Wilson4::Cll, one, two, two, one, a + b);
+coefficients.set(Wilson4::Cll, 1, 2, 2, 1, a + b);
 ```
 
 Two alias assignments retain only the last value. Do not import all 81 raw

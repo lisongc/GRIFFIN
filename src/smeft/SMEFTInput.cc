@@ -163,6 +163,16 @@ double SMEFTInput::get(SMEFTPar coefficient) const
   return scalarCoefficients_.at(static_cast<size_t>(coefficient));
 }
 
+void SMEFTInput::set(Wilson2 coefficient, int i, int j, double value)
+{
+  set(coefficient,static_cast<Generation>(i),static_cast<Generation>(j),value);
+}
+
+double SMEFTInput::get(Wilson2 coefficient, int i, int j) const
+{
+  return get(coefficient,static_cast<Generation>(i),static_cast<Generation>(j));
+}
+
 void SMEFTInput::set(Wilson2 coefficient, Generation i, Generation j,
                      double value)
 {
@@ -175,6 +185,19 @@ double SMEFTInput::get(Wilson2 coefficient, Generation i, Generation j) const
 {
   const size_t flavor = matrixIndex(i,j);
   return matrixCoefficients_.at(static_cast<size_t>(coefficient))[flavor];
+}
+
+void SMEFTInput::set(Wilson4 coefficient, int p, int r, int s, int t,
+                     double value)
+{
+  set(coefficient,static_cast<Generation>(p),static_cast<Generation>(r),
+      static_cast<Generation>(s),static_cast<Generation>(t),value);
+}
+
+double SMEFTInput::get(Wilson4 coefficient, int p, int r, int s, int t) const
+{
+  return get(coefficient,static_cast<Generation>(p),static_cast<Generation>(r),
+             static_cast<Generation>(s),static_cast<Generation>(t));
 }
 
 void SMEFTInput::set(Wilson4 coefficient, Generation p, Generation r,

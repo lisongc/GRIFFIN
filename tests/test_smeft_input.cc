@@ -304,6 +304,83 @@ static void testSelectorDispatch()
   require(input.lambdaGeV()==1000.0,"Wilson operations changed Lambda");
 }
 
+static void testIntegerGenerations()
+{
+  struct CountingInput:SMEFTInput {
+    size_t recomputations=0;
+    void compute() override { ++recomputations; }
+  } input;
+  const SMEFTInput& view=input;
+  const auto one=Generation::first,two=Generation::second,three=Generation::third;
+  size_t updates=0;
+
+  input.set(Wilson2::Cphil3,1,3,.125);
+  require(input.recomputations==++updates,"integer matrix set must recompute once");
+  require(view.get(Wilson2::Cphil3,one,three)==.125,
+          "integer matrix setter disagrees with typed getter");
+  input.set(Wilson2::Cphil3,three,two,-.25);
+  require(input.recomputations==++updates,"typed matrix set must recompute once");
+  require(view.get(Wilson2::Cphil3,3,2)==-.25,
+          "integer matrix getter disagrees with typed setter");
+
+  input.set(Wilson4::Clq1,1,2,3,1,.375);
+  require(input.recomputations==++updates,"integer tensor set must recompute once");
+  require(view.get(Wilson4::Clq1,one,two,three,one)==.375,
+          "integer tensor setter disagrees with typed getter");
+  input.set(Wilson4::Clq1,three,one,two,three,-.5);
+  require(input.recomputations==++updates,"typed tensor set must recompute once");
+  require(view.get(Wilson4::Clq1,3,1,2,3)==-.5,
+          "integer tensor getter disagrees with typed setter");
+
+  input.set(Wilson4::Cll,1,1,2,2,.625);
+  require(input.recomputations==++updates,"integer Cll set must recompute once");
+  require(view.get(Wilson4::Cll,two,two,one,one)==.625
+          && view.get(Wilson4::Cll,1,2,2,1)==0.0,
+          "integer Cll indices changed the current-exchange aliases");
+  input.set(Wilson4::Cee,one,two,two,one,.75);
+  require(input.recomputations==++updates,"typed Cee set must recompute once");
+  require(view.get(Wilson4::Cee,1,1,2,2)==.75,
+          "integer Cee getter lost the Fierz alias");
+  input.set(Wilson4::Ceq,1,2,3,1,.875);
+  require(input.recomputations==++updates,"integer Ceq set must recompute once");
+  require(view.get(Wilson4::Cqe,three,one,one,two)==.875,
+          "integer Ceq setter did not reorder the currents");
+  input.set(Wilson4::Cqe,3,1,1,2,0.0);
+  require(input.recomputations==++updates,"integer Cqe set must recompute once");
+  require(view.get(Wilson4::Ceq,1,2,3,1)==0.0,
+          "integer alias setter did not replace the stored coefficient");
+
+  for(int invalid:{numeric_limits<int>::min(),-1,0,4,numeric_limits<int>::max()})
+  {
+    for(unsigned position=0;position<2;++position)
+    {
+      array<int,2> bad={{1,3}}; bad[position]=invalid;
+      requireThrows<out_of_range>([&]{
+        input.set(Wilson2::Cphil3,bad[0],bad[1],1.0);
+      },"integer matrix setter accepted an invalid generation");
+      requireThrows<out_of_range>([&]{
+        view.get(Wilson2::Cphil3,bad[0],bad[1]);
+      },"integer matrix getter accepted an invalid generation");
+    }
+    for(unsigned position=0;position<4;++position)
+    {
+      array<int,4> bad={{1,2,3,1}}; bad[position]=invalid;
+      requireThrows<out_of_range>([&]{
+        input.set(Wilson4::Clq1,bad[0],bad[1],bad[2],bad[3],1.0);
+      },"integer tensor setter accepted an invalid generation");
+      requireThrows<out_of_range>([&]{
+        view.get(Wilson4::Clq1,bad[0],bad[1],bad[2],bad[3]);
+      },"integer tensor getter accepted an invalid generation");
+    }
+  }
+  require(input.recomputations==updates,"integer getter or failed setter recomputed inputs");
+  require(view.get(Wilson2::Cphil3,1,3)==.125
+          && view.get(Wilson2::Cphil3,3,2)==-.25
+          && view.get(Wilson4::Clq1,1,2,3,1)==.375
+          && view.get(Wilson4::Clq1,3,1,2,3)==-.5,
+          "failed integer setter damaged an existing coefficient");
+}
+
 int main()
 {
   try
@@ -396,6 +473,7 @@ int main()
     testTensorOrbits(Wilson4::Cee,true,36);
     testDistinctOperators();
     testSelectorDispatch();
+    testIntegerGenerations();
 
     // The historical Ceq ordering reverses the two currents and must address
     // the same storage as canonical Warsaw/WCxf Cqe.

@@ -54,9 +54,10 @@ verified on 7 December 2026.
 1. **Unified Wilson coefficient access.** Per-coefficient methods such as
    `setCphiWB()`, `CphiWB()` and `setCll()` have been replaced by `set`/`get`
    overloads using scoped `SMEFTPar`, `Wilson2` and `Wilson4` identifiers,
-   with zero, two or four `Generation` arguments. For example, use
+   with zero, two or four generation indices. Indices accept integers `1`,
+   `2`, `3` or the corresponding `Generation` labels. For example, use
    `input.set(SMEFTPar::CphiWB, 0.01)` or
-   `input.get(Wilson2::Cphil3, Generation::first, Generation::first)`.
+   `input.get(Wilson2::Cphil3, 1, 1)`.
    The selector type enforces the coefficient's number of flavor indices.
    Flavor ordering, Cll/Cee canonicalization, the Ceq/Cqe alias and Lambda
    access are preserved. The old named methods have no compatibility wrappers.
