@@ -19,13 +19,12 @@ using namespace std;
 
 using namespace griffin;
 
-namespace {
 const Generation one=Generation::first, two=Generation::second,
                  three=Generation::third;
 const Current ci[]={Current::VEC,Current::AXV,Current::VEC,Current::AXV};
 const Current cf[]={Current::VEC,Current::VEC,Current::AXV,Current::AXV};
 
-void close(Cplx actual,Cplx expected,const char* message)
+static void close(Cplx actual,Cplx expected,const char* message)
 {
   if(!isfinite(real(actual)) || !isfinite(imag(actual))
       || !isfinite(real(expected)) || !isfinite(imag(expected))
@@ -33,13 +32,13 @@ void close(Cplx actual,Cplx expected,const char* message)
     throw runtime_error(message);
 }
 
-template<class Call> void rejects(Call call,const char* message)
+template<class Call> static void rejects(Call call,const char* message)
 {
   try { call(); } catch(const exception&) { return; }
   throw runtime_error(message);
 }
 
-SMEFTInput makeInput()
+static SMEFTInput makeInput()
 {
   SMval sm;
   sm.set(InputPar::MZ,91.1876);
@@ -65,7 +64,7 @@ SMEFTInput makeInput()
   return point;
 }
 
-template<class SMMatrix> void testUniversality()
+template<class SMMatrix> static void testUniversality()
 {
   const SMEFTInput point=makeInput();
   const double s=95.0*95.0,angle=.3;
@@ -102,7 +101,7 @@ struct ContactCase {
   bool up;
 };
 
-template<class SMMatrix> void testFlavorContacts()
+template<class SMMatrix> static void testFlavorContacts()
 {
   const ContactCase channels[]={
     {Fermion::MUO,Fermion::TAU,two,three,false,false},
@@ -183,7 +182,7 @@ template<class SMMatrix> void testFlavorContacts()
   }
 }
 
-void testScope()
+static void testScope()
 {
   const SMEFTInput point=makeInput();
   const psobsfix fa(.034,point),sw(.23,point);
@@ -224,7 +223,7 @@ void testScope()
   }
 }
 
-void testNeutrinoFinals()
+static void testNeutrinoFinals()
 {
   SMEFTInput point=makeInput();
   point.set(Wilson4::Cll, one,one,two,two,.3);
@@ -265,7 +264,6 @@ void testNeutrinoFinals()
             "SM neutrino final accepted without same-generation W exchange");
   }
 }
-} // namespace
 
 int main()
 {

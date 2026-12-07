@@ -19,8 +19,7 @@ namespace griffin {
 
 using namespace std;
 
-namespace {
-bool supportsFermionBosonSpecies(Fermion fermion)
+static bool supportsFermionBosonSpecies(Fermion fermion)
 {
   switch(fermion)
   {
@@ -31,9 +30,6 @@ bool supportsFermionBosonSpecies(Fermion fermion)
       return false;
   }
 }
-} // namespace
-
-
 
 #include "expressions/aa2foffz.in"
 

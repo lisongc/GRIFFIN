@@ -18,7 +18,6 @@ using namespace std;
 using namespace griffin;
 using namespace smeft_test;
 
-namespace {
 // Preserve the frozen fixture's column order; mass conventions are explicit.
 const InputPar rawParameters[] = {
   InputPar::al,InputPar::MZ,InputPar::MW,
@@ -38,7 +37,7 @@ const InputPar resolvedParameters[] = {
   InputPar::GamW,InputPar::GamZ
 };
 
-vector<string> split(const string& line)
+static vector<string> split(const string& line)
 {
   stringstream stream(line);
   string value;
@@ -47,13 +46,13 @@ vector<string> split(const string& line)
   return result;
 }
 
-void number(double value)
+static void number(double value)
 {
   if(!isfinite(value)) throw runtime_error("nonfinite prediction");
   cout << value;
 }
 
-void emitInputs(const inval& input)
+static void emitInputs(const inval& input)
 {
   cout << '[';
   for(unsigned k=0;k<sizeof(resolvedParameters)/sizeof(resolvedParameters[0]);++k)
@@ -64,7 +63,7 @@ void emitInputs(const inval& input)
   cout << ']';
 }
 
-void emitAmplitudes(const Amplitudes& amplitudes)
+static void emitAmplitudes(const Amplitudes& amplitudes)
 {
   cout << '[';
   for(unsigned k=0;k<amplitudes.size();++k)
@@ -77,7 +76,7 @@ void emitAmplitudes(const Amplitudes& amplitudes)
 }
 
 template<class SMInput, class Input>
-void evaluate(const vector<string>& row)
+static void evaluate(const vector<string>& row)
 {
   SMInput input;
   for(unsigned k=0;k<sizeof(rawParameters)/sizeof(rawParameters[0]);++k)
@@ -120,7 +119,6 @@ void evaluate(const vector<string>& row)
   cout << ",\"model_correction_pb\":"; number(totalSigma-smSigma);
   cout << "}\n";
 }
-} // namespace
 
 int main()
 {

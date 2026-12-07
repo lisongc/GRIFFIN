@@ -31,8 +31,6 @@ using namespace std;
 
 using namespace griffin;
 
-namespace {
-
 static_assert(is_base_of<inval,SMEFTInput>::value,
     "SMEFT inputs must support ordinary SM consumers");
 static_assert(is_base_of<SMEFTInput,SMEFTval>::value,
@@ -46,10 +44,10 @@ static_assert(is_constructible<SW_smeft<>,Fermion,const SMEFTInput&>::value,
 static_assert(is_same<matsmeft<>,matsmeft<mat_SMNNLO> >::value,
     "the default SMEFT matrix selects mat_SMNNLO");
 
-void require(bool condition, const string& message)
+static void require(bool condition, const string& message)
 { if(!condition) throw runtime_error(message); }
 
-void close(Cplx actual, Cplx expected, const string& message)
+static void close(Cplx actual, Cplx expected, const string& message)
 {
   if(!isfinite(real(actual)) || !isfinite(imag(actual))
       || abs(actual-expected)
@@ -58,14 +56,14 @@ void close(Cplx actual, Cplx expected, const string& message)
 }
 
 template<typename Callable>
-void rejects(const Callable& call, const string& message)
+static void rejects(const Callable& call, const string& message)
 {
   try { call(); }
   catch(const exception&) { return; }
   throw runtime_error(message);
 }
 
-SMval makeInput()
+static SMval makeInput()
 {
   SMval input;
   input.set(InputPar::MZ,91.1876);
@@ -90,7 +88,7 @@ SMval makeInput()
 }
 
 template<class Input>
-void testInputsAndTemplates(const inval& input)
+static void testInputsAndTemplates(const inval& input)
 {
   SMEFTInput zero;
   zero.setLambdaGeV(1000.0);
@@ -140,7 +138,7 @@ void testInputsAndTemplates(const inval& input)
 
 }
 
-void testContactAmplitudeApi()
+static void testContactAmplitudeApi()
 {
   SMEFTInput coefficients;
   coefficients.setLambdaGeV(1000.0);
@@ -153,7 +151,7 @@ void testContactAmplitudeApi()
         "typed public contact amplitude normalization");
 }
 
-void testCrossSectionFromAmplitudes()
+static void testCrossSectionFromAmplitudes()
 {
   typedef array<Cplx,6> Amplitudes;
   const double s=100.0,c=0.25,conversion=2.0;
@@ -260,7 +258,7 @@ void testCrossSectionFromAmplitudes()
   }
 }
 
-void testNeutrinoFinalSpinSum()
+static void testNeutrinoFinalSpinSum()
 {
   // Only LL and RL survive for a left-handed final neutrino. The initial
   // charged fermions still have the ordinary 1/4 spin average; there is no
@@ -288,7 +286,7 @@ void testNeutrinoFinalSpinSum()
     }
 }
 
-void testPhotonDrellYan()
+static void testPhotonDrellYan()
 {
   // Independent massless photon result, with a spin and initial-color average:
   // d sigma / d cos(theta) = pi alpha^2 Qq^2 (1+cos^2(theta)) / (6s).
@@ -329,7 +327,7 @@ void testPhotonDrellYan()
       4.0,"photon-only up/down charge ratio");
 }
 
-void testCrossSectionValidationBeforeAmplitudes()
+static void testCrossSectionValidationBeforeAmplitudes()
 {
   struct MatrixProbe {
     Fermion initial,final;
@@ -400,8 +398,6 @@ void testCrossSectionValidationBeforeAmplitudes()
             "nonfinite amplitude or squared result escaped the matrix wrapper");
   }
 }
-
-} // namespace
 
 int main()
 {

@@ -20,8 +20,6 @@ using namespace std;
 
 using namespace griffin;
 
-namespace {
-
 static_assert(is_constructible<mat_SMNNLO2,Fermion,Fermion,Current,Current,
     double,double,double,double,double,double,const inval&>::value,
     "mat_SMNNLO2 must inherit the typed numeric-form-factor constructor");
@@ -45,12 +43,12 @@ const ReferencePoint reference[] = {
 #include "upstream_v12_reference/points.inc"
 };
 
-void require(bool condition, const string& message)
+static void require(bool condition, const string& message)
 {
   if(!condition) throw runtime_error(message);
 }
 
-void close(Cplx actual, Cplx expected, const string& message,
+static void close(Cplx actual, Cplx expected, const string& message,
            double relative=2e-10, double absolute=2e-17)
 {
   if(!isfinite(real(actual)) || !isfinite(imag(actual))
@@ -65,7 +63,7 @@ void close(Cplx actual, Cplx expected, const string& message,
   }
 }
 
-SMval makeInput()
+static SMval makeInput()
 {
   SMval input;
   input.set(InputPar::MZ,91.1876);
@@ -88,7 +86,7 @@ SMval makeInput()
   return input;
 }
 
-void checkReference(const SMval& input)
+static void checkReference(const SMval& input)
 {
   double largestAddition[3] = {0.0,0.0,0.0};
   for(const ReferencePoint& point : reference)
@@ -131,7 +129,7 @@ void checkReference(const SMval& input)
     require(largest>1e-12,"reference points must exercise every new contribution");
 }
 
-void checkBorrowedObservableUpdate(const SMval& input)
+static void checkBorrowedObservableUpdate(const SMval& input)
 {
   const FA_SMNNLO fa(Fermion::ELE,input);
   const SW_SMNNLO sw(Fermion::ELE,input);
@@ -153,8 +151,6 @@ void checkBorrowedObservableUpdate(const SMval& input)
   require(abs(before-borrowed.result())>1e-12,
           "updated borrowed form factor did not affect the amplitude");
 }
-
-} // namespace
 
 int main()
 {

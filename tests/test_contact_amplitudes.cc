@@ -20,29 +20,28 @@ using namespace griffin;
 using griffin::Generation;
 using griffin::SMEFTInput;
 
-namespace {
 const Generation one=Generation::first, two=Generation::second, three=Generation::third;
-void require(bool condition, const string& message)
+static void require(bool condition, const string& message)
 {
   if(!condition) throw runtime_error(message);
 }
-void close(Cplx value, Cplx expected, const string& message)
+static void close(Cplx value, Cplx expected, const string& message)
 {
   require(isfinite(real(value)) && isfinite(imag(value))
       && abs(value-expected)<=1e-20+2e-12*abs(expected),message);
 }
 template<class Exception,class Function>
-void throws(Function f, const string& message)
+static void throws(Function f, const string& message)
 {
   bool caught=false;
   try { f(); } catch(const Exception&) { caught=true; }
   require(caught,message);
 }
-SMEFTInput empty()
+static SMEFTInput empty()
 {
   SMEFTInput input; input.setLambdaGeV(1000.0); return input;
 }
-double projected(double ll,double lr,double rl,double rr,Current ci,Current cf,
+static double projected(double ll,double lr,double rl,double rr,Current ci,Current cf,
                  double inverseLambdaSquared)
 {
   // Left/right signs in the amplitude's vector/axial convention.
@@ -51,7 +50,7 @@ double projected(double ll,double lr,double rl,double rr,Current ci,Current cf,
   return .25*inverseLambdaSquared*(ll+finalRight*lr+initialRight*rl
                                   +initialRight*finalRight*rr);
 }
-void check(const SMEFTInput& input,Fermion initial,Fermion final,
+static void check(const SMEFTInput& input,Fermion initial,Fermion final,
            double ll,double lr,double rl,double rr)
 {
   SMEFTInput scaled=input; scaled.setLambdaGeV(2.0*input.lambdaGeV());
@@ -71,11 +70,11 @@ void check(const SMEFTInput& input,Fermion initial,Fermion final,
             "reversed process inverse-scale normalization changed");
     }
 }
-void check(const SMEFTInput& input,Fermion final,double ll,double lr,double rl,double rr)
+static void check(const SMEFTInput& input,Fermion final,double ll,double lr,double rl,double rr)
 {
   check(input,Fermion::ELE,final,ll,lr,rl,rr);
 }
-void testQuarks()
+static void testQuarks()
 {
   const Fermion down[]={Fermion::DQU,Fermion::SQU,Fermion::BQU};
   const Generation gen[]={one,two,three};
@@ -104,7 +103,7 @@ void testQuarks()
     check(input,up[1-i],0,0,0,0);
   }
 }
-void testChargedLeptons()
+static void testChargedLeptons()
 {
   const Fermion final[]={Fermion::MUO,Fermion::TAU};
   const Generation gen[]={two,three};
@@ -124,7 +123,7 @@ void testChargedLeptons()
     check(canonical,final[i],.5,-.1,.4,.2); // no duplicate alias contribution
   }
 }
-void testNeutrinos()
+static void testNeutrinos()
 {
   const Fermion final[]={Fermion::NUE,Fermion::NUM,Fermion::NUT};
   const Generation gen[]={one,two,three};
@@ -140,7 +139,7 @@ void testNeutrinos()
   }
 }
 
-void testEquivalentContactLabels()
+static void testEquivalentContactLabels()
 {
   const Fermion final[]={Fermion::MUO,Fermion::TAU};
   const Generation gen[]={two,three};
@@ -185,7 +184,7 @@ void testEquivalentContactLabels()
   }
 }
 
-void testAllLeptonGenerations()
+static void testAllLeptonGenerations()
 {
   const Fermion charged[]={Fermion::ELE,Fermion::MUO,Fermion::TAU};
   const Fermion neutrino[]={Fermion::NUE,Fermion::NUM,Fermion::NUT};
@@ -247,7 +246,7 @@ void testAllLeptonGenerations()
     }
 }
 
-void testSemileptonicOperators()
+static void testSemileptonicOperators()
 {
   const Fermion charged[]={Fermion::ELE,Fermion::MUO,Fermion::TAU};
   const Fermion neutrino[]={Fermion::NUE,Fermion::NUM,Fermion::NUT};
@@ -307,7 +306,7 @@ void testSemileptonicOperators()
     }
 }
 
-void testZeroAndValidation()
+static void testZeroAndValidation()
 {
   SMEFTInput input=empty();
   for(Fermion f:{Fermion::DQU,Fermion::UQU,Fermion::SQU,Fermion::CQU,Fermion::BQU,
@@ -354,7 +353,6 @@ void testZeroAndValidation()
         "typed contact API accepted invalid initial fermion");
   }
 }
-} // namespace
 
 int main()
 {

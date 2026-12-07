@@ -12,15 +12,13 @@
 #include <griffin/core/tools.h>
 
 using namespace std;
-
-namespace {
 using namespace griffin;
 
 const double energyGeV = 90.0;
 const double cosine = 0.5;
 const double toPicobarns = 0.38937966e9;
 
-void setCommonInputs(inval& input)
+static void setCommonInputs(inval& input)
 {
   input.set(InputPar::al,1.0/137.03599976);
   input.set(InputPar::MZ,91.1876);
@@ -41,7 +39,7 @@ void setCommonInputs(inval& input)
 }
 
 template<typename SMFA, typename SMSW, typename SMMatrix>
-void printResolved(const char* label, const SMEFTInput& point)
+static void printResolved(const char* label, const SMEFTInput& point)
 {
   // Keep the input and four form factors alive while the matrix and cross
   // section borrow them. SMEFTval already supplies the converted alpha point.
@@ -59,14 +57,14 @@ void printResolved(const char* label, const SMEFTInput& point)
 }
 
 template<typename SMDeltaR, typename SMFA, typename SMSW, typename SMMatrix>
-void printSelection(const char* label, const SMEFTval& input)
+static void printSelection(const char* label, const SMEFTval& input)
 {
   // Supplied MW stays fixed for every precision choice.
   printResolved<SMFA,SMSW,SMMatrix>(label,input);
 }
 
 template<typename SMDeltaR, typename SMFA, typename SMSW, typename SMMatrix>
-void printSelection(const char* label, const SMEFTvalGmu& input)
+static void printSelection(const char* label, const SMEFTvalGmu& input)
 {
   // Each Gmu row resolves MW with its selected SM Delta-r evaluator.
   const InputPoint<SMDeltaR> point(input);
@@ -74,7 +72,7 @@ void printSelection(const char* label, const SMEFTvalGmu& input)
 }
 
 template<typename Input>
-void printScheme(const char* name, const Input& input)
+static void printScheme(const char* name, const Input& input)
 {
   cout << '\n' << name << '\n'
             << left << setw(37) << "SM selection" << right
@@ -91,8 +89,6 @@ void printScheme(const char* name, const Input& input)
   printSelection<dr_SMNNLO,FA_SMNNLO,SW_SMNNLO,mat_SMaas>(
       "NNLO+ + selected mixed",input);
 }
-
-} // namespace
 
 int main()
 {

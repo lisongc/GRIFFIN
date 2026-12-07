@@ -33,21 +33,19 @@ static_assert(static_cast<int>(InputPar::GamZ) == 23, "Running GZ slot changed")
 #error "Mass headers must not introduce legacy index macros"
 #endif
 
-namespace {
-
-void require(bool condition, const char* message)
+static void require(bool condition, const char* message)
 {
   if(!condition) throw runtime_error(message);
 }
 
-void close(double actual, double expected, const char* message,
+static void close(double actual, double expected, const char* message,
            double relative=2e-12, double absolute=1e-15)
 {
   require(isfinite(actual) && isfinite(expected)
       && abs(actual-expected) <= absolute+relative*abs(expected), message);
 }
 
-void setCouplingsAndMasses(inval& input)
+static void setCouplingsAndMasses(inval& input)
 {
   input.set(InputPar::al,1.0/137.03599976);
   input.set(InputPar::als,0.1179);
@@ -58,7 +56,7 @@ void setCouplingsAndMasses(inval& input)
   input.set(InputPar::Gmu,1.166379e-5);
 }
 
-SMval makeInput(double wWidth, double zWidth)
+static SMval makeInput(double wWidth, double zWidth)
 {
   SMval input;
   input.set(InputPar::MW,80.377);
@@ -69,7 +67,7 @@ SMval makeInput(double wWidth, double zWidth)
   return input;
 }
 
-void checkConversionsAndPolePrefactors(double wWidth, double zWidth)
+static void checkConversionsAndPolePrefactors(double wWidth, double zWidth)
 {
   const SMval input=makeInput(wWidth,zWidth);
   const double wPole=80.377/hypot(1.0,wWidth/80.377);
@@ -98,7 +96,7 @@ void checkConversionsAndPolePrefactors(double wWidth, double zWidth)
         "Weak-angle inline prefactor must use pole masses in either header order");
 }
 
-void checkGmuMassSlots()
+static void checkGmuMassSlots()
 {
   const SMval running=makeInput(2.085,2.4952);
   const SMvalGmu solved(running);
@@ -131,8 +129,6 @@ void checkGmuMassSlots()
   close(wPole*wPole*(1-wPole*wPole/(zPole*zPole)),rhs,
         "Pole MW must satisfy the Gmu equation",0,2e-4);
 }
-
-} // namespace
 
 int main()
 {

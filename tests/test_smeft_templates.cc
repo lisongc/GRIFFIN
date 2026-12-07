@@ -24,22 +24,21 @@
 using namespace std;
 
 using namespace griffin;
-namespace {
 const auto one=Generation::first, two=Generation::second,
            three=Generation::third;
 const double pb=0.38937966e9;
 const Current initialCurrent[]={Current::VEC,Current::AXV,Current::VEC,Current::AXV};
 const Current finalCurrent[]={Current::VEC,Current::VEC,Current::AXV,Current::AXV};
-void require(bool condition,const char* message)
+static void require(bool condition,const char* message)
 { if(!condition) throw runtime_error(message); }
-void close(Cplx actual,Cplx expected,const char* message,
+static void close(Cplx actual,Cplx expected,const char* message,
            double relative=3e-11,double absolute=2e-15)
 {
   if(!isfinite(real(actual)) || !isfinite(imag(actual))
       || abs(actual-expected)>absolute+relative*max(abs(actual),abs(expected)))
     throw runtime_error(string(message)+": discrepancy "+to_string(abs(actual-expected)));
 }
-template<class Call> void rejects(Call call,const char* message)
+template<class Call> static void rejects(Call call,const char* message)
 {
   try { call(); } catch(const exception&) { return; }
   throw runtime_error(message);
@@ -57,7 +56,7 @@ public:
 // Both construction and rebinding borrow inputs; const temporaries must not
 // bypass the lifetime protection provided by deleted rvalue overloads.
 template<class Observable, class Input>
-void checkBorrowedInputAPI()
+static void checkBorrowedInputAPI()
 {
   static_assert(is_constructible<Observable,Fermion,Input&>::value,
       "form factors must accept mutable input lvalues");
@@ -80,7 +79,7 @@ void checkBorrowedInputAPI()
       "setinput must reject const temporary inputs");
 }
 template<class Matrix, class Input>
-void checkBorrowedMatrixInputAPI()
+static void checkBorrowedMatrixInputAPI()
 {
   static_assert(is_constructible<Matrix,Fermion,Fermion,Current,Current,
       const psobs&,const psobs&,const psobs&,const psobs&,double,double,Input&>::value,
@@ -109,7 +108,7 @@ void checkBorrowedMatrixInputAPI()
   static_assert(!CanSetInput<Matrix,const Input&&>::value,
       "matrix setinput must reject const temporary inputs");
 }
-SMval makeSM()
+static SMval makeSM()
 {
   SMval input;
   input.set(InputPar::al,1.0/137.03599976);
@@ -130,7 +129,7 @@ SMval makeSM()
   return input;
 }
 
-void checkLabelAPI()
+static void checkLabelAPI()
 {
   SMEFTInput input(makeSM());
   input.setLambdaGeV(1000.0);
@@ -166,7 +165,7 @@ void checkLabelAPI()
   close(deltaSW_smeft(integerFinal,input),deltaSW_smeft(Fermion::MUO,input),"integer SMEFT SW shift");
 }
 // Exactly the coefficient points used for the frozen original executable.
-SMEFTInput coefficients(unsigned kind)
+static SMEFTInput coefficients(unsigned kind)
 {
   SMEFTInput c; c.setLambdaGeV(246.0);
   const double value=6.0516e-5;
@@ -185,7 +184,7 @@ SMEFTInput coefficients(unsigned kind)
   }
   return c;
 }
-SMEFTInput scanCoefficients(unsigned kind)
+static SMEFTInput scanCoefficients(unsigned kind)
 {
   auto c=coefficients(kind);
   if(kind==1 || kind==3)
@@ -242,7 +241,7 @@ const Frozen frozen[] = {
   {true,3,95,80.324433845762798,0.034463282823647599,0.23155235489679027,132.61431198998832, {{Cplx(1.1051874165798984e-05,-3.191020651531998e-07),Cplx(3.0077830228595392e-06,-1.6653530639608008e-06),Cplx(3.0076580228595394e-06,-1.6653530639608008e-06),Cplx(4.3227400590919429e-05,-1.5148530425576184e-05)}}},
 };
 
-void checkFrozen(const inval& alpha,const inval& gmu)
+static void checkFrozen(const inval& alpha,const inval& gmu)
 {
   for(const auto& reference:frozen)
   {
@@ -281,7 +280,7 @@ void checkFrozen(const inval& alpha,const inval& gmu)
 }
 
 template<class Input>
-void checkAasScan(const inval& smInput)
+static void checkAasScan(const inval& smInput)
 {
   for(unsigned kind=0;kind<4;++kind)
   {
@@ -320,7 +319,7 @@ void checkAasScan(const inval& smInput)
 }
 
 template<class FA,class SW,class Matrix,class DR,class Input>
-void checkSelection(const inval& smInput)
+static void checkSelection(const inval& smInput)
 {
   for(unsigned kind:{0u,3u})
   {
@@ -380,7 +379,7 @@ void checkSelection(const inval& smInput)
 }
 
 template<class SMFA, class SMSW, class SMFV, class Input>
-void checkVectorSelection(const inval& smInput)
+static void checkVectorSelection(const inval& smInput)
 {
   static_assert(is_base_of<SMFV,FV_smeft<SMFV> >::value,
                 "FV must inherit its selected SM implementation");
@@ -455,7 +454,7 @@ void checkVectorSelection(const inval& smInput)
 }
 
 template<class Input>
-void checkBindings(const inval& smInput)
+static void checkBindings(const inval& smInput)
 {
   const SMEFTInput first=Input(SMEFTInput(smInput,scanCoefficients(3))), second=Input(SMEFTInput(smInput,coefficients(0)));
   FA_smeft<> fai(Fermion::ELE,first),faf(Fermion::MUO,first);
@@ -589,7 +588,7 @@ void checkBindings(const inval& smInput)
   close(matrix.result(),bottom.result(),"matrix flavor setter after rebinding factors");
 }
 
-void checkOrdinaryPoleBindings(const inval& smInput)
+static void checkOrdinaryPoleBindings(const inval& smInput)
 {
   const SMEFTInput point(smInput,coefficients(0)),other(point);
   // Like the SM matrix, the wrapper uses supplied form-factor values. An
@@ -620,7 +619,7 @@ void checkOrdinaryPoleBindings(const inval& smInput)
   close(fixed.result(),expected,"fixed psobs values no longer accepted");
 }
 
-void checkContactWithoutScatteringInputs()
+static void checkContactWithoutScatteringInputs()
 {
   const SMEFTInput input=coefficients(2);
   const double nan=numeric_limits<double>::quiet_NaN();
@@ -635,7 +634,7 @@ void checkContactWithoutScatteringInputs()
       Current::VEC,Current::AXV,input),"standalone neutrino contact was unavailable");
 }
 
-void checkNNLO2Selection()
+static void checkNNLO2Selection()
 {
   SMval smInput=makeSM();
   smInput.set(InputPar::MS,.342);
@@ -662,7 +661,7 @@ void checkNNLO2Selection()
 }
 
 template<class Input>
-void checkPointSnapshots(const inval& smInput)
+static void checkPointSnapshots(const inval& smInput)
 {
   auto eft=coefficients(3);
   const SMEFTInput original=Input(SMEFTInput(smInput,eft));
@@ -678,7 +677,7 @@ void checkPointSnapshots(const inval& smInput)
   require(detached.smInput().get(InputPar::MWc)>80,"resolved point borrows destroyed input");
 }
 template<class Input>
-void checkInputClass(const inval& smInput)
+static void checkInputClass(const inval& smInput)
 {
   using LOInput = typename conditional<is_base_of<SMEFTvalGmu,Input>::value,
                                       InputPoint<dr_SMLO>,Input>::type;
@@ -696,7 +695,6 @@ void checkInputClass(const inval& smInput)
   checkOrdinaryPoleBindings(smInput);
   checkPointSnapshots<Input>(smInput);
 }
-} // namespace
 
 int main()
 {

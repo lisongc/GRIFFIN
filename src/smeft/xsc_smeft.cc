@@ -3,7 +3,7 @@
   Purpose: Match four-fermion Wilson coefficients to local vector/axial contact
            amplitudes without repeating electroweak mass resolution.
   Authors: Jackson Wallace and Lisong Chen
-  Last updated: 2026-12-01
+  Last updated: 2026-12-07
 */
 
 /*
@@ -116,9 +116,7 @@ ChiralContact ChiralContact::forProcess(
   throw logic_error("unreachable SMEFT fermion category");
 }
 
-namespace {
-
-void validateVectorAxialCurrents(Current inform, Current outform)
+static void validateVectorAxialCurrents(Current inform, Current outform)
 {
   if((inform != Current::VEC && inform != Current::AXV)
       || (outform != Current::VEC && outform != Current::AXV))
@@ -126,7 +124,7 @@ void validateVectorAxialCurrents(Current inform, Current outform)
         "SMEFT contact amplitudes support only vector and axial-vector currents");
 }
 
-double projectContact(const ChiralContact& coefficient,
+static double projectContact(const ChiralContact& coefficient,
                       Current inform, Current outform)
 {
   if(inform == Current::VEC && outform == Current::VEC)
@@ -137,8 +135,6 @@ double projectContact(const ChiralContact& coefficient,
     return coefficient.ll+coefficient.lr-coefficient.rl-coefficient.rr;
   return coefficient.ll-coefficient.lr-coefficient.rl+coefficient.rr;
 }
-
-} // namespace
 
 Cplx fourFermionContactAmplitude(Fermion intype, Fermion outtype, Current inform, Current outform,
                                 const SMEFTInput& eftInput)

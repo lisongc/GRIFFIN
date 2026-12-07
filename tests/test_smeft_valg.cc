@@ -19,28 +19,27 @@
 
 using namespace std;
 
-namespace {
 using namespace griffin;
 const Generation one=Generation::first, two=Generation::second;
 
-void require(bool condition, const char* message)
+static void require(bool condition, const char* message)
 {
   if(!condition) throw runtime_error(message);
 }
-void close(double actual, double expected, const char* message,
+static void close(double actual, double expected, const char* message,
            double tolerance=2e-12)
 {
   require(isfinite(actual) && isfinite(expected)
       && abs(actual-expected)<=tolerance*(1.0+abs(expected)),message);
 }
-template<class Function> void rejects(Function call, const char* message)
+template<class Function> static void rejects(Function call, const char* message)
 {
   try { call(); } catch(const exception&) { return; }
   throw runtime_error(message);
 }
 
 // This ordinary SM initializer also works with the SMEFT input hierarchy.
-void commonInputs(inval& input, bool includeGmu=true)
+static void commonInputs(inval& input, bool includeGmu=true)
 {
   input.set(InputPar::al,1.0/137.03599976);
   input.set(InputPar::MZ,91.1876);
@@ -59,7 +58,7 @@ void commonInputs(inval& input, bool includeGmu=true)
   input.set(InputPar::Delal,0.059);
   if(includeGmu) input.set(InputPar::Gmu,1.166379e-5);
 }
-SMEFTInput makeInput()
+static SMEFTInput makeInput()
 {
   SMEFTInput input;
   commonInputs(input);
@@ -74,14 +73,14 @@ public:
   InspectableGmu() : SMEFTvalGmu() {}
   double raw(InputPar parameter) const { return data[index(parameter)]; }
 };
-void requireInvalidW(const InspectableGmu& input)
+static void requireInvalidW(const InspectableGmu& input)
 {
   for(InputPar parameter : {InputPar::MWc,InputPar::GWc,
                            InputPar::MW,InputPar::GamW})
     require(!isfinite(input.raw(parameter)),"stale derived W parameter survived invalid input");
 }
 
-void checkInputBase()
+static void checkInputBase()
 {
   SMval sm;
   commonInputs(sm);
@@ -125,11 +124,11 @@ void checkInputBase()
 }
 
 // Independent finite-equation check: no solver diagnostics are needed.
-template<class DeltaR> void checkEquation(const SMEFTInput& input)
+template<class DeltaR> static void checkEquation(const SMEFTInput& input)
 {
   smeft_test::checkGmuEquation<DeltaR>(input,"unified input violates finite mass equation");
 }
-void checkConversionsAndEquation(const SMEFTInput& input)
+static void checkConversionsAndEquation(const SMEFTInput& input)
 {
   const double mzRun=input.get(InputPar::MZ);
   const double gzRun=input.get(InputPar::GamZ);
@@ -145,7 +144,7 @@ void checkConversionsAndEquation(const SMEFTInput& input)
   close(input.get(InputPar::GamW),gw*wConversion,"running W width conversion");
   checkEquation<dr_SMNNLO>(input);
 }
-void sameAsFresh(const SMEFTvalGmu& input)
+static void sameAsFresh(const SMEFTvalGmu& input)
 {
   const SMEFTvalGmu fresh(static_cast<const SMEFTInput&>(input));
   for(InputPar parameter : {InputPar::MWc,InputPar::GWc,
@@ -153,7 +152,7 @@ void sameAsFresh(const SMEFTvalGmu& input)
     close(input.get(parameter),fresh.get(parameter),"input update disagrees with fresh resolution");
   checkConversionsAndEquation(input);
 }
-void checkDerivedInputs()
+static void checkDerivedInputs()
 {
   const SMEFTInput raw=makeInput();
   const SMEFTvalGmu zero(raw);
@@ -250,7 +249,7 @@ void checkDerivedInputs()
   }
 }
 
-void checkAssignment()
+static void checkAssignment()
 {
   SMEFTvalGmu target(makeInput());
   target.set(SMEFTPar::CphiWB, .01);
@@ -294,7 +293,7 @@ void checkAssignment()
   checkEquation<dr_SMLO>(target);
 }
 
-void checkPoleInputsAndPrecision()
+static void checkPoleInputsAndPrecision()
 {
   const SMEFTvalGmu solved(makeInput());
   SMEFTInput pole(solved);
@@ -338,7 +337,7 @@ void checkPoleInputsAndPrecision()
   checkEquation<dr_SMNNLO>(nnlo);
 }
 
-void checkMinimalTreeInputs()
+static void checkMinimalTreeInputs()
 {
   SMEFTInput full=makeInput();
   full.set(SMEFTPar::CphiWB, .01);
@@ -370,7 +369,7 @@ void checkMinimalTreeInputs()
   close(lo.get(MWc),mass,"tree-level input did not recover after staged update");
 }
 
-void checkDirectClassTransition()
+static void checkDirectClassTransition()
 {
   // Changing the input class selects Gmu. The original supplied W mass and
   // width are irrelevant, while running-width and equivalent pole Z inputs
@@ -467,7 +466,7 @@ bool ControlledGmu::oscillate=false;
 unsigned ControlledGmu::calls=0;
 double ControlledGmu::firstMass=0.0;
 double ControlledGmu::fixedDeltaR=0.0;
-void checkSeedAndGuards()
+static void checkSeedAndGuards()
 {
   for(double mzRun : {76.0,91.1876,110.0})
   {
@@ -518,7 +517,7 @@ void checkSeedAndGuards()
   }
 }
 
-void checkNonconvergence()
+static void checkNonconvergence()
 {
   ControlledGmu input(makeInput());
   const double validMass=input.get(InputPar::MWc);
@@ -532,8 +531,6 @@ void checkNonconvergence()
   input.set(InputPar::MT,172.5);
   close(input.get(InputPar::MWc),validMass,"solver did not recover after nonconvergence");
 }
-
-} // namespace
 
 int main()
 {

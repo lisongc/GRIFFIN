@@ -9,9 +9,8 @@
 
 using namespace std;
 
-namespace {
-void printProcess(const char* label, griffin::Fermion initial,
-                  griffin::Fermion final, const griffin::SMEFTInput& input)
+static void printProcess(const char* label, griffin::Fermion initial,
+                         griffin::Fermion final, const griffin::SMEFTInput& input)
 {
   using namespace griffin;
   const FA_smeft<> fai(initial,input), faf(final,input);
@@ -38,7 +37,6 @@ void printProcess(const char* label, griffin::Fermion initial,
   else
     cout << "  Neutrino beam: amplitudes only.\n";
 }
-} // namespace
 
 int main()
 {

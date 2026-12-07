@@ -12,7 +12,6 @@ using namespace std;
 
 using namespace griffin;
 
-namespace {
 class CaptureErrors {
 public:
   ostringstream output;
@@ -23,7 +22,7 @@ private:
 };
 
 template<class Exception, class Call>
-void expectException(Call call, const char* context)
+static void expectException(Call call, const char* context)
 {
   CaptureErrors captured;
   string message;
@@ -35,7 +34,7 @@ void expectException(Call call, const char* context)
     throw runtime_error(string("library printed before throwing: ") + context);
 }
 
-void checkInputs()
+static void checkInputs()
 {
   inval input;
   input.set(InputPar::al,1.0/137.0);
@@ -61,7 +60,7 @@ void checkInputs()
     throw runtime_error("input did not recover after catching and repairing an error");
 }
 
-void checkNumerics()
+static void checkNumerics()
 {
   expectException<invalid_argument>([]{ B0B(1,1,0); },"B0B");
   expectException<invalid_argument>([]{ DB0D(1,1,0); },"DB0D");
@@ -80,7 +79,7 @@ void checkNumerics()
     throw runtime_error("valid zero-valued integrals changed");
 }
 
-void checkUnsupportedProcesses()
+static void checkUnsupportedProcesses()
 {
   // Unsupported processes are rejected before attempting to read SM inputs.
   const inval input;
@@ -101,7 +100,6 @@ void checkUnsupportedProcesses()
     expectException<domain_error>([&]{ initialState.resoffZfb(); },"mat_SMNNLO2::resoffZfb");
   }
 }
-} // namespace
 
 int main()
 {

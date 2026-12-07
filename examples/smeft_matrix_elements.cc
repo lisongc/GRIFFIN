@@ -12,8 +12,6 @@
 #include <griffin/smeft/xsc_smeft.h>
 
 using namespace std;
-
-namespace {
 using namespace griffin;
 using Amplitudes = array<Cplx,4>;
 
@@ -25,9 +23,9 @@ const Current initialCurrents[] = {
 const Current finalCurrents[] = {
   Current::VEC,Current::VEC,Current::AXV,Current::AXV
 };
-const char* channels[] = {"VV","AV","VA","AA"};
+static const char* channels[] = {"VV","AV","VA","AA"};
 
-void checkClose(Cplx actual, Cplx expected, const char* message)
+static void checkClose(Cplx actual, Cplx expected, const char* message)
 {
   if(!isfinite(real(actual)) || !isfinite(imag(actual))
       || !isfinite(real(expected)) || !isfinite(imag(expected))
@@ -37,7 +35,7 @@ void checkClose(Cplx actual, Cplx expected, const char* message)
 }
 
 template<class SMFA, class SMSW, class SMMatrix>
-Amplitudes printSelection(const char* label, const SMEFTInput& point)
+static Amplitudes printSelection(const char* label, const SMEFTInput& point)
 {
   const FA_smeft<SMFA> fai(Fermion::ELE,point),faf(Fermion::MUO,point);
   const SW_smeft<SMSW> swi(Fermion::ELE,point),swf(Fermion::MUO,point);
@@ -65,14 +63,11 @@ Amplitudes printSelection(const char* label, const SMEFTInput& point)
   }
   return amplitudes;
 }
-} // namespace
 
 int main()
 {
   try
   {
-    using namespace griffin;
-
     // 1. Supply one direct-MW input point for every precision choice.
     SMEFTval point;
     point.set(InputPar::al,1.0/137.03599976);

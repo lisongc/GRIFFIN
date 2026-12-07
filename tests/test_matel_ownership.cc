@@ -56,27 +56,25 @@ void operator delete(void* pointer, size_t) noexcept
 
 using namespace griffin;
 
-namespace {
-
-void require(bool condition, const char* message)
+static void require(bool condition, const char* message)
 {
   if(!condition) throw runtime_error(message);
 }
 
-void close(Cplx actual, Cplx expected, const char* message)
+static void close(Cplx actual, Cplx expected, const char* message)
 {
   require(isfinite(real(actual)) && isfinite(imag(actual))
       && abs(actual-expected) <= 2e-17+2e-11*abs(expected), message);
 }
 
-void counts(size_t created, size_t released, const char* message)
+static void counts(size_t created, size_t released, const char* message)
 {
   allocation_check::stop();
   require(allocation_check::created == created
       && allocation_check::released == released, message);
 }
 
-SMval makeInput()
+static SMval makeInput()
 {
   SMval input;
   input.set(InputPar::MZ,91.1876);
@@ -126,7 +124,7 @@ public:
   }
 };
 
-void unchanged(const State& actual, const State& expected)
+static void unchanged(const State& actual, const State& expected)
 {
   for(unsigned i=0; i<4; ++i)
     require(actual.form[i] == expected.form[i],"Failed assignment changed a form-factor binding");
@@ -153,7 +151,7 @@ struct Forms {
 };
 
 template<typename Matrix>
-Matrix owned(const inval& input, bool alternate=false)
+static Matrix owned(const inval& input, bool alternate=false)
 {
   return Matrix(Fermion::ELE,alternate ? Fermion::CQU : Fermion::MUO,
       alternate ? Current::AXV : Current::VEC,
@@ -163,7 +161,7 @@ Matrix owned(const inval& input, bool alternate=false)
 }
 
 template<typename Matrix>
-Matrix borrowed(const inval& input, const Forms& forms)
+static Matrix borrowed(const inval& input, const Forms& forms)
 {
   return Matrix(Fermion::ELE,Fermion::MUO,Current::VEC,Current::VEC,
       forms.fai,forms.fao,forms.swi,forms.swo,10000.0,0.3,input);
@@ -181,7 +179,7 @@ const Cplx references[][2] = {
 };
 
 template<typename Matrix>
-void checkLifetimeAndValues(const SMval& input, unsigned order)
+static void checkLifetimeAndValues(const SMval& input, unsigned order)
 {
   static_assert(is_nothrow_move_constructible<Matrix>::value,
                 "Matrix moves must transfer ownership without allocating");
@@ -218,7 +216,7 @@ void checkLifetimeAndValues(const SMval& input, unsigned order)
 }
 
 template<typename Matrix>
-void checkCopiesAndMoves(const SMval& input)
+static void checkCopiesAndMoves(const SMval& input)
 {
   typedef Inspect<Matrix> M;
   M original=owned<M>(input);
@@ -276,7 +274,7 @@ void checkCopiesAndMoves(const SMval& input)
 }
 
 template<typename Matrix>
-void checkBorrowingAndModeChanges(const SMval& input)
+static void checkBorrowingAndModeChanges(const SMval& input)
 {
   typedef Inspect<Matrix> M;
   int destroyed=0;
@@ -339,7 +337,7 @@ void checkBorrowingAndModeChanges(const SMval& input)
 }
 
 template<typename Matrix>
-void checkAllocationFailures(const SMval& input)
+static void checkAllocationFailures(const SMval& input)
 {
   typedef Inspect<Matrix> M;
   M source=owned<M>(input);
@@ -385,15 +383,13 @@ void checkAllocationFailures(const SMval& input)
 }
 
 template<typename Matrix>
-void checkMatrix(const SMval& input, unsigned order)
+static void checkMatrix(const SMval& input, unsigned order)
 {
   checkLifetimeAndValues<Matrix>(input,order);
   checkCopiesAndMoves<Matrix>(input);
   checkBorrowingAndModeChanges<Matrix>(input);
   checkAllocationFailures<Matrix>(input);
 }
-
-} // namespace
 
 int main()
 {

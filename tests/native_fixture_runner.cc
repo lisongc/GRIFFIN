@@ -28,10 +28,9 @@ using namespace griffin;
 using namespace smeft_test;
 using griffin::Generation;
 
-namespace {
 enum class Evaluation { Public, ReferenceSMNNLO, ReferenceSMaas };
 
-template<class T> void initialize(T& input)
+template<class T> static void initialize(T& input)
 {
   input.set(InputPar::al,1.0/137.03599976);
   input.set(InputPar::MZ,91.1876);
@@ -53,7 +52,7 @@ template<class T> void initialize(T& input)
   input.set(InputPar::Gmu,1.166379e-5);
 }
 
-vector<string> split(const string& line)
+static vector<string> split(const string& line)
 {
   stringstream stream(line);
   string field;
@@ -62,7 +61,7 @@ vector<string> split(const string& line)
   return fields;
 }
 
-void emitArray(const Amplitudes& values)
+static void emitArray(const Amplitudes& values)
 {
   cout << '[';
   for(unsigned k=0;k<values.size();++k)
@@ -74,7 +73,7 @@ void emitArray(const Amplitudes& values)
 }
 
 template<class Input>
-void evaluate(const vector<string>& row, const inval& input,
+static void evaluate(const vector<string>& row, const inval& input,
               Evaluation evaluation)
 {
   if(row.size()!=19) throw invalid_argument("expected 19 CSV columns");
@@ -167,7 +166,6 @@ void evaluate(const vector<string>& row, const inval& input,
   emitArray(contactAmplitude);
   cout << "}\n";
 }
-} // namespace
 
 int main(int argc,char** argv)
 {

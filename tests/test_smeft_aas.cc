@@ -28,19 +28,17 @@ using namespace griffin;
 using smeft_test::Amplitudes;
 using smeft_test::Kinematics;
 
-namespace {
-
 const Generation one=Generation::first;
 const Generation two=Generation::second;
 const Generation three=Generation::third;
 const double pbPerGeV2=0.38937966e9;
 
-void require(bool condition, const string& message)
+static void require(bool condition, const string& message)
 {
   if(!condition) throw runtime_error(message);
 }
 
-void close(Cplx actual, Cplx expected, const string& message,
+static void close(Cplx actual, Cplx expected, const string& message,
            double relative=3e-12, double absolute=1e-15)
 {
   if(!isfinite(real(actual)) || !isfinite(imag(actual))
@@ -50,7 +48,7 @@ void close(Cplx actual, Cplx expected, const string& message,
     throw runtime_error(message);
 }
 
-SMval makeSM(double alphaS=0.1179)
+static SMval makeSM(double alphaS=0.1179)
 {
   SMval input;
   input.set(InputPar::MZ,91.1876);
@@ -76,7 +74,7 @@ SMval makeSM(double alphaS=0.1179)
 
 // 0: zero, 1: vertices, 2: contacts, 3: both. All supported final-state
 // families receive nonzero direct coefficients in the appropriate cases.
-SMEFTInput coefficients(unsigned kind, double sign=1.0)
+static SMEFTInput coefficients(unsigned kind, double sign=1.0)
 {
   SMEFTInput result;
   result.setLambdaGeV(246.0);
@@ -126,13 +124,13 @@ public:
   Cplx result() const override { return value_; }
 };
 
-Cplx explicitFA(Fermion f, const inval& input, const SMEFTInput& eft)
+static Cplx explicitFA(Fermion f, const inval& input, const SMEFTInput& eft)
 {
   return FA_SMNNLO(f,input).result()
       +2.0*az0(f,input)*directZAxialShift(f,input,eft);
 }
 
-Cplx explicitSW(Fermion f, const inval& input, const SMEFTInput& eft)
+static Cplx explicitSW(Fermion f, const inval& input, const SMEFTInput& eft)
 {
   const Fermion type=f;
   const double a=az0(type,input), v=vz0(type,input);
@@ -145,7 +143,7 @@ struct Assembly {
   Amplitudes total, previous, poleAddition, backgroundAddition, contacts;
 };
 
-Assembly assemble(const inval& input, const SMEFTInput& eft,
+static Assembly assemble(const inval& input, const SMEFTInput& eft,
                   const Kinematics& point)
 {
   const FixedPoleInput fai(explicitFA(point.initial,input,eft),input);
@@ -176,7 +174,7 @@ Assembly assemble(const inval& input, const SMEFTInput& eft,
   return result;
 }
 
-double square(const Amplitudes& a, const Kinematics& point)
+static double square(const Amplitudes& a, const Kinematics& point)
 {
   double even=0.0;
   for(Cplx value:a) even+=norm(value);
@@ -188,7 +186,7 @@ double square(const Amplitudes& a, const Kinematics& point)
 }
 
 template<class Input>
-unsigned testScan(const inval& input)
+static unsigned testScan(const inval& input)
 {
   const SMEFTInput zero=coefficients(0);
   const SMEFTInput smPoint=Input(SMEFTInput(input,zero));
@@ -238,7 +236,7 @@ unsigned testScan(const inval& input)
 }
 
 template<class Input>
-void testZeroStrongCoupling(const inval& input)
+static void testZeroStrongCoupling(const inval& input)
 {
   for(unsigned kind : {0u,3u})
   {
@@ -261,8 +259,6 @@ void testZeroStrongCoupling(const inval& input)
       }
   }
 }
-
-} // namespace
 
 int main()
 {

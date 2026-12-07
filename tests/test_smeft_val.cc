@@ -11,31 +11,30 @@
 
 using namespace std;
 
-namespace {
 using namespace griffin;
 const Generation one=Generation::first,two=Generation::second;
 
-void require(bool condition,const char* message)
+static void require(bool condition,const char* message)
 {
   if(!condition) throw runtime_error(message);
 }
-void close(double actual,double expected,const char* message,double tolerance=3e-13)
+static void close(double actual,double expected,const char* message,double tolerance=3e-13)
 {
   require(isfinite(actual) && isfinite(expected)
       && abs(actual-expected)<=tolerance*(1.0+abs(expected)),message);
 }
-void close(Cplx actual,Cplx expected,const char* message)
+static void close(Cplx actual,Cplx expected,const char* message)
 {
   close(real(actual),real(expected),message);
   close(imag(actual),imag(expected),message);
 }
-template<class Function> void rejects(Function call,const char* message)
+template<class Function> static void rejects(Function call,const char* message)
 {
   try { call(); } catch(const exception&) { return; }
   throw runtime_error(message);
 }
 
-void fill(inval& input,double mw=80.377,double mz=91.1876,
+static void fill(inval& input,double mw=80.377,double mz=91.1876,
           double gw=2.085,double gz=2.4952)
 {
   input.set(al,1.0/137.03599976);
@@ -53,7 +52,7 @@ void fill(inval& input,double mw=80.377,double mz=91.1876,
   input.set(GamW,gw);
   input.set(GamZ,gz);
 }
-void coefficients(SMEFTInput& input,double strength)
+static void coefficients(SMEFTInput& input,double strength)
 {
   input.setLambdaGeV(1700.0);
   input.set(SMEFTPar::CphiWB, strength);
@@ -67,7 +66,7 @@ void coefficients(SMEFTInput& input,double strength)
 
 // Solve the running-width propagator denominator for its complex s pole.
 // This is an independent oracle for both M_pole and Gamma_pole.
-void checkPole(const inval& input,InputPar mass,InputPar width,
+static void checkPole(const inval& input,InputPar mass,InputPar width,
                InputPar poleMass,InputPar poleWidth)
 {
   const double m=input.get(mass),g=input.get(width);
@@ -77,19 +76,19 @@ void checkPole(const inval& input,InputPar mass,InputPar width,
   close(input.get(poleWidth),-imag(pole)/expectedMass,
         "width disagrees with propagator pole");
 }
-void checkPoles(const inval& input)
+static void checkPoles(const inval& input)
 {
   checkPole(input,MW,GamW,MWc,GWc);
   checkPole(input,MZ,GamZ,MZc,GZc);
 }
-void sameMasses(const inval& actual,const inval& expected)
+static void sameMasses(const inval& actual,const inval& expected)
 {
   for(InputPar parameter : {MW,GamW,MZ,GamZ,MWc,GWc,MZc,GZc})
     close(actual.get(parameter),expected.get(parameter),"legacy mass conversion changed");
 }
 
 template<class SMFA,class SMSW,class SMMatrix>
-void sameObservables(const SMEFTInput& actual,const SMEFTInput& expected)
+static void sameObservables(const SMEFTInput& actual,const SMEFTInput& expected)
 {
   FA_smeft<SMFA> ai(ELE,actual),af(MUO,actual),ei(ELE,expected),ef(MUO,expected);
   SW_smeft<SMSW> as(ELE,actual),at(MUO,actual),es(ELE,expected),et(MUO,expected);
@@ -109,7 +108,7 @@ void sameObservables(const SMEFTInput& actual,const SMEFTInput& expected)
   close(ac.result(),ec.result(),"input class changed SMEFT cross section");
 }
 
-void checkLegacyEquivalence()
+static void checkLegacyEquivalence()
 {
   // Widths vary independently: zero widths, physical widths and broad poles.
   for(double gw : {0.0,2.085,12.0}) for(double gz : {0.0,2.4952,15.0})
@@ -140,7 +139,7 @@ void checkLegacyEquivalence()
   }
 }
 
-void checkUpdatesAndOwnership()
+static void checkUpdatesAndOwnership()
 {
   SMEFTval input;
   fill(input);
@@ -197,7 +196,7 @@ void checkUpdatesAndOwnership()
   close(poles.get(MWc),input.get(MWc),"SMEFTInput unexpectedly converts masses");
 }
 
-void checkConstructorsAndPartialInputs()
+static void checkConstructorsAndPartialInputs()
 {
   inval raw;
   fill(raw);
@@ -253,7 +252,6 @@ void checkConstructorsAndPartialInputs()
   rejects([&]{(void)expanded.get(MWc);},"short base assignment retained old W");
   rejects([&]{(void)expanded.get(MZc);},"short base assignment retained old Z");
 }
-} // namespace
 
 int main()
 {

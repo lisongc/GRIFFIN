@@ -14,17 +14,16 @@ using namespace griffin;
 using griffin::Generation;
 using griffin::SMEFTInput;
 
-namespace {
-void require(bool condition, const string& message)
+static void require(bool condition, const string& message)
 {
   if(!condition) throw runtime_error(message);
 }
-void close(double actual, double expected, const string& message)
+static void close(double actual, double expected, const string& message)
 {
   require(isfinite(actual) && isfinite(expected)
       && fabs(actual-expected) <= 1e-15+2e-12*fabs(expected),message);
 }
-SMval makeSM()
+static SMval makeSM()
 {
   SMval input;
   input.set(InputPar::MZ,91.1876); input.set(InputPar::MW,80.377);
@@ -57,11 +56,11 @@ const Flavor flavors[] = {
   {Fermion::SQU,Generation::second,down,-0.5,-1.0/3.0},
   {Fermion::BQU,Generation::third,down,-0.5,-1.0/3.0}
 };
-SMEFTInput empty(double lambda=1000.0)
+static SMEFTInput empty(double lambda=1000.0)
 {
   SMEFTInput input; input.setLambdaGeV(lambda); return input;
 }
-void setCurrents(SMEFTInput& input, const Flavor& f, double singlet,
+static void setCurrents(SMEFTInput& input, const Flavor& f, double singlet,
                  double triplet, double right)
 {
   const Generation g=f.generation;
@@ -77,7 +76,7 @@ void setCurrents(SMEFTInput& input, const Flavor& f, double singlet,
     else input.set(Wilson2::Cphid, g,g,right);
   }
 }
-void check(const Flavor& f, const inval& sm, const SMEFTInput& eft,
+static void check(const Flavor& f, const inval& sm, const SMEFTInput& eft,
            double axial, double vector, const string& label)
 {
   const ZVertexShift shift=directZShift(f.fermion,sm,eft);
@@ -86,7 +85,7 @@ void check(const Flavor& f, const inval& sm, const SMEFTInput& eft,
   close(directZAxialShift(f.fermion,sm,eft),axial,label+" axial");
   close(directZVectorShift(f.fermion,sm,eft),vector,label+" vector");
 }
-void testDirectFormulas(const inval& sm)
+static void testDirectFormulas(const inval& sm)
 {
   const double mw=sm.get(InputPar::MWc);
   const double mz=sm.get(InputPar::MZc);
@@ -129,7 +128,7 @@ void testDirectFormulas(const inval& sm)
     check(f,sm,scale,a/4.0,v/4.0,"inverse-scale normalization");
   }
 }
-void testIsolation(const inval& sm)
+static void testIsolation(const inval& sm)
 {
   const double mw=sm.get(InputPar::MWc);
   const double mz=sm.get(InputPar::MZc);
@@ -152,7 +151,6 @@ void testIsolation(const inval& sm)
   close(sm.get(InputPar::MZc),mz,"direct function changed supplied MZ");
   close(sm.get(InputPar::GWc),gw,"direct function changed supplied width");
 }
-} // namespace
 
 int main()
 {

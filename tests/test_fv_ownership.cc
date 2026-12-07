@@ -56,23 +56,21 @@ void operator delete(void* pointer, size_t) noexcept
 
 using namespace griffin;
 
-namespace {
-
 static_assert(has_virtual_destructor<psobs>::value,
               "Owned form factors need polymorphic destruction");
 
-void require(bool condition, const char* message)
+static void require(bool condition, const char* message)
 {
   if(!condition) throw runtime_error(message);
 }
 
-void close(Cplx actual, Cplx expected, const char* message)
+static void close(Cplx actual, Cplx expected, const char* message)
 {
   require(isfinite(real(actual)) && isfinite(imag(actual))
       && abs(actual-expected) <= 2e-16+2e-11*abs(expected), message);
 }
 
-SMval makeInput()
+static SMval makeInput()
 {
   SMval input;
   input.set(InputPar::MZ,91.1876);
@@ -113,7 +111,7 @@ const Reference references[] = {
 };
 
 template<class FV>
-FV copyFromTemporaryOwner(const inval& input)
+static FV copyFromTemporaryOwner(const inval& input)
 {
   const FV original(Fermion::ELE,input);
   const FV copy(original);
@@ -121,7 +119,7 @@ FV copyFromTemporaryOwner(const inval& input)
 }
 
 template<class FV>
-void checkValuesAndCopies(const SMval& input, unsigned order)
+static void checkValuesAndCopies(const SMval& input, unsigned order)
 {
   for(const Reference& point : references)
   {
@@ -183,7 +181,7 @@ void checkValuesAndCopies(const SMval& input, unsigned order)
 }
 
 template<class FV>
-void checkAllocations(const SMval& input)
+static void checkAllocations(const SMval& input)
 {
   for(unsigned repeat=0; repeat<32; ++repeat)
   {
@@ -267,7 +265,7 @@ public:
         makeAxial(type,input,counts), makeWeak(type,input,counts)) {}
 };
 
-void checkExceptionSafetyAndDestruction(const SMval& input)
+static void checkExceptionSafetyAndDestruction(const SMval& input)
 {
   Lifetimes sourceCounts, targetCounts;
   {
@@ -291,8 +289,6 @@ void checkExceptionSafetyAndDestruction(const SMval& input)
   require(sourceCounts.axial == 0 && sourceCounts.weak == 0,
           "Derived FA/SW destructors were not called through their base pointers");
 }
-
-} // namespace
 
 int main()
 {

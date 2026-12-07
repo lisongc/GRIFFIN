@@ -33,8 +33,6 @@ using griffin::SMEFTPar;
 using griffin::Wilson2;
 using griffin::Wilson4;
 
-namespace {
-
 // Iterate in the same one-based order used by the public API and JSON formulas.
 const Generation generations[3] = {
   Generation::first,
@@ -42,18 +40,18 @@ const Generation generations[3] = {
   Generation::third
 };
 
-int generationNumber(Generation generation)
+static int generationNumber(Generation generation)
 {
   return static_cast<int>(generation);
 }
 
-void require(bool condition, const string& message)
+static void require(bool condition, const string& message)
 {
   if(!condition)
     throw runtime_error(message);
 }
 
-double nextValue(double& magnitude, size_t count)
+static double nextValue(double& magnitude, size_t count)
 {
   // Alternating signs and unique magnitudes expose indexing/aliasing mistakes.
   const double value = (count % 2 == 0) ? magnitude : -magnitude;
@@ -61,7 +59,7 @@ double nextValue(double& magnitude, size_t count)
   return value;
 }
 
-void assignMatrix(SMEFTInput& input, ostream& out, const char* name,
+static void assignMatrix(SMEFTInput& input, ostream& out, const char* name,
                   Wilson2 coefficient,
                   double& magnitude, size_t& count)
 {
@@ -80,7 +78,7 @@ void assignMatrix(SMEFTInput& input, ostream& out, const char* name,
   }
 }
 
-void assignTensor(SMEFTInput& input, ostream& out, const char* name,
+static void assignTensor(SMEFTInput& input, ostream& out, const char* name,
                   Wilson4 coefficient,
                   double& magnitude, size_t& count)
 {
@@ -111,7 +109,7 @@ void assignTensor(SMEFTInput& input, ostream& out, const char* name,
 }
 
 template <typename Exception, typename Function>
-void requireThrows(Function function, const string& message)
+static void requireThrows(Function function, const string& message)
 {
   bool threw = false;
   try
@@ -127,7 +125,7 @@ void requireThrows(Function function, const string& message)
 
 using Label = array<Generation,4>;
 
-vector<Label> allLabels()
+static vector<Label> allLabels()
 {
   vector<Label> labels;
   for(Generation p:generations) for(Generation r:generations)
@@ -136,7 +134,7 @@ vector<Label> allLabels()
   return labels;
 }
 
-set<Label> expectedOrbit(const Label& x, bool fierz)
+static set<Label> expectedOrbit(const Label& x, bool fierz)
 {
   set<Label> orbit={x,Label{{x[2],x[3],x[0],x[1]}}};
   if(fierz)
@@ -147,7 +145,7 @@ set<Label> expectedOrbit(const Label& x, bool fierz)
   return orbit;
 }
 
-void testTensorOrbits(Wilson4 coefficient, bool fierz,
+static void testTensorOrbits(Wilson4 coefficient, bool fierz,
                       size_t expectedCount)
 {
   const auto labels=allLabels();
@@ -211,7 +209,7 @@ void testTensorOrbits(Wilson4 coefficient, bool fierz,
           "failed setter damaged an existing coefficient");
 }
 
-void testDistinctOperators()
+static void testDistinctOperators()
 {
   const Generation one=Generation::first,two=Generation::second;
   SMEFTInput input;
@@ -229,7 +227,7 @@ void testDistinctOperators()
   require(input.get(Wilson4::Cle, two,two,one,one)==0.0,"Cle gained an unrequested pair alias");
 }
 
-void testSelectorDispatch()
+static void testSelectorDispatch()
 {
   struct CountingInput:SMEFTInput {
     size_t recomputations=0;
@@ -305,8 +303,6 @@ void testSelectorDispatch()
           "Wilson operations changed inherited SM inputs");
   require(input.lambdaGeV()==1000.0,"Wilson operations changed Lambda");
 }
-
-} // namespace
 
 int main()
 {

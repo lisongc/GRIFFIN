@@ -31,18 +31,16 @@ using smeft_test::Amplitudes;
 using smeft_test::Kinematics;
 using smeft_test::PoleQuantity;
 
-namespace {
-
 const Generation one = Generation::first;
 const Generation two = Generation::second;
 const double pbPerGeV2 = 0.38937966e9;
 
-void require(bool condition, const string& message)
+static void require(bool condition, const string& message)
 {
   if(!condition) throw runtime_error(message);
 }
 
-void close(Cplx actual, Cplx expected, const string& message,
+static void close(Cplx actual, Cplx expected, const string& message,
            double relative = 3.0e-12, double absolute = 1.0e-15)
 {
   if(!isfinite(real(actual)) || !isfinite(imag(actual))
@@ -52,7 +50,7 @@ void close(Cplx actual, Cplx expected, const string& message,
 }
 
 template<typename Callable>
-void throws(const Callable& call, const string& message)
+static void throws(const Callable& call, const string& message)
 {
   try { call(); }
   catch(const exception&) { return; }
@@ -60,14 +58,14 @@ void throws(const Callable& call, const string& message)
 }
 
 template<typename Callable>
-void throwsInvalidArgument(const Callable& call, const string& message)
+static void throwsInvalidArgument(const Callable& call, const string& message)
 {
   try { call(); }
   catch(const invalid_argument&) { return; }
   throw runtime_error(message);
 }
 
-SMval makeSM()
+static SMval makeSM()
 {
   SMval input;
   input.set(InputPar::MZ,91.1876); input.set(InputPar::MW,80.377);
@@ -81,14 +79,14 @@ SMval makeSM()
   return input;
 }
 
-SMEFTInput zero(double lambda = 246.0)
+static SMEFTInput zero(double lambda = 246.0)
 {
   SMEFTInput result;
   result.setLambdaGeV(lambda);
   return result;
 }
 
-SMEFTInput benchmark(double factor = 1.0, double lambda = 246.0)
+static SMEFTInput benchmark(double factor = 1.0, double lambda = 246.0)
 {
   SMEFTInput result = zero(lambda);
   result.set(SMEFTPar::CphiD, 0.0003*factor);
@@ -104,12 +102,12 @@ SMEFTInput benchmark(double factor = 1.0, double lambda = 246.0)
   return result;
 }
 
-Kinematics point(double energy = 90.0, Fermion final = Fermion::MUO)
+static Kinematics point(double energy = 90.0, Fermion final = Fermion::MUO)
 {
   return Kinematics(Fermion::ELE,final,energy*energy,0.5,pbPerGeV2);
 }
 
-Amplitudes independentSM(
+static Amplitudes independentSM(
     const inval& input, const Kinematics& where)
 {
   const FA_SMNNLO fai(where.initial,input), faf(where.final,input);
@@ -127,7 +125,7 @@ Amplitudes independentSM(
   return result;
 }
 
-double independentSquare(const Amplitudes& a,
+static double independentSquare(const Amplitudes& a,
                           const Kinematics& where)
 {
   const double c = where.cosTheta;
@@ -140,7 +138,7 @@ double independentSquare(const Amplitudes& a,
     *((1.0+c*c)*even+4.0*c*real(a[0]*conj(a[3])+a[2]*conj(a[1])));
 }
 
-void samePrediction(const SMEFTInput& first,
+static void samePrediction(const SMEFTInput& first,
                     const SMEFTInput& second,
                     const string& label)
 {
@@ -156,7 +154,7 @@ void samePrediction(const SMEFTInput& first,
 }
 
 template<class Input>
-void testZeroAndSquare(const inval& context)
+static void testZeroAndSquare(const inval& context)
 {
   const SMEFTInput prediction=Input(SMEFTInput(context,zero()));
   const inval& input = prediction;
@@ -225,7 +223,7 @@ void testZeroAndSquare(const inval& context)
 }
 
 template<class Input>
-void testFVAndLambda(const inval& context)
+static void testFVAndLambda(const inval& context)
 {
   const SMEFTInput prediction=Input(SMEFTInput(context,benchmark()));
   const SMEFTInput scaled=Input(SMEFTInput(context,benchmark(4.0,492.0)));
@@ -253,7 +251,7 @@ void testFVAndLambda(const inval& context)
 // Independently evaluate the native finite fixed-point equation at its
 // returned point. This checks the equation itself, not a derivative or a
 // first-order approximation to its solution.
-void checkFiniteEquation(const SMEFTInput& prediction)
+static void checkFiniteEquation(const SMEFTInput& prediction)
 {
   const inval& input=prediction;
   const SMEFTInput& coefficients=prediction;
@@ -283,7 +281,7 @@ void checkFiniteEquation(const SMEFTInput& prediction)
           "returned MW does not solve the independently evaluated finite equation");
 }
 
-void testFiniteGmu(const inval& context)
+static void testFiniteGmu(const inval& context)
 {
   using Input = SMEFTvalGmu;
   SMEFTInput plus = zero(), minus = zero();
@@ -308,7 +306,7 @@ void testFiniteGmu(const inval& context)
 }
 
 template<class Input>
-void testContactOnce(const inval& context)
+static void testContactOnce(const inval& context)
 {
   SMEFTInput plus = zero(), minus = zero();
   plus.set(Wilson4::Cee, one,one,two,two,0.002);
@@ -334,7 +332,7 @@ void testContactOnce(const inval& context)
   require(even>0.0,"contact-only full prediction was linearized");
 }
 
-void sameContactPredictions(const SMEFTInput& actual,
+static void sameContactPredictions(const SMEFTInput& actual,
                             const SMEFTInput& expected,
                             const string& label)
 {
@@ -355,7 +353,7 @@ void sameContactPredictions(const SMEFTInput& actual,
 }
 
 template<class Input>
-void testEquivalentContactLabels(const inval& context)
+static void testEquivalentContactLabels(const inval& context)
 {
   const Generation rr[4][4]={{one,one,two,two},{two,two,one,one},
       {one,two,two,one},{two,one,one,two}};
@@ -447,7 +445,7 @@ void testEquivalentContactLabels(const inval& context)
 }
 
 template<class Input>
-void testExplicitRawContactImport(const inval& context)
+static void testExplicitRawContactImport(const inval& context)
 {
   // Historical Jackson raw entries carried independently added strengths.
   // Import their sums explicitly; aliases in the public API are assignments.
@@ -482,7 +480,7 @@ void testExplicitRawContactImport(const inval& context)
           "raw import was incorrectly made implicit in alias setters");
 }
 
-SMEFTInput detachedPrediction()
+static SMEFTInput detachedPrediction()
 {
   const SMval direct = makeSM();
   const SMvalGmu local(direct);
@@ -490,7 +488,7 @@ SMEFTInput detachedPrediction()
   return SMEFTvalGmu(SMEFTInput(context,benchmark()));
 }
 
-void testOwnership()
+static void testOwnership()
 {
   SMval direct = makeSM();
   SMEFTInput coefficients = benchmark();
@@ -516,7 +514,7 @@ void testOwnership()
           "repeated call mutated native prediction",0.0,0.0);
 }
 
-void testValidation(const inval& alpha, const inval& gmu)
+static void testValidation(const inval& alpha, const inval& gmu)
 {
   const SMEFTInput prediction=SMEFTval(SMEFTInput(alpha,zero()));
   const double nan = numeric_limits<double>::quiet_NaN();
@@ -610,8 +608,6 @@ void testValidation(const inval& alpha, const inval& gmu)
   SMEFTInput huge = zero(); huge.set(SMEFTPar::CphiWB, 1000.0);
   throws([&]{ SMEFTInput p=SMEFTvalGmu(SMEFTInput(gmu,huge)); },"nonphysical mass solution accepted");
 }
-
-} // namespace
 
 int main(int argc, char* argv[])
 {

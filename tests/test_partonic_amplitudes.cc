@@ -17,29 +17,28 @@ using namespace std;
 
 using namespace griffin;
 
-namespace {
 const Fermion species[] = {ELE,MUO,TAU,NUE,NUM,NUT,UQU,DQU,CQU,SQU,BQU};
 const Current currents[] = {Current::VEC,Current::AXV};
 const Generation one=Generation::first,two=Generation::second,three=Generation::third;
 
-bool quark(Fermion f)
+static bool quark(Fermion f)
 { return f==UQU || f==DQU || f==CQU || f==SQU || f==BQU; }
 
-bool sameDoublet(Fermion a,Fermion b)
+static bool sameDoublet(Fermion a,Fermion b)
 {
   return (a==ELE && b==NUE) || (a==NUE && b==ELE)
       || (a==MUO && b==NUM) || (a==NUM && b==MUO)
       || (a==TAU && b==NUT) || (a==NUT && b==TAU);
 }
 
-string label(Fermion a,Fermion b,Current ca,Current cb)
+static string label(Fermion a,Fermion b,Current ca,Current cb)
 {
   ostringstream text;
   text << index(a) << " -> " << index(b) << " currents " << index(ca) << index(cb);
   return text.str();
 }
 
-void close(Cplx actual,Cplx expected,const string& context,
+static void close(Cplx actual,Cplx expected,const string& context,
            double absolute=2e-15,double relative=3e-11)
 {
   if(!isfinite(real(actual)) || !isfinite(imag(actual))
@@ -54,7 +53,7 @@ void close(Cplx actual,Cplx expected,const string& context,
 }
 
 // Order VV, VA, AV, AA. A massless neutrino has only a left-handed current.
-void neutralChirality(Fermion initial,Fermion final,const Cplx (&values)[4])
+static void neutralChirality(Fermion initial,Fermion final,const Cplx (&values)[4])
 {
   if(isNeutrino(initial))
   {
@@ -70,7 +69,7 @@ void neutralChirality(Fermion initial,Fermion final,const Cplx (&values)[4])
 
 // Amplitudes here are ordered VV, VA, AV, AA. The independent chiral square
 // includes the initial spin average and the 1/3 color average for q qbar -> l lbar.
-double quarkCrossSection(const Cplx (&values)[4],double s,double angle)
+static double quarkCrossSection(const Cplx (&values)[4],double s,double angle)
 {
   const Cplx ll=values[0]+values[1]+values[2]+values[3];
   const Cplx rr=values[0]-values[1]-values[2]+values[3];
@@ -80,7 +79,7 @@ double quarkCrossSection(const Cplx (&values)[4],double s,double angle)
       +(1-angle)*(1-angle)*(norm(lr)+norm(rl)));
 }
 
-template<class Call> void rejects(Call call,const char* context)
+template<class Call> static void rejects(Call call,const char* context)
 {
   try { call(); }
   catch(const invalid_argument&) { return; }
@@ -88,7 +87,7 @@ template<class Call> void rejects(Call call,const char* context)
   throw runtime_error(context);
 }
 
-SMEFTInput makeInput()
+static SMEFTInput makeInput()
 {
   SMval sm;
   sm.set(InputPar::MZ,91.1876); sm.set(InputPar::MW,80.377);
@@ -105,7 +104,7 @@ SMEFTInput makeInput()
   return input;
 }
 
-template<class Matrix,class FA,class SW> void zeroWilson()
+template<class Matrix,class FA,class SW> static void zeroWilson()
 {
   const SMEFTInput input=makeInput();
   const bool nnlo2=is_base_of<mat_SMNNLO2,Matrix>::value;
@@ -156,7 +155,7 @@ template<class Matrix,class FA,class SW> void zeroWilson()
 
 struct ContactCase { Fermion initial,final; double ll,lr,rl,rr; };
 
-SMEFTInput contactInput()
+static SMEFTInput contactInput()
 {
   SMEFTInput p=makeInput();
   // Distinct strengths and generation indices make current transposition and
@@ -179,7 +178,7 @@ SMEFTInput contactInput()
   return p;
 }
 
-template<class Matrix> void contactAssembly()
+template<class Matrix> static void contactAssembly()
 {
   const ContactCase channels[]={
     {UQU,TAU,.24,.11,-.19,.05}, {TAU,UQU,.24,-.19,.11,.05},
@@ -227,7 +226,7 @@ template<class Matrix> void contactAssembly()
   }
 }
 
-void analyticNeutrinoPole()
+static void analyticNeutrinoPole()
 {
   const SMEFTInput input=contactInput();
   for(const auto& pair:{pair<Fermion,Fermion>(NUE,MUO),{NUM,DQU},{NUT,UQU},{NUE,NUM}})
@@ -254,7 +253,7 @@ void analyticNeutrinoPole()
   rejects([&]{SW_smeft<>(NUE,input).result();},"standalone neutrino SW acquired a definition");
 }
 
-template<class Matrix> void scopeGuards()
+template<class Matrix> static void scopeGuards()
 {
   const SMEFTInput input=makeInput();
   const psobsfix fa(.034,input),sw(.23,input);
@@ -313,7 +312,7 @@ template<class Matrix> void scopeGuards()
       }
 }
 
-void treeBoundaries()
+static void treeBoundaries()
 {
   const SMEFTInput input=contactInput();
   const psobsfix fa(.034,input),sw(.23,input);
@@ -338,7 +337,6 @@ void treeBoundaries()
   rejects([&]{DifferentialCrossSection<matsmeft<matel> >(matrix).result();},
           "invalid cross-section kinematics accepted");
 }
-} // namespace
 
 int main() try
 {

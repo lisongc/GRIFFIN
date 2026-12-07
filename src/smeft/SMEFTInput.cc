@@ -19,13 +19,11 @@ namespace griffin {
 
 using namespace std;
 
-namespace {
 // Row-major storage offset after the four generation labels were validated.
-size_t tensorOffset(size_t p, size_t r, size_t s, size_t t)
+static size_t tensorOffset(size_t p, size_t r, size_t s, size_t t)
 {
   return 27*p + 9*r + 3*s + t;
 }
-} // namespace
 
 SMEFTInput::FermionInfo SMEFTInput::lookupFermion(Fermion type)
 {
