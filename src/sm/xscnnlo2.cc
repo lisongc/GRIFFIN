@@ -17,6 +17,8 @@ and O(Nf al^2) precision away from Z pole
 
 namespace griffin {
 
+using namespace std;
+
 namespace {
 bool supportsFermionBosonSpecies(Fermion fermion)
 {
@@ -67,7 +69,7 @@ Cplx mat_SMNNLO2::compoffZ2f(double sval) const
 Cplx mat_SMNNLO2::resoffZ2f(void) const
 {
   if(it==ot)
-    throw std::domain_error(
+    throw domain_error(
         "mat_SMNNLO2::resoffZ2f does not implement identical initial and final flavors");
   double mz = ival->get(InputPar::MZc);
   if(abs(1-s/(mz*mz)) < 4e-4)  // circumvent numerical instabilities near Z pole
@@ -104,9 +106,6 @@ Cplx linex3dc(double *axis1, int len1,
 
 Cplx mat_SMNNLO2::compoffZfb(double sval) const
 {
-  if(!supportsFermionBosonSpecies(it) || !supportsFermionBosonSpecies(ot))
-    throw std::domain_error(
-        "mat_SMNNLO2::compoffZfb does not implement neutrino, bottom-quark or unsupported fermion channels");
   double mz = ival->get(InputPar::MZc);
   double MZs = sqr(mz),
          MTs = sqr(ival->get(InputPar::MT)),
@@ -138,7 +137,7 @@ Cplx mat_SMNNLO2::compoffZfb(double sval) const
    case Fermion::ELE:
    case Fermion::MUO:
    case Fermion::TAU:
-    if(iff==Current::vector)
+    if(iff==Current::VEC)
     {
       zdatar = &dataraafbVZl[0][0][0];  zdatai = &dataiaafbVZl[0][0][0];
       gdatar = &dataraafbVAl[0][0][0];  gdatai = &dataiaafbVAl[0][0][0];
@@ -151,7 +150,7 @@ Cplx mat_SMNNLO2::compoffZfb(double sval) const
     break;
    case Fermion::UQU:
    case Fermion::CQU:
-    if(iff==Current::vector)
+    if(iff==Current::VEC)
     {
       zdatar = &dataraafbVZu[0][0][0];  zdatai = &dataiaafbVZu[0][0][0];
       gdatar = &dataraafbVAu[0][0][0];  gdatai = &dataiaafbVAu[0][0][0];
@@ -164,7 +163,7 @@ Cplx mat_SMNNLO2::compoffZfb(double sval) const
     break;
    case Fermion::DQU:
    case Fermion::SQU:
-    if(iff==Current::vector)
+    if(iff==Current::VEC)
     {
       zdatar = &dataraafbVZd[0][0][0];  zdatai = &dataiaafbVZd[0][0][0];
       gdatar = &dataraafbVAd[0][0][0];  gdatai = &dataiaafbVAd[0][0][0];
@@ -175,7 +174,7 @@ Cplx mat_SMNNLO2::compoffZfb(double sval) const
       gdatar = &dataraafbAAd[0][0][0];  gdatai = &dataiaafbAAd[0][0][0];
     }
     break;
-   default: throw std::domain_error(
+   default: throw domain_error(
         "mat_SMNNLO2::compoffZfb does not implement this initial fermion");
   }
   ztie2= linex3dc(axis1aafb, sizeof(axis1aafb)/sizeof(double),
@@ -190,7 +189,7 @@ Cplx mat_SMNNLO2::compoffZfb(double sval) const
    case Fermion::ELE:
    case Fermion::MUO:
    case Fermion::TAU:
-    if(off==Current::vector)
+    if(off==Current::VEC)
     {
       zdatar = &dataraafbVZl[0][0][0];  zdatai = &dataiaafbVZl[0][0][0];
       gdatar = &dataraafbVAl[0][0][0];  gdatai = &dataiaafbVAl[0][0][0];
@@ -203,7 +202,7 @@ Cplx mat_SMNNLO2::compoffZfb(double sval) const
     break;
    case Fermion::UQU:
    case Fermion::CQU:
-    if(off==Current::vector)
+    if(off==Current::VEC)
     {
       zdatar = &dataraafbVZu[0][0][0];  zdatai = &dataiaafbVZu[0][0][0];
       gdatar = &dataraafbVAu[0][0][0];  gdatai = &dataiaafbVAu[0][0][0];
@@ -216,7 +215,7 @@ Cplx mat_SMNNLO2::compoffZfb(double sval) const
     break;
    case Fermion::DQU:
    case Fermion::SQU:
-    if(off==Current::vector)
+    if(off==Current::VEC)
     {
       zdatar = &dataraafbVZd[0][0][0];  zdatai = &dataiaafbVZd[0][0][0];
       gdatar = &dataraafbVAd[0][0][0];  gdatai = &dataiaafbVAd[0][0][0];
@@ -227,7 +226,7 @@ Cplx mat_SMNNLO2::compoffZfb(double sval) const
       gdatar = &dataraafbAAd[0][0][0];  gdatai = &dataiaafbAAd[0][0][0];
     }
     break;
-   default: throw std::domain_error(
+   default: throw domain_error(
         "mat_SMNNLO2::compoffZfb does not implement this final fermion");
   }
   ztjf2= linex3dc(axis1aafb, sizeof(axis1aafb)/sizeof(double),
@@ -241,8 +240,8 @@ Cplx mat_SMNNLO2::compoffZfb(double sval) const
   Cplx mats1 = zie0*AL2*ztjf2*zjf0 + AL2*ztie2*zie0*zjf0
                 + (zie1f*zjf1b + zie1b*zjf1f
                 - zie1fz*zjf1bz- zie1bz*zjf1fz)/(sval-MZs)
-               + (gie0*(AL2*gjf2*g0(ot,Current::vector,*ival))
-                  + (AL2*gie2*g0(it,Current::vector,*ival))*gjf0
+               + (gie0*(AL2*gjf2*g0(ot,Current::VEC,*ival))
+                  + (AL2*gie2*g0(it,Current::VEC,*ival))*gjf0
                   + (gie1f-gie0*sa1f/sval)*(gjf1b-gjf0*sa1b/sval)
                   + (gie1b-gie0*sa1b/sval)*(gjf1f-gjf0*sa1f/sval))/sval;
 // add deltalpha contribution not contained in grids:
@@ -411,32 +410,32 @@ Cplx mat_SMNNLO2::compboxfb(double sval) const
 
   double ziv0 = vz0(it,*ival), zia0 = az0(it,*ival),
          zov0 = vz0(ot,*ival), zoa0 = az0(ot,*ival);
-  Cplx vvbzz = B1s(it,ot,Current::vector,Current::vector,s,-s/2*(1-cost),*ival,0,0,1,1,0),
-       avbzz = B1s(it,ot,Current::vector,Current::axial,s,-s/2*(1-cost),*ival,0,0,1,1,0),
-       vabzz = B1s(it,ot,Current::axial,Current::vector,s,-s/2*(1-cost),*ival,0,0,1,1,0),
-       aabzz = B1s(it,ot,Current::axial,Current::axial,s,-s/2*(1-cost),*ival,0,0,1,1,0),
-       vvbww = B1s(it,ot,Current::vector,Current::vector,s,-s/2*(1-cost),*ival,0,0,1,0,1),
-       avbww = B1s(it,ot,Current::vector,Current::axial,s,-s/2*(1-cost),*ival,0,0,1,0,1),
-       vabww = B1s(it,ot,Current::axial,Current::vector,s,-s/2*(1-cost),*ival,0,0,1,0,1),
-       aabww = B1s(it,ot,Current::axial,Current::axial,s,-s/2*(1-cost),*ival,0,0,1,0,1),
-       vvbaz = B1s(it,ot,Current::vector,Current::vector,s,-s/2*(1-cost),*ival,0,1,1,0,0)
+  Cplx vvbzz = B1s(it,ot,Current::VEC,Current::VEC,s,-s/2*(1-cost),*ival,0,0,1,1,0),
+       avbzz = B1s(it,ot,Current::VEC,Current::AXV,s,-s/2*(1-cost),*ival,0,0,1,1,0),
+       vabzz = B1s(it,ot,Current::AXV,Current::VEC,s,-s/2*(1-cost),*ival,0,0,1,1,0),
+       aabzz = B1s(it,ot,Current::AXV,Current::AXV,s,-s/2*(1-cost),*ival,0,0,1,1,0),
+       vvbww = B1s(it,ot,Current::VEC,Current::VEC,s,-s/2*(1-cost),*ival,0,0,1,0,1),
+       avbww = B1s(it,ot,Current::VEC,Current::AXV,s,-s/2*(1-cost),*ival,0,0,1,0,1),
+       vabww = B1s(it,ot,Current::AXV,Current::VEC,s,-s/2*(1-cost),*ival,0,0,1,0,1),
+       aabww = B1s(it,ot,Current::AXV,Current::AXV,s,-s/2*(1-cost),*ival,0,0,1,0,1),
+       vvbaz = B1s(it,ot,Current::VEC,Current::VEC,s,-s/2*(1-cost),*ival,0,1,1,0,0)
                 - bRaz1(it,ot,cost,*ival)*ziv0*zov0/(s-MZs)
-                + B1s0(it,ot,Current::vector,Current::vector,s,cost,*ival),
-       avbaz = B1s(it,ot,Current::vector,Current::axial,s,-s/2*(1-cost),*ival,0,1,1,0,0)
+                + B1s0(it,ot,Current::VEC,Current::VEC,s,cost,*ival),
+       avbaz = B1s(it,ot,Current::VEC,Current::AXV,s,-s/2*(1-cost),*ival,0,1,1,0,0)
                 - bRaz1(it,ot,cost,*ival)*ziv0*zoa0/(s-MZs)
-                + B1s0(it,ot,Current::vector,Current::axial,s,cost,*ival),
-       vabaz = B1s(it,ot,Current::axial,Current::vector,s,-s/2*(1-cost),*ival,0,1,1,0,0)
+                + B1s0(it,ot,Current::VEC,Current::AXV,s,cost,*ival),
+       vabaz = B1s(it,ot,Current::AXV,Current::VEC,s,-s/2*(1-cost),*ival,0,1,1,0,0)
                 - bRaz1(it,ot,cost,*ival)*zia0*zov0/(s-MZs)
-                + B1s0(it,ot,Current::axial,Current::vector,s,cost,*ival),
-       aabaz = B1s(it,ot,Current::axial,Current::axial,s,-s/2*(1-cost),*ival,0,1,1,0,0)
+                + B1s0(it,ot,Current::AXV,Current::VEC,s,cost,*ival),
+       aabaz = B1s(it,ot,Current::AXV,Current::AXV,s,-s/2*(1-cost),*ival,0,1,1,0,0)
                 - bRaz1(it,ot,cost,*ival)*zia0*zoa0/(s-MZs)
-                + B1s0(it,ot,Current::axial,Current::axial,s,cost,*ival);
+                + B1s0(it,ot,Current::AXV,Current::AXV,s,cost,*ival);
   inval ival2(*ival);
   ival2.set(InputPar::MB, 0);
-  double ziv1 = rz1f(it,Current::vector,ival2),
-         zia1 = rz1f(it,Current::axial,ival2),
-         zov1 = rz1f(ot,Current::vector,ival2),
-         zoa1 = rz1f(ot,Current::axial,ival2),
+  double ziv1 = rz1f(it,Current::VEC,ival2),
+         zia1 = rz1f(it,Current::AXV,ival2),
+         zov1 = rz1f(ot,Current::VEC,ival2),
+         zoa1 = rz1f(ot,Current::AXV,ival2),
          w1 = w1f(ival2);
   Cplx llctv = (vvbzz+avbzz+vabzz+aabzz)
                 *2*((ziv1+zia1)/(ziv0+zia0) + (zov1+zoa1)/(zov0+zoa0))
@@ -459,9 +458,9 @@ Cplx mat_SMNNLO2::compboxfb(double sval) const
   // contributions proportional to log(1-s/s0):
   Baafbs0(s, cost, *ival, lzza0, lzza1, laza0, laza1);
 
-  if(iff==Current::vector)
+  if(iff==Current::VEC)
   {
-    if(off==Current::vector)
+    if(off==Current::VEC)
     {
       resctv = (llctv + lrctv + rlctv + rrctv)/4.;
       reszzz = linex3dc2(axis1aafbzzz, sizeof(axis1aafbzzz)/sizeof(double),
@@ -603,7 +602,7 @@ Cplx mat_SMNNLO2::compboxfb(double sval) const
   }
   else
   {
-    if(off==Current::vector)
+    if(off==Current::VEC)
     {
       resctv = (llctv - lrctv + rlctv - rrctv)/4.;
       reszzz = linex3dc2(axis1aafbzzz, sizeof(axis1aafbzzz)/sizeof(double),
@@ -800,9 +799,9 @@ Cplx mat_SMNNLO2::resvpol(void) const
   {
     LMF = log(ival->get(fermion.mass)/ival->get(InputPar::MZc));
     fac = fermion.factor;
-    if(iff==Current::vector)
+    if(iff==Current::VEC)
     {
-      if(off==Current::vector)
+      if(off==Current::VEC)
       {
         resaaa += linex3dc2(axis1aafbaaa, sizeof(axis1aafbaaa)/sizeof(double),
                             axis2aafbaaa, sizeof(axis2aafbaaa)/sizeof(double),
@@ -839,7 +838,7 @@ Cplx mat_SMNNLO2::resvpol(void) const
     }
     else
     {
-      if(off==Current::vector)
+      if(off==Current::VEC)
       {
         resaaa = 0;
         resaaz += linex3dc2(axis1aafbaaz, sizeof(axis1aafbaaz)/sizeof(double),
@@ -884,10 +883,10 @@ Cplx mat_SMNNLO2::resvpol(void) const
 Cplx mat_SMNNLO2::resoffZfb(void) const
 {
   if(it==ot)
-    throw std::domain_error(
+    throw domain_error(
         "mat_SMNNLO2::resoffZfb does not implement identical initial and final flavors");
   if(!supportsFermionBosonSpecies(it) || !supportsFermionBosonSpecies(ot))
-    throw std::domain_error(
+    throw domain_error(
         "mat_SMNNLO2::resoffZfb does not implement neutrino, bottom-quark or unsupported fermion channels");
   double mz = ival->get(InputPar::MZc);
   if(abs(1-s/(mz*mz)) < 1e-5)  // circumvent numerical instabilities near Z pole

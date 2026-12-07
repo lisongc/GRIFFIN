@@ -2,7 +2,7 @@
 File: README.md
 Purpose: Introduce GRIFFIN, its build and its documentation.
 Authors (merged-version documentation): Jackson Wallace and Lisong Chen
-Last updated: 2026-12-01
+Last updated: 2026-12-07
 -->
 
 # GRIFFIN
@@ -18,7 +18,9 @@ Public `FA_smeft<SMFA>`, `SW_smeft<SMSW>` and `matsmeft<SMMatrix>` objects
 follow the SM `result()` workflow. `SMEFTInput : inval` holds SM parameters,
 Wilson coefficients and Lambda in one object. Its `SMEFTvalGmu` subclass
 computes the Gmu W mass and widths when inputs change, following the role of
-`SMvalGmu` in the SM sector. Directly supplied W masses use plain `SMEFTInput`.
+`SMvalGmu` in the SM sector. `SMEFTval` accepts supplied W/Z running-width
+masses and widths and converts them to pole values, like `SMval`. Plain
+`SMEFTInput` retains directly supplied pole values without conversion.
 These classes live directly in `griffin`.
 `InputPoint<SMDeltaR>`, declared alongside `SMEFTvalGmu` in `SMEFTvalG.h`,
 selects another SM Delta-r implementation when needed.
@@ -37,76 +39,107 @@ updated fermion–boson vertex/self-energy, complex-pole box and photon
 vacuum-polarization terms; its process restrictions still apply.
 
 > **Collaborator review branch.** Precision Z-lineshape accuracy is not
-> established. Exactly $s=M_Z^2$ remains unsupported. Read the
-> [process, real-pole and interpolation limits](docs/KNOWN_ISSUES.md#1-corrected-mixed-background-and-remaining-pole-restriction).
+> established. Exactly $s=M_Z^2$ still needs an analytic limit for the mixed
+> backgrounds in `mat_SMaas` and `mat_SMNNLO2`; `matel` and `mat_SMNNLO`
+> have finite expressions there. Read the
+> [process scope and numerical pole/interpolation limits](docs/KNOWN_ISSUES.md#1-corrected-mixed-background-and-remaining-pole-restriction).
 
-## Recent improvements
+## Local changes since GitHub `smeft_v1.2.2`
 
-1. **Neutral-current amplitudes beyond electron beams.** `matsmeft` now
-   accepts light-quark annihilation into charged leptons, including partonic
-   Drell–Yan amplitudes, and supported neutrino channels. Distinct species
-   with at least one lepton are allowed, except a charged lepton paired with
-   its same-generation neutrino, which needs missing t-channel W exchange.
-   `mat_SMNNLO2` additionally excludes neutrinos and bottom on either side.
-   The cross-section helpers remain limited to charged-lepton annihilation
-   into different charged leptons or light quarks. Local contacts also cover
-   the excluded same-generation lepton–neutrino pair. See
-   [amplitude usage](docs/USER_GUIDE.md#partonic-neutral-current-amplitudes)
-   and the [matching scope](docs/SMEFT_IMPLEMENTATION.md#local-four-fermion-matching).
-2. **Unified SMEFT inputs and W-mass calculation.** `WMassSolution.h` has
-   been replaced by `<griffin/smeft/SMEFTvalG.h>`. The inheritance chain is
-   `inval` → `SMEFTInput` → `SMEFTvalGmu`: SM inputs, Wilson coefficients and
-   Lambda share one parameter object. Changes through SM, Wilson or scale
-   setters recompute the derived W mass and widths. `SMEFTvalGmu` and
-   `InputPoint<SMDeltaR>` are Gmu-only; the template selects the SM Delta-r
-   implementation. Plain `SMEFTInput` retains directly supplied W masses.
-   The Gmu solve starts from the analytic SM tree-level mass without a supplied
-   MW seed; its tolerance and iteration limit are unchanged. Solver settings
-   and diagnostics remain internal. See
-   [unified inputs](docs/MIGRATION.md#unified-smeft-inputs).
-3. **Familiar labels and typed constructors.** `InputPar`, `Fermion` and
-   `Current` alias ordinary `enum : int` types in `griffin::labels`.
-   Qualified names such as `InputPar::MZ` and short names such as `MZ`,
-   `ELE` and `VEC` remain available. Form-factor and matrix constructors take
-   `Fermion` and `Current`; change integer variables or arrays passed to them
-   to those types. Integer overloads remain for input access, setters and
-   free functions. Old flat includes need the corresponding include-directory
-   paths. The ordinary enums still convert to `int`. No label macros
-   are restored, and `Generation`/`EWInputScheme` remain `enum class`.
-   Rebuild the library and callers together because the label type namespace
-   has changed. See [older SM callers](docs/MIGRATION.md#older-sm-callers).
-4. **Shared tools in the core module.** The canonical header is
-   `<griffin/core/tools.h>`, with implementation in `src/core/tools.cc`;
-   width utilities and differential cross-section helpers are shared by SM
-   and SMEFT calculations. An old `tools.h` include can use the core include
-   directory described in the migration guide.
-5. **Direct calculations after removing the wrappers.** `SMEFTCalculator`
-   and `ElectroweakSetup` are removed. Programs now construct inputs, form
-   factors and matrix elements directly and evaluate them with `result()`.
-   A separate `DifferentialCrossSection` evaluates the angular square;
-   a zero-Wilson comparison uses another input and matching objects. See
-   [calculator replacements](docs/MIGRATION.md#replacing-smeftcalculator)
-   and [setup migration](docs/MIGRATION.md#removing-the-setup-wrapper).
-6. **SM precision classes selected through templates.** `FA_smeft<SMFA>`,
-   `SW_smeft<SMSW>`, `FV_smeft<SMFV>`, `matsmeft<SMMatrix>` and
-   `InputPoint<SMDeltaR>` select their SM ingredients explicitly. For example,
-   `FA_smeft<FA_SMLO>` selects LO SM form factors and `matsmeft<mat_SMaas>`
-   selects the additional mixed scattering terms. The finite tree-level SMEFT
-   matching prescription stays the same. See the
-   [precision choices](docs/USER_GUIDE.md#sm-accuracy-and-public-class-names)
-   and [form-factor report](docs/reports/SMEFT_FORM_FACTORS_REPORT.md).
-7. **Exceptions for diagnosed errors.** Input and domain errors propagate
-   as standard C++ exceptions instead of terminating the process or printing
-   diagnostics inside the library. Applications can catch `std::exception`
-   and report `what()` once, or recover as appropriate. This covers diagnosed
-   error paths; it does not add blanket finiteness checks to every numerical
-   operation. See [error handling](docs/USER_GUIDE.md#error-handling).
+This list compares `griffin_v1.2_tbr` with GitHub's
+[`smeft_v1.2.2`](https://github.com/lisongc/GRIFFIN/tree/smeft_v1.2.2)
+at commit [`3b9b3c9`](https://github.com/lisongc/GRIFFIN/commit/3b9b3c915fbbe253f4246d7c8035e26878c2a66c),
+verified on 7 December 2026.
 
-Numerical updates include the upstream NNLO2 vertex/self-energy, complex-pole
-box and photon vacuum-polarization terms, checked against 60 independent
-amplitude points. Independent contact and full-amplitude comparisons against
-Jackson's frozen implementation complement the precision and partonic examples;
-see [testing](#testing).
+1. **Unified Wilson coefficient access.** Per-coefficient methods such as
+   `setCphiWB()`, `CphiWB()` and `setCll()` have been replaced by `set`/`get`
+   overloads using scoped `SMEFTPar`, `Wilson2` and `Wilson4` identifiers,
+   with zero, two or four `Generation` arguments. For example, use
+   `input.set(SMEFTPar::CphiWB, 0.01)` or
+   `input.get(Wilson2::Cphil3, Generation::first, Generation::first)`.
+   The selector type enforces the coefficient's number of flavor indices.
+   Flavor ordering, Cll/Cee canonicalization, the Ceq/Cqe alias and Lambda
+   access are preserved. The old named methods have no compatibility wrappers.
+   See [Wilson API migration](docs/MIGRATION.md#wilson-coefficient-setget-api).
+2. **New supplied-mass input class.** `<griffin/smeft/SMEFTval.h>` adds
+   `SMEFTval`, also exposed through `<griffin/SMEFT.h>`. It carries Wilson
+   coefficients and converts supplied running-width W/Z masses and widths to
+   pole values after input changes, like `SMval`. Plain `SMEFTInput` continues
+   to store supplied pole values; `SMEFTvalGmu` derives the W mass and width
+   from Gmu. `EWInputScheme` and `ewInputSchemeName()` have been removed;
+   the input class selects the behavior. See
+   [dependent masses](docs/MIGRATION.md#dependent-masses).
+3. **Analytic tree-level Gmu solution.** `InputPoint<dr_SMLO>` now solves
+   the mass equation directly with Delta-r zero, avoiding fixed-point iteration
+   and retaining SMEFT shifts smaller than the former stopping tolerance.
+   It needs alpha, Gmu, the Z input and Lambda, plus alpha-s for the W width;
+   Higgs/top/bottom masses and Delta-alpha are no longer required at LO.
+   Higher-order selections retain the existing tree-level seed, tolerance and
+   iteration limit. See the [mass prescription](docs/USER_GUIDE.md#exact-prescription).
+4. **Simplified enum labels and header namespaces.** `InputPar`, `Fermion`
+   and `Current` are now declared directly in `griffin`, rather than
+   `griffin::labels`. Current names change from `Current::vector`, `axial`,
+   `scalar` and `pseudoscalar` to `Current::VEC`, `AXV`, `SCA` and `PSC`.
+   Short names such as `MZ`, `ELE` and `VEC` are the enumerators themselves;
+   integer values and the `GWc`/`GZc` aliases are preserved. Standard-library
+   imports in public headers now stay inside `griffin`, so callers relying
+   on global names such as `cout` must qualify or import them explicitly.
+   Rebuild the library and callers together because enum type identities and
+   exported symbols changed. See [caller migration](docs/MIGRATION.md#older-sm-callers).
+5. **Partonic Drell–Yan and neutrino final-state cross sections.**
+   `DifferentialCrossSection` and `differentialCrossSectionFromAmplitudes`
+   now support quark–antiquark annihilation into charged leptons or neutrinos,
+   with initial-color factor 1/3, and charged-lepton annihilation into
+   neutrinos. Neutrino beams and four-quark channels remain excluded.
+   The matrix wrapper also excludes same-generation charged-lepton–neutrino
+   pairs because the SM kernels lack their t-channel W exchange; the
+   low-level converter can square complete supplied amplitudes for those pairs.
+   Results are partonic and require PDF convolution for hadronic predictions.
+   See [normalization and usage](docs/USER_GUIDE.md#partonic-neutral-current-amplitudes).
+6. **Six-amplitude conversion and SM Bhabha support.** The amplitude converter
+   now takes `std::array<Cplx,6>` in `VV, AV, VA, AA, SS, PP` order, replacing
+   the four-entry interface. Set SS/PP to zero when absent. The cross-section
+   object evaluates all six structures for identical charged leptons and
+   rejects the forward Bhabha pole before entering the matrix kernels.
+   Use `matel` or `mat_SMNNLO` for this process; `matsmeft`, `mat_SMaas` and
+   `mat_SMNNLO2` retain their identical-species exclusions. The legacy Bhabha
+   example now uses the shared object. See the
+   [Bhabha workflow](docs/USER_GUIDE.md#sm-bhabha-scattering).
+7. **Revised numerical validation boundaries.** Wilson setters now store
+   values as supplied, including NaN/Inf; selector, generation, Lambda and
+   dependent-solver checks remain. `matsmeft` no longer adds generic
+   finite/positive-s, angular-range or exact-real-Z-pole checks to the SM
+   calculation. Direct callers must respect the selected kernel's domain;
+   tree-level distinct-species amplitudes can use angular endpoints, while
+   loop-box endpoints and mixed-background pole limits still need treatment.
+   NNLO2's bottom/neutrino restrictions are enforced by its off-resonance
+   sectors and no longer apply to its inherited `coeffS()` accessor.
+   Cross-section interfaces retain process, kinematic and unit checks;
+   `DifferentialCrossSection` also rejects a nonfinite final result, while
+   the low-level converter adds no amplitude/result finiteness check.
+   See [numerical limits](docs/KNOWN_ISSUES.md).
+8. **Shared direct Z-vertex shift.** `ZVertexShift` and `directZShift()` are
+   now public in `<griffin/smeft/ff0_smeft.h>`, returning vector and axial
+   corrections together. `deltaSW_smeft()` uses the combined result to avoid
+   calculating the same shifts twice; the separate component helpers remain.
+9. **Updated examples, documentation and tests.** Examples and regression
+   drivers use the new coefficient/current APIs, and `smeft_contact_channels`
+   now prints quark-beam cross sections. Added
+   [`test_smeft_val`](tests/test_smeft_val.cc) for running-to-pole conversions
+   and [`test_bhabha_cross_section`](tests/test_bhabha_cross_section.cc) for
+   analytic QED and photon/Z spin-sum comparisons. Existing tests now cover
+   minimal LO inputs, typed Wilson signatures, Drell–Yan color averaging,
+   neutrino final states and the revised validation behavior. Installed-package
+   checks and the user, migration, architecture and implementation guides
+   have been updated alongside the API.
+
+The GitHub baseline already contained the unified `SMEFTInput` hierarchy,
+template-selected SM precision, partonic/neutrino amplitudes, shared core
+tools, exception reporting and removal of the calculator/setup wrappers.
+It also included the upstream NNLO2 corrections and their 60-point reference
+comparison. Those are retained features; the local changes to generated SM
+expressions and numerical utilities concern current labels and namespace
+usage. See [testing](#testing) for numerical reference coverage.
 
 ## Build and run
 
@@ -154,8 +187,9 @@ and examples enabled, CTest registers it as `test_smeft_matrix_elements`.
 amplitudes for $u\bar u\to\mu^+\mu^-$, $d\bar d\to\tau^+\tau^-$ and
 $\nu_\mu\bar\nu_\mu\to u\bar u$ using the default `mat_SMNNLO`.
 It also shows a same-generation charged-lepton–neutrino contact for which the
-complete amplitude remains unavailable. Quark/neutrino amplitudes do not
-pass through the charged-lepton-only cross-section helpers; see
+complete amplitude remains unavailable. It prints spin/color-averaged partonic
+cross sections for the two quark-beam processes; the neutrino process remains
+amplitude-only. No PDF convolution is applied; see
 [amplitudes and normalization](docs/USER_GUIDE.md#partonic-neutral-current-amplitudes).
 
 `./scripts/run_checks.sh` enables both regression suites, builds the library
@@ -221,14 +255,13 @@ fixtures and tolerances are unchanged by the switch of the public default
 to `mat_SMNNLO`. The matrix-element example tests the default and the other
 precision selections separately.
 
-All **27 tests passed on 1 December 2026** in the Release build after removing
-the integer label constructors and their dedicated compatibility test,
-including the fresh installed-package consumer and both precision-example
-comparisons. All five programs in `examples/legacy/` and `testmatel2` also
-compiled and ran successfully. The checked configuration enables
-`GRIFFIN_BUILD_EXAMPLES` and `GRIFFIN_BUILD_LEGACY_EXAMPLES` in addition to
-`BUILD_TESTING`. An earlier check built and ran the expanded contact/amplitude example,
-returning finite values in all four channels for its three partonic processes.
+All **29 tests passed on 7 December 2026** in a clean Release build, including
+the new supplied-mass and Bhabha tests, both regression suites, the fresh
+installed-package consumer and both precision-example comparisons.
+All six main examples and all five programs in `examples/legacy/` compiled
+and ran successfully. The check used `./scripts/run_checks.sh`, which enables
+`BUILD_TESTING`, `GRIFFIN_BUILD_EXAMPLES`, `GRIFFIN_BUILD_LEGACY_EXAMPLES`,
+`GRIFFIN_NATIVE_REGRESSION` and `GRIFFIN_UPSTREAM_REGRESSION`.
 
 Before the subsequent tree-level-seed change, the Gmu interface cleanup was
 compared with a frozen pre-change build using the same driver. All 99,960
@@ -260,6 +293,12 @@ SM amplitude at zero Wilson coefficients. It also checks contact assembly,
 neutrino chirality and the separate amplitude/cross-section restrictions.
 These checks validate assembly and interface behavior; they are not an
 independent validation of the SM loop kernels.
+
+The [Bhabha cross-section test](tests/test_bhabha_cross_section.cc) checks the
+six-amplitude conversion against the analytic massless QED result and direct
+photon/Z spin sums. It also exercises the SM matrix wrapper. Run
+`./build/release/tests/test_bhabha_cross_section` after building with testing enabled;
+the executable prints a differential-cross-section table in pb.
 
 A separate [independent Jackson comparison](docs/SMEFT_IMPLEMENTATION.md#independent-jackson-amplitude-comparison)
 checked 84,672 full complex amplitudes against an unmodified build of exact

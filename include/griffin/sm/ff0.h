@@ -17,13 +17,13 @@ extern const double I3f[20];
 double az0(Fermion type, const inval& input);
 // tree-level vector Z vertex factors
 double vz0(Fermion type, const inval& input);
-// tree-level Z vertex factors of form 'formt' (Current::vector/Current::axial)
+// tree-level Z vertex factors of form 'formt' (Current::VEC/Current::AXV)
 double z0(Fermion type, Current formt, const inval& input);
 
 // tree-level vector photon vertex factors
 inline double vg0(Fermion type, const inval& input)
 { return -sqrt(4*Pi * input.get(InputPar::al))*Qf[index(type)]; }
-// tree-level photon vertex factors of form 'formt' (Current::vector/Current::axial)
+// tree-level photon vertex factors of form 'formt' (Current::VEC/Current::AXV)
 double g0(Fermion type, Current formt, const inval& input);
 
 // Integer labels used by older main programs forward to the enum interface.

@@ -331,14 +331,14 @@ double FA_SMNNLO::res2bb(void) const
 
 double SW_SMNNLO::res2aasnf(void) const
 {
-  return(-(az0(ftyp,*ival)*zaas(ftyp,Current::vector,*ival)
-          - vz0(ftyp,*ival)*zaas(ftyp,Current::axial,*ival))/sqr(az0(ftyp,*ival))
+  return(-(az0(ftyp,*ival)*zaas(ftyp,Current::VEC,*ival)
+          - vz0(ftyp,*ival)*zaas(ftyp,Current::AXV,*ival))/sqr(az0(ftyp,*ival))
          /(4*fabs(Qf[index(ftyp)])));
 }
 
 double FA_SMNNLO::res2aasnf(void) const
 {
-  return(2*az0(ftyp,*ival)*zaas(ftyp,Current::axial,*ival));
+  return(2*az0(ftyp,*ival)*zaas(ftyp,Current::AXV,*ival));
 }
 
 #include "grids/fa3asff.grid"
@@ -388,8 +388,8 @@ Cplx FV_SMNNLO::result(void) const
 {
   const Cplx axial = fa->result();
   const double weakAngle = realreg(sw->result());
-  double IVf = (az0(ftyp,*ival)*(iz1f(ftyp,Current::vector,*ival)+iz1b(ftyp,Current::vector,*ival))
-	         - vz0(ftyp,*ival)*(iz1f(ftyp,Current::axial,*ival)+iz1b(ftyp,Current::axial,*ival)))
+  double IVf = (az0(ftyp,*ival)*(iz1f(ftyp,Current::VEC,*ival)+iz1b(ftyp,Current::VEC,*ival))
+	         - vz0(ftyp,*ival)*(iz1f(ftyp,Current::AXV,*ival)+iz1b(ftyp,Current::AXV,*ival)))
 		    /sqr(az0(ftyp,*ival));
   double QVf = 1-4*fabs(Qf[index(ftyp)])*weakAngle;
   return(axial*(QVf*QVf + IVf*IVf));

@@ -16,6 +16,8 @@ A. Denner, U. Nierste, R. Scharf, Nucl.Phys.B 367 (1991) 637-656
 
 namespace griffin {
 
+using namespace std;
+
 #define ZERO_LIMIT 1e-14
 #define ZEROS_LIMIT 1e-8
 #define db0 double(0)
@@ -310,11 +312,11 @@ Cplx D0(double ps10, double ps20, double ps30, double ps40, double s12,
     }
     else
     {
-        std::ostringstream message;
+        ostringstream message;
         message << "D0 is not implemented for the squared-mass configuration: msq0="
                 << msq0 << ", msq1=" << msq1 << ", msq2=" << msq2
                 << ", msq3=" << msq3;
-        throw std::domain_error(message.str());
+        throw domain_error(message.str());
     }
 }
 

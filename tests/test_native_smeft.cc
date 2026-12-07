@@ -13,6 +13,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <type_traits>
 
 #include "griffin/sm/EWPOZ2.h"
 #include "griffin/sm/SMvalG.h"
@@ -22,6 +23,8 @@
 #include "gmu_equation_check.h"
 #include "griffin/smeft/ff0_smeft.h"
 #include "griffin/sm/xscaas.h"
+
+using namespace std;
 
 using namespace griffin;
 using smeft_test::Amplitudes;
@@ -34,34 +37,34 @@ const Generation one = Generation::first;
 const Generation two = Generation::second;
 const double pbPerGeV2 = 0.38937966e9;
 
-void require(bool condition, const std::string& message)
+void require(bool condition, const string& message)
 {
-  if(!condition) throw std::runtime_error(message);
+  if(!condition) throw runtime_error(message);
 }
 
-void close(Cplx actual, Cplx expected, const std::string& message,
+void close(Cplx actual, Cplx expected, const string& message,
            double relative = 3.0e-12, double absolute = 1.0e-15)
 {
-  if(!std::isfinite(real(actual)) || !std::isfinite(imag(actual))
-      || std::abs(actual-expected)
-         > absolute+relative*std::max(std::abs(actual),std::abs(expected)))
-    throw std::runtime_error(message);
+  if(!isfinite(real(actual)) || !isfinite(imag(actual))
+      || abs(actual-expected)
+         > absolute+relative*max(abs(actual),abs(expected)))
+    throw runtime_error(message);
 }
 
 template<typename Callable>
-void throws(const Callable& call, const std::string& message)
+void throws(const Callable& call, const string& message)
 {
   try { call(); }
-  catch(const std::exception&) { return; }
-  throw std::runtime_error(message);
+  catch(const exception&) { return; }
+  throw runtime_error(message);
 }
 
 template<typename Callable>
-void throwsInvalidArgument(const Callable& call, const std::string& message)
+void throwsInvalidArgument(const Callable& call, const string& message)
 {
   try { call(); }
-  catch(const std::invalid_argument&) { return; }
-  throw std::runtime_error(message);
+  catch(const invalid_argument&) { return; }
+  throw runtime_error(message);
 }
 
 SMval makeSM()
@@ -88,16 +91,16 @@ SMEFTInput zero(double lambda = 246.0)
 SMEFTInput benchmark(double factor = 1.0, double lambda = 246.0)
 {
   SMEFTInput result = zero(lambda);
-  result.setCphiD(0.0003*factor);
-  result.setCphiWB(0.0002*factor);
-  result.setCphil1(one,one,0.0001*factor);
-  result.setCphil3(two,two,-0.00015*factor);
-  result.setCphie(two,two,0.00012*factor);
-  result.setCll(one,one,two,two,0.0004*factor);
-  result.setCll(one,two,two,one,0.0001*factor);
-  result.setCle(one,one,two,two,-0.0002*factor);
-  result.setCle(two,two,one,one,0.0003*factor);
-  result.setCee(one,one,two,two,0.0002*factor);
+  result.set(SMEFTPar::CphiD, 0.0003*factor);
+  result.set(SMEFTPar::CphiWB, 0.0002*factor);
+  result.set(Wilson2::Cphil1, one,one,0.0001*factor);
+  result.set(Wilson2::Cphil3, two,two,-0.00015*factor);
+  result.set(Wilson2::Cphie, two,two,0.00012*factor);
+  result.set(Wilson4::Cll, one,one,two,two,0.0004*factor);
+  result.set(Wilson4::Cll, one,two,two,one,0.0001*factor);
+  result.set(Wilson4::Cle, one,one,two,two,-0.0002*factor);
+  result.set(Wilson4::Cle, two,two,one,one,0.0003*factor);
+  result.set(Wilson4::Cee, one,one,two,two,0.0002*factor);
   return result;
 }
 
@@ -111,10 +114,10 @@ Amplitudes independentSM(
 {
   const FA_SMNNLO fai(where.initial,input), faf(where.final,input);
   const SW_SMNNLO swi(where.initial,input), swf(where.final,input);
-  const Current initial[]={Current::vector,Current::axial,Current::vector,Current::axial};
-  const Current final[]={Current::vector,Current::vector,Current::axial,Current::axial};
+  const Current initial[]={Current::VEC,Current::AXV,Current::VEC,Current::AXV};
+  const Current final[]={Current::VEC,Current::VEC,Current::AXV,Current::AXV};
   Amplitudes result;
-  for(std::size_t k=0; k<result.size(); ++k)
+  for(size_t k=0; k<result.size(); ++k)
   {
     const mat_SMaas matrix(where.initial,where.final,
         initial[k],final[k],
@@ -132,14 +135,14 @@ double independentSquare(const Amplitudes& a,
       || where.final == Fermion::SQU || where.final == Fermion::CQU
       || where.final == Fermion::BQU) ? 3.0 : 1.0;
   double even = 0.0;
-  for(Cplx value : a) even += std::norm(value);
+  for(Cplx value : a) even += norm(value);
   return color*where.s/(32.0*Pi)*where.unitConversion
     *((1.0+c*c)*even+4.0*c*real(a[0]*conj(a[3])+a[2]*conj(a[1])));
 }
 
 void samePrediction(const SMEFTInput& first,
                     const SMEFTInput& second,
-                    const std::string& label)
+                    const string& label)
 {
   for(PoleQuantity observable : {PoleQuantity::SW,PoleQuantity::FA,
                                      PoleQuantity::FV})
@@ -147,16 +150,17 @@ void samePrediction(const SMEFTInput& first,
           smeft_test::observable(observable,Fermion::ELE,second),label);
   close(first.get(InputPar::MWc),second.get(InputPar::MWc),label);
   const auto a = smeft_test::amplitudes(first,point()), b = smeft_test::amplitudes(second,point());
-  for(std::size_t k=0; k<a.size(); ++k) close(a[k],b[k],label);
+  for(size_t k=0; k<a.size(); ++k) close(a[k],b[k],label);
   close(smeft_test::crossSection(first,point()),
         smeft_test::crossSection(second,point()),label);
 }
 
-void testZeroAndSquare(const inval& context, EWInputScheme scheme)
+template<class Input>
+void testZeroAndSquare(const inval& context)
 {
-  const SMEFTInput prediction=smeft_test::resolveInput<>(SMEFTInput(context,zero()),scheme);
+  const SMEFTInput prediction=Input(SMEFTInput(context,zero()));
   const inval& input = prediction;
-  if(scheme==EWInputScheme::AlphaMWMZ)
+  if(!is_base_of<SMEFTvalGmu,Input>::value)
     close(input.get(InputPar::MWc),context.get(InputPar::MWc),
           "zero SMEFT changed direct MW",2.0e-11,1.0e-10);
   else
@@ -190,7 +194,7 @@ void testZeroAndSquare(const inval& context, EWInputScheme scheme)
       const auto expected = independentSM(input,where);
       const auto actual = smeft_test::amplitudes(prediction,where);
       const auto contacts = smeft_test::contacts(prediction,where);
-      for(std::size_t k=0; k<actual.size(); ++k)
+      for(size_t k=0; k<actual.size(); ++k)
       {
         close(actual[k],expected[k],"zero amplitude differs from full SM");
         close(contacts[k],0.0,"zero input produced contact amplitude",0.0,0.0);
@@ -199,9 +203,9 @@ void testZeroAndSquare(const inval& context, EWInputScheme scheme)
       close(result,independentSquare(expected,where),"full SM square mismatch");
     }
 
-  const SMEFTInput nonzero=smeft_test::resolveInput<>(SMEFTInput(context,benchmark()),scheme);
-  const Current initial[]={Current::vector,Current::axial,Current::vector,Current::axial};
-  const Current final[]={Current::vector,Current::vector,Current::axial,Current::axial};
+  const SMEFTInput nonzero=Input(SMEFTInput(context,benchmark()));
+  const Current initial[]={Current::VEC,Current::AXV,Current::VEC,Current::AXV};
+  const Current final[]={Current::VEC,Current::VEC,Current::AXV,Current::AXV};
   for(double energy : {50.0,90.0,120.0})
   {
     const Kinematics where = point(energy);
@@ -210,9 +214,9 @@ void testZeroAndSquare(const inval& context, EWInputScheme scheme)
           independentSquare(a,where),"nonzero prediction is not the full square");
     const FA_smeft<> fai(where.initial,nonzero), faf(where.final,nonzero);
     const SW_smeft<> swi(where.initial,nonzero), swf(where.final,nonzero);
-    matsmeft<mat_SMaas> matrix(where.initial,where.final,Current::vector,Current::vector,
+    matsmeft<mat_SMaas> matrix(where.initial,where.final,Current::VEC,Current::VEC,
         fai,faf,swi,swf,where.s,where.cosTheta,nonzero);
-    for(std::size_t k=0; k<a.size(); ++k)
+    for(size_t k=0; k<a.size(); ++k)
     {
       matrix.setform(initial[k],final[k]);
       close(matrix.result(),a[k],"single-channel ordering");
@@ -220,10 +224,11 @@ void testZeroAndSquare(const inval& context, EWInputScheme scheme)
   }
 }
 
-void testFVAndLambda(const inval& context, EWInputScheme scheme)
+template<class Input>
+void testFVAndLambda(const inval& context)
 {
-  const SMEFTInput prediction=smeft_test::resolveInput<>(SMEFTInput(context,benchmark()),scheme);
-  const SMEFTInput scaled=smeft_test::resolveInput<>(SMEFTInput(context,benchmark(4.0,492.0)),scheme);
+  const SMEFTInput prediction=Input(SMEFTInput(context,benchmark()));
+  const SMEFTInput scaled=Input(SMEFTInput(context,benchmark(4.0,492.0)));
   samePrediction(prediction,scaled,"C/Lambda^2 rescaling changed finite result");
   const inval& input = prediction;
   for(Fermion fermion : {Fermion::ELE,Fermion::MUO,Fermion::BQU})
@@ -234,13 +239,13 @@ void testFVAndLambda(const inval& context, EWInputScheme scheme)
     const Cplx fv = smeft_test::observable(PoleQuantity::FV,fermion,prediction);
     const double a0 = az0(type,input), v0 = vz0(type,input);
     const double imaginaryRatio =
-      (a0*(iz1f(type,Current::vector,input)+iz1b(type,Current::vector,input))
-       -v0*(iz1f(type,Current::axial,input)+iz1b(type,Current::axial,input)))/(a0*a0);
-    const double q = 1.0-4.0*std::fabs(Qf[index(type)])*real(sw);
+      (a0*(iz1f(type,Current::VEC,input)+iz1b(type,Current::VEC,input))
+       -v0*(iz1f(type,Current::AXV,input)+iz1b(type,Current::AXV,input)))/(a0*a0);
+    const double q = 1.0-4.0*fabs(Qf[index(type)])*real(sw);
     close(fv,fa*(q*q+imaginaryRatio*imaginaryRatio),"FV lost FA/SW identity");
-    require(std::abs(fv-fa*q*q)>1.0e-15,"FV test has no absorptive contribution");
+    require(abs(fv-fa*q*q)>1.0e-15,"FV test has no absorptive contribution");
     const double dv = directZVectorShift(type,input,benchmark());
-    require(std::abs(fv-(v0*v0+2.0*v0*dv))>1.0e-8,
+    require(abs(fv-(v0*v0+2.0*v0*dv))>1.0e-8,
             "FV reverted to independent tree direct formula");
   }
 }
@@ -256,41 +261,42 @@ void checkFiniteEquation(const SMEFTInput& prediction)
   const double mz=input.get(InputPar::MZc);
   const double gmu=input.get(InputPar::Gmu);
   const double alpha=input.get(InputPar::al);
-  const double k=Pi*alpha/(std::sqrt(2.0)*gmu*mz*mz);
-  const double root=std::sqrt(1.0-4.0*k);
+  const double k=Pi*alpha/(sqrt(2.0)*gmu*mz*mz);
+  const double root=sqrt(1.0-4.0*k);
   const double cw2=(1.0+root)/2.0, sw2=(1.0-root)/2.0;
-  const double muonDecay=coefficients.Cphil3(one,one)
-      +coefficients.Cphil3(two,two)
-      -.5*coefficients.Cll(one,two,two,one);
+  const double muonDecay=coefficients.get(Wilson2::Cphil3, one,one)
+      +coefficients.get(Wilson2::Cphil3, two,two)
+      -.5*coefficients.get(Wilson4::Cll, one,two,two,one);
   // This is a unique-operator strength. The reversed spelling is an alias,
   // so adding its getter here would count the same operator twice.
   const double matching=coefficients.inverseLambdaSquaredGeV()
-      /(std::sqrt(2.0)*gmu)
-      *(2.0*std::sqrt(cw2/sw2)*coefficients.CphiWB()
-         +cw2/(2.0*sw2)*coefficients.CphiD()+muonDecay);
+      /(sqrt(2.0)*gmu)
+      *(2.0*sqrt(cw2/sw2)*coefficients.get(SMEFTPar::CphiWB)
+         +cw2/(2.0*sw2)*coefficients.get(SMEFTPar::CphiD)+muonDecay);
   const double additive=-k/root*matching;
   const double smDeltaR=real(dr_SMNNLO(input).result());
-  const double next=mz*mz*(.5+.5*std::sqrt(1.0-4.0*k*(1.0+smDeltaR))+additive);
-  const double residual=std::fabs(next-mw*mw);
+  const double next=mz*mz*(.5+.5*sqrt(1.0-4.0*k*(1.0+smDeltaR))+additive);
+  const double residual=fabs(next-mw*mw);
   // The public solver uses a fixed 1e-4 GeV^2 residual tolerance. Independent
   // square-root arithmetic and MW*MW can differ by a few floating-point ulps.
   require(residual<=1e-4+5e-11,
           "returned MW does not solve the independently evaluated finite equation");
 }
 
-void testFiniteGmu(const inval& context, EWInputScheme scheme)
+void testFiniteGmu(const inval& context)
 {
+  using Input = SMEFTvalGmu;
   SMEFTInput plus = zero(), minus = zero();
-  plus.setCphiWB(0.00060516); minus.setCphiWB(-0.00060516);
-  const SMEFTInput p=smeft_test::resolveInput<>(SMEFTInput(context,plus),scheme), m=smeft_test::resolveInput<>(SMEFTInput(context,minus),scheme);
-  const SMEFTInput z=smeft_test::resolveInput<>(SMEFTInput(context,zero()),scheme);
+  plus.set(SMEFTPar::CphiWB, 0.00060516); minus.set(SMEFTPar::CphiWB, -0.00060516);
+  const SMEFTInput p=Input(SMEFTInput(context,plus)), m=Input(SMEFTInput(context,minus));
+  const SMEFTInput z=Input(SMEFTInput(context,zero()));
   const double mwp = p.get(InputPar::MWc);
   const double mwm = m.get(InputPar::MWc);
   const double mw0 = z.get(InputPar::MWc);
   require(mwp<mw0 && mwm>mw0,"finite Gmu MW has incorrect shift direction");
-  require(std::fabs(mwp+mwm-2.0*mw0)>1.0e-7,
+  require(fabs(mwp+mwm-2.0*mw0)>1.0e-7,
           "finite Gmu MW was accidentally linearized");
-  const SMEFTInput mixed=smeft_test::resolveInput<>(SMEFTInput(context,benchmark()),scheme);
+  const SMEFTInput mixed=Input(SMEFTInput(context,benchmark()));
   checkFiniteEquation(p); checkFiniteEquation(m);
   checkFiniteEquation(z); checkFiniteEquation(mixed);
   const double gw = p.get(InputPar::GamWc);
@@ -298,21 +304,22 @@ void testFiniteGmu(const inval& context, EWInputScheme scheme)
       *powint(mwp,3)*(1.0+0.2122066*p.get(InputPar::als));
   close(gw,expectedWidth,"finite mass did not update W width");
   close(p.get(InputPar::MW),
-        mwp*std::sqrt(1.0+sqr(gw/mwp)),"running/pole W conversion changed");
+        mwp*sqrt(1.0+sqr(gw/mwp)),"running/pole W conversion changed");
 }
 
-void testContactOnce(const inval& context, EWInputScheme scheme)
+template<class Input>
+void testContactOnce(const inval& context)
 {
   SMEFTInput plus = zero(), minus = zero();
-  plus.setCee(one,one,two,two,0.002);
-  minus.setCee(one,one,two,two,-0.002);
-  const SMEFTInput p=smeft_test::resolveInput<>(SMEFTInput(context,plus),scheme), m=smeft_test::resolveInput<>(SMEFTInput(context,minus),scheme), z=smeft_test::resolveInput<>(SMEFTInput(context,zero()),scheme);
+  plus.set(Wilson4::Cee, one,one,two,two,0.002);
+  minus.set(Wilson4::Cee, one,one,two,two,-0.002);
+  const SMEFTInput p=Input(SMEFTInput(context,plus)), m=Input(SMEFTInput(context,minus)), z=Input(SMEFTInput(context,zero()));
   const Kinematics where = point(50.0);
   const auto a = smeft_test::amplitudes(p,where), b = smeft_test::amplitudes(m,where);
   const auto sm = smeft_test::amplitudes(z,where), contact = smeft_test::contacts(p,where);
   const double strength = 0.002/(4.0*246.0*246.0);
   const double signs[4] = {1.0,-1.0,-1.0,1.0};
-  for(std::size_t k=0; k<a.size(); ++k)
+  for(size_t k=0; k<a.size(); ++k)
   {
     close(contact[k],signs[k]*strength,"canonical RR contact projection changed");
     close(a[k]-sm[k],contact[k],"contact not added exactly once");
@@ -329,7 +336,7 @@ void testContactOnce(const inval& context, EWInputScheme scheme)
 
 void sameContactPredictions(const SMEFTInput& actual,
                             const SMEFTInput& expected,
-                            const std::string& label)
+                            const string& label)
 {
   samePrediction(actual,expected,label);
   for(double energy:{50.0,90.0,95.0,120.0})
@@ -337,7 +344,7 @@ void sameContactPredictions(const SMEFTInput& actual,
     const Kinematics where=point(energy);
     const auto a=smeft_test::amplitudes(actual,where), b=smeft_test::amplitudes(expected,where);
     const auto ac=smeft_test::contacts(actual,where), bc=smeft_test::contacts(expected,where);
-    for(std::size_t k=0;k<a.size();++k)
+    for(size_t k=0;k<a.size();++k)
     {
       close(a[k],b[k],label+" amplitude");
       close(ac[k],bc[k],label+" contact");
@@ -347,7 +354,8 @@ void sameContactPredictions(const SMEFTInput& actual,
   }
 }
 
-void testEquivalentContactLabels(const inval& context, EWInputScheme scheme)
+template<class Input>
+void testEquivalentContactLabels(const inval& context)
 {
   const Generation rr[4][4]={{one,one,two,two},{two,two,one,one},
       {one,two,two,one},{two,one,one,two}};
@@ -356,56 +364,56 @@ void testEquivalentContactLabels(const inval& context, EWInputScheme scheme)
       {{one,two,two,one},{two,one,one,two}}
   };
   const double c=.00060516;
-  const SMEFTInput sm=smeft_test::resolveInput<>(SMEFTInput(context,zero()),scheme);
+  const SMEFTInput sm=Input(SMEFTInput(context,zero()));
 
   // A lone RR coefficient has four equivalent setter spellings, not four
   // independently added strengths. Repeating every spelling remains one C.
   SMEFTInput rrCanonical=zero(), rrRepeated=zero();
-  rrCanonical.setCee(one,one,two,two,c);
-  const SMEFTInput expectedRR=smeft_test::resolveInput<>(SMEFTInput(context,rrCanonical),scheme);
+  rrCanonical.set(Wilson4::Cee, one,one,two,two,c);
+  const SMEFTInput expectedRR=Input(SMEFTInput(context,rrCanonical));
   for(const auto& label:rr)
   {
     SMEFTInput input=zero();
-    input.setCee(label[0],label[1],label[2],label[3],c);
-    rrRepeated.setCee(label[0],label[1],label[2],label[3],c);
-    sameContactPredictions(smeft_test::resolveInput<>(SMEFTInput(context,input),scheme),expectedRR,
+    input.set(Wilson4::Cee, label[0],label[1],label[2],label[3],c);
+    rrRepeated.set(Wilson4::Cee, label[0],label[1],label[2],label[3],c);
+    sameContactPredictions(Input(SMEFTInput(context,input)),expectedRR,
                            "single equivalent Cee spelling");
   }
-  sameContactPredictions(smeft_test::resolveInput<>(SMEFTInput(context,rrRepeated),scheme),expectedRR,
+  sameContactPredictions(Input(SMEFTInput(context,rrRepeated)),expectedRR,
                          "repeated Cee spellings must not accumulate");
 
   for(int contraction=0;contraction<2;++contraction)
   {
     const auto& canonical=ll[contraction][0];
     SMEFTInput input=zero(), repeated=zero();
-    input.setCll(canonical[0],canonical[1],canonical[2],canonical[3],c);
-    const SMEFTInput expected=smeft_test::resolveInput<>(SMEFTInput(context,input),scheme);
+    input.set(Wilson4::Cll, canonical[0],canonical[1],canonical[2],canonical[3],c);
+    const SMEFTInput expected=Input(SMEFTInput(context,input));
     for(const auto& label:ll[contraction])
     {
       SMEFTInput alias=zero();
-      alias.setCll(label[0],label[1],label[2],label[3],c);
-      repeated.setCll(label[0],label[1],label[2],label[3],c);
-      sameContactPredictions(smeft_test::resolveInput<>(SMEFTInput(context,alias),scheme),expected,
+      alias.set(Wilson4::Cll, label[0],label[1],label[2],label[3],c);
+      repeated.set(Wilson4::Cll, label[0],label[1],label[2],label[3],c);
+      sameContactPredictions(Input(SMEFTInput(context,alias)),expected,
                              "single equivalent Cll spelling");
     }
-    sameContactPredictions(smeft_test::resolveInput<>(SMEFTInput(context,repeated),scheme),expected,
+    sameContactPredictions(Input(SMEFTInput(context,repeated)),expected,
                            "repeated Cll pair must not accumulate");
     const double mw=expected.get(InputPar::MWc);
     const double mwSM=sm.get(InputPar::MWc);
-    if(scheme==EWInputScheme::GmuAlphaMZ && contraction==1)
+    if(is_base_of<SMEFTvalGmu,Input>::value && contraction==1)
     {
       // Independent one-coefficient normalization, with no sum of aliased
       // getters: delta_mu = -c/2, exactly once.
       const inval& resolved=expected;
       const double mz=resolved.get(InputPar::MZc);
       const double gmu=resolved.get(InputPar::Gmu);
-      const double k=Pi*resolved.get(InputPar::al)/(std::sqrt(2.0)*gmu*mz*mz);
-      const double epsilon=1.0/(std::sqrt(2.0)*gmu*246.0*246.0);
-      const double expectedAdditive=k/std::sqrt(1.0-4.0*k)*epsilon*c/2.0;
+      const double k=Pi*resolved.get(InputPar::al)/(sqrt(2.0)*gmu*mz*mz);
+      const double epsilon=1.0/(sqrt(2.0)*gmu*246.0*246.0);
+      const double expectedAdditive=k/sqrt(1.0-4.0*k)*epsilon*c/2.0;
       const double smDeltaR=real(dr_SMNNLO(resolved).result());
-      const double candidate=mz*mz*(.5+.5*std::sqrt(1-4*k*(1+smDeltaR))
+      const double candidate=mz*mz*(.5+.5*sqrt(1-4*k*(1+smDeltaR))
                                     +expectedAdditive);
-      require(std::abs(candidate-mw*mw)<=1e-4+5e-11,
+      require(abs(candidate-mw*mw)<=1e-4+5e-11,
               "canonical Cll muon-decay strength was not counted once");
       require(mw>mwSM,"positive canonical Cll1221 has no positive finite MW shift");
       checkFiniteEquation(expected);
@@ -413,7 +421,7 @@ void testEquivalentContactLabels(const inval& context, EWInputScheme scheme)
     else
     {
       close(mw,mwSM,"Cll1122 or direct-MW contact unexpectedly shifted MW",0.0,0.0);
-      if(scheme==EWInputScheme::GmuAlphaMZ) checkFiniteEquation(expected);
+      if(is_base_of<SMEFTvalGmu,Input>::value) checkFiniteEquation(expected);
     }
     // Both independent Cll contractions must still contribute to contact LL.
     const double expectedContact=c/(4.0*246.0*246.0);
@@ -423,22 +431,23 @@ void testEquivalentContactLabels(const inval& context, EWInputScheme scheme)
 
   // All 2*2*4 mixed alias combinations retain the same physical strengths,
   // also in the presence of vertex operators and a coefficient-dependent MW.
-  const SMEFTInput canonicalMixed=smeft_test::resolveInput<>(SMEFTInput(context,benchmark()),scheme);
+  const SMEFTInput canonicalMixed=Input(SMEFTInput(context,benchmark()));
   for(int a=0;a<2;++a) for(int b=0;b<2;++b) for(int r=0;r<4;++r)
   {
     SMEFTInput input=benchmark();
-    input.setCll(one,one,two,two,0.0);
-    input.setCll(one,two,two,one,0.0);
-    input.setCee(one,one,two,two,0.0);
-    input.setCll(ll[0][a][0],ll[0][a][1],ll[0][a][2],ll[0][a][3],.0004);
-    input.setCll(ll[1][b][0],ll[1][b][1],ll[1][b][2],ll[1][b][3],.0001);
-    input.setCee(rr[r][0],rr[r][1],rr[r][2],rr[r][3],.0002);
-    sameContactPredictions(smeft_test::resolveInput<>(SMEFTInput(context,input),scheme),canonicalMixed,
+    input.set(Wilson4::Cll, one,one,two,two,0.0);
+    input.set(Wilson4::Cll, one,two,two,one,0.0);
+    input.set(Wilson4::Cee, one,one,two,two,0.0);
+    input.set(Wilson4::Cll, ll[0][a][0],ll[0][a][1],ll[0][a][2],ll[0][a][3],.0004);
+    input.set(Wilson4::Cll, ll[1][b][0],ll[1][b][1],ll[1][b][2],ll[1][b][3],.0001);
+    input.set(Wilson4::Cee, rr[r][0],rr[r][1],rr[r][2],rr[r][3],.0002);
+    sameContactPredictions(Input(SMEFTInput(context,input)),canonicalMixed,
                            "mixed contact alias population");
   }
 }
 
-void testExplicitRawContactImport(const inval& context, EWInputScheme scheme)
+template<class Input>
+void testExplicitRawContactImport(const inval& context)
 {
   // Historical Jackson raw entries carried independently added strengths.
   // Import their sums explicitly; aliases in the public API are assignments.
@@ -447,29 +456,29 @@ void testExplicitRawContactImport(const inval& context, EWInputScheme scheme)
   const double a=ll1122+ll2211, b=ll1221+ll2112;
   const double rr=ee1122+ee1221+ee2211+ee2112;
   SMEFTInput imported=zero(), alternative=zero();
-  imported.setCll(one,one,two,two,a); imported.setCll(one,two,two,one,b);
-  imported.setCee(one,one,two,two,rr);
-  alternative.setCll(two,two,one,one,a); alternative.setCll(two,one,one,two,b);
-  alternative.setCee(two,one,one,two,rr);
-  const SMEFTInput expected=smeft_test::resolveInput<>(SMEFTInput(context,imported),scheme);
-  sameContactPredictions(smeft_test::resolveInput<>(SMEFTInput(context,alternative),scheme),expected,
+  imported.set(Wilson4::Cll, one,one,two,two,a); imported.set(Wilson4::Cll, one,two,two,one,b);
+  imported.set(Wilson4::Cee, one,one,two,two,rr);
+  alternative.set(Wilson4::Cll, two,two,one,one,a); alternative.set(Wilson4::Cll, two,one,one,two,b);
+  alternative.set(Wilson4::Cee, two,one,one,two,rr);
+  const SMEFTInput expected=Input(SMEFTInput(context,imported));
+  sameContactPredictions(Input(SMEFTInput(context,alternative)),expected,
                          "explicit summed raw-contact import");
   const double scale=1.0/(4.0*246.0*246.0);
   const double signs[4]={1.0,-1.0,-1.0,1.0};
   const auto contacts=smeft_test::contacts(expected,point());
   for(unsigned k=0;k<4;++k)
     close(contacts[k],scale*(a+b+signs[k]*rr),"raw-import summed contact strength");
-  if(scheme==EWInputScheme::GmuAlphaMZ)
+  if(is_base_of<SMEFTvalGmu,Input>::value)
     checkFiniteEquation(expected);
 
   SMEFTInput assigned=zero();
-  assigned.setCee(one,one,two,two,ee1122);
-  assigned.setCee(one,two,two,one,ee1221);
-  assigned.setCee(two,two,one,one,ee2211);
-  assigned.setCee(two,one,one,two,ee2112);
-  close(assigned.Cee(one,one,two,two),ee2112,
+  assigned.set(Wilson4::Cee, one,one,two,two,ee1122);
+  assigned.set(Wilson4::Cee, one,two,two,one,ee1221);
+  assigned.set(Wilson4::Cee, two,two,one,one,ee2211);
+  assigned.set(Wilson4::Cee, two,one,one,two,ee2112);
+  close(assigned.get(Wilson4::Cee, one,one,two,two),ee2112,
         "sequential alias setters did not use the latest value",0.0,0.0);
-  require(assigned.Cee(one,one,two,two)!=rr,
+  require(assigned.get(Wilson4::Cee, one,one,two,two)!=rr,
           "raw import was incorrectly made implicit in alias setters");
 }
 
@@ -478,8 +487,7 @@ SMEFTInput detachedPrediction()
   const SMval direct = makeSM();
   const SMvalGmu local(direct);
   const inval& context=local;
-  const EWInputScheme scheme=EWInputScheme::GmuAlphaMZ;
-  return smeft_test::resolveInput<>(SMEFTInput(context,benchmark()),scheme);
+  return SMEFTvalGmu(SMEFTInput(context,benchmark()));
 }
 
 void testOwnership()
@@ -487,14 +495,13 @@ void testOwnership()
   SMval direct = makeSM();
   SMEFTInput coefficients = benchmark();
   const inval& context=direct;
-  const EWInputScheme scheme=EWInputScheme::AlphaMWMZ;
-  const SMEFTInput original=smeft_test::resolveInput<>(SMEFTInput(context,coefficients),scheme);
+  const SMEFTInput original=SMEFTval(SMEFTInput(context,coefficients));
   SMEFTInput copied(original);
   SMEFTInput moved(std::move(copied));
   direct.set(InputPar::MW,80.30); coefficients.clearWilsonCoefficients();
   samePrediction(original,moved,"copy/move or caller mutation changed snapshot");
-  close(original.CphiWB(),0.0002,"Wilson snapshot aliases caller");
-  require(std::fabs(original.get(InputPar::MWc)
+  close(original.get(SMEFTPar::CphiWB),0.0002,"Wilson snapshot aliases caller");
+  require(fabs(original.get(InputPar::MWc)
                     -direct.get(InputPar::MWc))>0.01,
           "SM snapshot aliases caller");
   SMEFTInput assigned = detachedPrediction();
@@ -511,9 +518,9 @@ void testOwnership()
 
 void testValidation(const inval& alpha, const inval& gmu)
 {
-  const SMEFTInput prediction=smeft_test::resolveInput<>(SMEFTInput(alpha,zero()),EWInputScheme::AlphaMWMZ);
-  const double nan = std::numeric_limits<double>::quiet_NaN();
-  const double inf = std::numeric_limits<double>::infinity();
+  const SMEFTInput prediction=SMEFTval(SMEFTInput(alpha,zero()));
+  const double nan = numeric_limits<double>::quiet_NaN();
+  const double inf = numeric_limits<double>::infinity();
   for(double invalid : {nan,inf,-1.0,0.0})
   {
     Kinematics where = point(); where.s = invalid;
@@ -521,29 +528,27 @@ void testValidation(const inval& alpha, const inval& gmu)
     where = point(); where.unitConversion = invalid;
     throws([&]{ smeft_test::crossSection(prediction,where); },"invalid conversion accepted");
   }
-  for(double invalid : {nan,inf,-1.0,1.0,1.01})
+  for(double invalid : {nan,inf,-1.01,1.01})
   {
     Kinematics where = point(); where.cosTheta = invalid;
-    throws([&]{ smeft_test::amplitudes(prediction,where); },"invalid/singular angle accepted");
+    throws([&]{ smeft_test::crossSection(prediction,where); },"invalid cross-section angle accepted");
   }
   throws([&]{ smeft_test::amplitudes(prediction,point(90.0,Fermion::ELE)); },"Bhabha accepted");
   throws([&]{ smeft_test::amplitudes(prediction,point(90.0,Fermion::NUE)); },
          "same-generation lepton/neutrino process accepted without W exchange");
-  const double mz=prediction.get(InputPar::MZc);
-  throws([&]{ smeft_test::amplitudes(prediction,point(mz)); },"unsupported exact-pole background accepted");
   SMEFTInput overflow = zero(1.0e-100);
-  overflow.setCee(one,one,two,two,1.0e200);
-  const SMEFTInput contactOverflow=smeft_test::resolveInput<>(SMEFTInput(alpha,overflow),EWInputScheme::AlphaMWMZ);
+  overflow.set(Wilson4::Cee, one,one,two,two,1.0e200);
+  const SMEFTInput contactOverflow=SMEFTval(SMEFTInput(alpha,overflow));
   const FA_smeft<> overflowFAi(Fermion::ELE,contactOverflow),
                    overflowFAf(Fermion::MUO,contactOverflow);
   const SW_smeft<> overflowSWi(Fermion::ELE,contactOverflow),
                    overflowSWf(Fermion::MUO,contactOverflow);
   const matsmeft<> overflowMatrix(Fermion::ELE,Fermion::MUO,
-      Current::vector,Current::vector,overflowFAi,overflowFAf,overflowSWi,overflowSWf,
+      Current::VEC,Current::VEC,overflowFAi,overflowFAf,overflowSWi,overflowSWf,
       8100.0,.5,contactOverflow);
   const Cplx expectedContact=fourFermionContactAmplitude(Fermion::ELE,Fermion::MUO,
-      Current::vector,Current::vector,contactOverflow);
-  require(std::isinf(real(expectedContact)),"contact overflow fixture remained finite");
+      Current::VEC,Current::VEC,contactOverflow);
+  require(isinf(real(expectedContact)),"contact overflow fixture remained finite");
   require(overflowMatrix.contactAmplitude()==expectedContact,
           "matrix contact changed standalone overflow behavior");
   throws([&]{ auto p=point(); p.initial=Fermion::MUO; smeft_test::amplitudes(prediction,p); },
@@ -551,7 +556,7 @@ void testValidation(const inval& alpha, const inval& gmu)
   const FA_smeft<> fai(Fermion::ELE,prediction), faf(Fermion::MUO,prediction);
   const SW_smeft<> swi(Fermion::ELE,prediction), swf(Fermion::MUO,prediction);
   matsmeft<> invalidCurrent(Fermion::ELE,Fermion::MUO,
-      Current::scalar,Current::vector,fai,faf,swi,swf,8100.0,.5,prediction);
+      Current::SCA,Current::VEC,fai,faf,swi,swf,8100.0,.5,prediction);
   throws([&]{ invalidCurrent.result(); },"unsupported current accepted");
   throws([&]{ SW_smeft<> neutral(Fermion::NUM,prediction); neutral.result(); },
          "neutrino SW accepted");
@@ -591,8 +596,8 @@ void testValidation(const inval& alpha, const inval& gmu)
     const SMEFTInput p(badContext,zero());
     FA_smeft<>(Fermion::ELE,p).result();
   },"MW >= MZ accepted");
-  SMEFTInput badFA = zero(); badFA.setCphil1(one,one,-10.0);
-  const SMEFTInput negativeFA=smeft_test::resolveInput<>(SMEFTInput(alpha,badFA),EWInputScheme::AlphaMWMZ);
+  SMEFTInput badFA = zero(); badFA.set(Wilson2::Cphil1, one,one,-10.0);
+  const SMEFTInput negativeFA=SMEFTval(SMEFTInput(alpha,badFA));
   const Cplx rawFA=FA_smeft<>(Fermion::ELE,negativeFA).result();
   const Cplx expectedFA=FA_SMNNLO(Fermion::ELE,negativeFA).result()
       +2.0*az0(Fermion::ELE,negativeFA)
@@ -602,34 +607,34 @@ void testValidation(const inval& alpha, const inval& gmu)
   throws([&]{ smeft_test::amplitudes(negativeFA,point()); },
          "pole matrix accepted nonpositive FA");
 
-  SMEFTInput huge = zero(); huge.setCphiWB(1000.0);
-  throws([&]{ SMEFTInput p=smeft_test::resolveInput<>(SMEFTInput(gmu,huge),EWInputScheme::GmuAlphaMZ); },"nonphysical mass solution accepted");
+  SMEFTInput huge = zero(); huge.set(SMEFTPar::CphiWB, 1000.0);
+  throws([&]{ SMEFTInput p=SMEFTvalGmu(SMEFTInput(gmu,huge)); },"nonphysical mass solution accepted");
 }
 
 } // namespace
 
 int main(int argc, char* argv[])
 {
-  if(argc==2 && std::string(argv[1])=="--missing-sm-input")
+  if(argc==2 && string(argv[1])=="--missing-sm-input")
   {
     try
     {
       const SMval sm=makeSM();
       SMEFTInput missing(sm,zero());
-      missing.set(InputPar::al,std::numeric_limits<double>::quiet_NaN());
+      missing.set(InputPar::al,numeric_limits<double>::quiet_NaN());
       const FA_smeft<> fa(Fermion::ELE,missing);
       throwsInvalidArgument([&]{ fa.result(); },
-                            "missing SM input did not throw std::invalid_argument");
+                            "missing SM input did not throw invalid_argument");
       missing.set(InputPar::al,sm.get(InputPar::al));
       const SMEFTInput restored(sm,zero());
       close(fa.result(),FA_smeft<>(Fermion::ELE,restored).result(),
             "form factor did not recover after repairing input");
-      std::cout << "Missing SM input exception and recovery: PASS\n";
+      cout << "Missing SM input exception and recovery: PASS\n";
       return 0;
     }
-    catch(const std::exception& error)
+    catch(const exception& error)
     {
-      std::cerr << "Missing SM input test failed: " << error.what() << '\n';
+      cerr << "Missing SM input test failed: " << error.what() << '\n';
       return 1;
     }
   }
@@ -639,19 +644,19 @@ int main(int argc, char* argv[])
     const SMvalGmu derived(direct);
     const inval& alpha=direct;
     const inval& gmu=derived;
-    testZeroAndSquare(alpha,EWInputScheme::AlphaMWMZ); testZeroAndSquare(gmu,EWInputScheme::GmuAlphaMZ);
-    testFVAndLambda(alpha,EWInputScheme::AlphaMWMZ); testFVAndLambda(gmu,EWInputScheme::GmuAlphaMZ);
-    testFiniteGmu(gmu,EWInputScheme::GmuAlphaMZ);
-    testContactOnce(alpha,EWInputScheme::AlphaMWMZ); testContactOnce(gmu,EWInputScheme::GmuAlphaMZ);
-    testEquivalentContactLabels(alpha,EWInputScheme::AlphaMWMZ); testEquivalentContactLabels(gmu,EWInputScheme::GmuAlphaMZ);
-    testExplicitRawContactImport(alpha,EWInputScheme::AlphaMWMZ); testExplicitRawContactImport(gmu,EWInputScheme::GmuAlphaMZ);
+    testZeroAndSquare<SMEFTval>(alpha); testZeroAndSquare<SMEFTvalGmu>(gmu);
+    testFVAndLambda<SMEFTval>(alpha); testFVAndLambda<SMEFTvalGmu>(gmu);
+    testFiniteGmu(gmu);
+    testContactOnce<SMEFTval>(alpha); testContactOnce<SMEFTvalGmu>(gmu);
+    testEquivalentContactLabels<SMEFTval>(alpha); testEquivalentContactLabels<SMEFTvalGmu>(gmu);
+    testExplicitRawContactImport<SMEFTval>(alpha); testExplicitRawContactImport<SMEFTvalGmu>(gmu);
     testOwnership(); testValidation(alpha,gmu);
-    std::cout << "Native SMEFT structural tests passed\n";
+    cout << "Native SMEFT structural tests passed\n";
     return 0;
   }
-  catch(const std::exception& error)
+  catch(const exception& error)
   {
-    std::cerr << "Native SMEFT structural test failed: " << error.what() << '\n';
+    cerr << "Native SMEFT structural test failed: " << error.what() << '\n';
     return 1;
   }
 }

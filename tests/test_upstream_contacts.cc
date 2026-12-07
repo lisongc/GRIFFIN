@@ -12,13 +12,13 @@
 #include <stdexcept>
 #include "griffin/smeft/xsc_smeft.h"
 
+using namespace std;
+
 namespace upstream {
 // Minimal adapter with independent raw tensor entries and legacy labels.
 enum {Cll, Clq1, Clq3, Clu, Cld, Cqe, Ceu, Ced, Cle, Cee, coefficientCount};
 enum {DQU=1,UQU=2,SQU=3,CQU=4,BQU=5,ELE=11,NUE=12,MUO=13,NUM=14,TAU=15,NUT=16};
 enum {VEC=0,AXV=1,SCA=2,PSC=3};
-using std::cout;
-using std::endl;
 double sqr(double x) { return x*x; }
 int slot(int p,int r,int s,int t) { return 27*(p-1)+9*(r-1)+3*(s-1)+(t-1); }
 struct inval {
@@ -33,14 +33,14 @@ using griffin::Generation;
 using griffin::Fermion;
 using griffin::Current;
 using griffin::SMEFTInput;
+using griffin::Wilson4;
 
 SMEFTInput canonical(const upstream::inval& raw)
 {
-  typedef void (SMEFTInput::*Setter)(Generation,Generation,Generation,Generation,double);
-  const Setter setters[]={
-    &SMEFTInput::setCll,&SMEFTInput::setClq1,&SMEFTInput::setClq3,
-    &SMEFTInput::setClu,&SMEFTInput::setCld,&SMEFTInput::setCqe,
-    &SMEFTInput::setCeu,&SMEFTInput::setCed,&SMEFTInput::setCle,&SMEFTInput::setCee};
+  const Wilson4 coefficients[]={
+    Wilson4::Cll,Wilson4::Clq1,Wilson4::Clq3,
+    Wilson4::Clu,Wilson4::Cld,Wilson4::Cqe,
+    Wilson4::Ceu,Wilson4::Ced,Wilson4::Cle,Wilson4::Cee};
   SMEFTInput out;
   for(int c=0;c<upstream::coefficientCount;++c)
     for(int p=1;p<=3;++p) for(int r=1;r<=3;++r)
@@ -48,7 +48,7 @@ SMEFTInput canonical(const upstream::inval& raw)
         const int idx=upstream::slot(p,r,s,t);
         // Sum distinct raw aliases once, then set only their representative.
         // Local alias setters overwrite; coincident tuples are not repeated.
-        std::set<int> orbit{idx};
+        set<int> orbit{idx};
         if(c==upstream::Cll || c==upstream::Cee)
           orbit.insert(upstream::slot(s,t,p,r));
         if(c==upstream::Cee) {
@@ -58,7 +58,7 @@ SMEFTInput canonical(const upstream::inval& raw)
         if(idx!=*orbit.begin()) continue;
         double total=0;
         for(int n:orbit) total+=raw.values[c][n];
-        (out.*setters[c])(static_cast<Generation>(p),static_cast<Generation>(r),
+        out.set(coefficients[c],static_cast<Generation>(p),static_cast<Generation>(r),
                          static_cast<Generation>(s),static_cast<Generation>(t),total);
       }
   return out;
@@ -76,8 +76,8 @@ int main()
       upstream::inval raw;
       if(scenario==-2) {
         for(int c=0;c<10;++c) for(int n=0;n<81;++n)
-          raw.values[c][n]=0.13*std::sin(0.7*(1+c*81+n))
-                           +0.031*std::cos(1.3*(3+c*81+n));
+          raw.values[c][n]=0.13*sin(0.7*(1+c*81+n))
+                           +0.031*cos(1.3*(3+c*81+n));
       } else if(scenario>=0) {
         raw.values[scenario/81][scenario%81]=(scenario%2?-1.0:1.0)*0.27;
       }
@@ -96,32 +96,32 @@ int main()
             const auto actual=griffin::fourFermionContactAmplitude(
               static_cast<Fermion>(i),static_cast<Fermion>(o),
               static_cast<Current>(ci),static_cast<Current>(co),local);
-            const double error=std::abs(actual-expected);
-            const double tolerance=1e-20+3e-13*std::abs(expected);
+            const double error=abs(actual-expected);
+            const double tolerance=1e-20+3e-13*abs(expected);
             ++checks;
-            if(!std::isfinite(real(actual)) || !std::isfinite(imag(actual))
-                || !std::isfinite(expected) || error>tolerance) {
-              std::cerr << "scenario=" << scenario << " lambda=" << lambda
+            if(!isfinite(real(actual)) || !isfinite(imag(actual))
+                || !isfinite(expected) || error>tolerance) {
+              cerr << "scenario=" << scenario << " lambda=" << lambda
                         << " process=" << i << "->" << o << " currents="
                         << ci << co << " actual=" << actual
                         << " expected=" << expected << '\n';
-              throw std::runtime_error("upstream contact mismatch or nonfinite amplitude");
+              throw runtime_error("upstream contact mismatch or nonfinite amplitude");
             }
-            maxAbsolute=std::max(maxAbsolute,error);
-            maxScaled=std::max(maxScaled,error/tolerance);
+            maxAbsolute=max(maxAbsolute,error);
+            maxScaled=max(maxScaled,error/tolerance);
           }
         }
       }
     }
     if(pairs!=90 || checks!=876960)
-      throw std::runtime_error("upstream contact regression coverage changed");
-    std::cout << "PASS: scenarios=812 (810 individual raw entries + dense + zero)"
+      throw runtime_error("upstream contact regression coverage changed");
+    cout << "PASS: scenarios=812 (810 individual raw entries + dense + zero)"
               << ", pairs=" << pairs << ", currents=4, scales=3, checks=" << checks
               << ", max_abs_error=" << maxAbsolute
               << ", max_tolerance_fraction=" << maxScaled << '\n';
     return 0;
-  } catch(const std::exception& e) {
-    std::cerr << e.what() << '\n';
+  } catch(const exception& e) {
+    cerr << e.what() << '\n';
     return 1;
   }
 }

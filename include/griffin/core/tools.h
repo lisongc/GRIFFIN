@@ -4,7 +4,7 @@
            into a differential cross section.
   Original utility declarations: GRIFFIN contributors; see src/core/tools.cc.
   Integration contributors: Jackson Wallace and Lisong Chen
-  Last updated: 2026-12-01
+  Last updated: 2026-12-05
 */
 
 #ifndef GRIFFIN_CORE_TOOLS_H
@@ -20,27 +20,39 @@
 
 namespace griffin {
 
+using namespace std;
+
 #define COMPPOLESCHEME  0
 #define RUNWIDTHSCHEME  1
 
-// Convert four supplied reduced amplitudes, ordered VV, AV, VA, AA, into
+// Convert six supplied reduced amplitudes, ordered VV, AV, VA, AA, SS, PP, into
 // unpolarized d sigma / d cos(theta) for massless external fermions.
-// Supports charged-lepton annihilation to a different charged-lepton species
-// or u,d,s,c,b quark pairs; includes the final-state color factor (1 or 3).
-// Identical-species scattering and neutrino/quark beams are rejected, as are
-// neutrino final states.
+// Set absent contributions to zero (SS=PP=0 for ordinary V/A annihilation).
+// Supports charged-lepton annihilation to lepton or u,d,s,c,b quark pairs,
+// and neutral-current q qbar -> lepton pairs, including final-state neutrinos.
+// Also supports identical charged leptons (Bhabha).
+// Includes final-color sums and initial-color averages (factors 1, 3 or 1/3).
+// Four-quark channels and neutrino beams are rejected; neutrino beams need a
+// different initial-spin average. Final neutrinos require no extra spin factor.
+// cosTheta is measured from the incoming fermion (quark for Drell-Yan) to the
+// outgoing fermion. This is a partonic result without PDFs.
 // This is only the angular square: it neither constructs amplitudes nor adds
 // SM/SMEFT corrections. The input amplitudes must use GRIFFIN's normalization.
 // s is in GeV^2; output is GeV^-2 by default (unitConversion=0.38937966e9 for pb).
 // Requires finite s>0, -1<=cosTheta<=1 and unitConversion>0. Whether the
 // amplitudes themselves are valid at a given energy/angle is the caller's
 // responsibility; this utility does not repair near-pole/collinear limits.
+// In particular, same-generation charged-lepton/neutrino amplitudes must
+// already contain their t-channel W contribution.
+// For Bhabha scattering the
+// coefficients must already include the rearranged t-channel contributions.
+// Adds |SS|^2+|PP|^2 to the angular square, with no extra symmetry factor.
 double differentialCrossSectionFromAmplitudes(
-    const std::array<Cplx,4>& amplitudes, Fermion initial, Fermion final,
+    const array<Cplx,6>& amplitudes, Fermion initial, Fermion final,
     double invariantMassSquared, double cosTheta, double unitConversion = 1.0);
 
 inline double differentialCrossSectionFromAmplitudes(
-    const std::array<Cplx,4>& amplitudes, int initial, int final,
+    const array<Cplx,6>& amplitudes, int initial, int final,
     double invariantMassSquared, double cosTheta, double unitConversion = 1.0)
 {
   return differentialCrossSectionFromAmplitudes(
@@ -48,11 +60,28 @@ inline double differentialCrossSectionFromAmplitudes(
       invariantMassSquared,cosTheta,unitConversion);
 }
 
+namespace detail {
+// Shared by the public converter and matrix wrapper. The point check returns
+// the color factor; the square assumes its kinematics have already been checked.
+double validateCrossSectionPoint(Fermion initial, Fermion final,
+                                double invariantMassSquared, double cosTheta);
+void validateCrossSectionConversion(double conversion);
+double squareCrossSectionAmplitudes(const array<Cplx,6>& amplitudes,
+                                   double invariantMassSquared, double cosTheta,
+                                   double unitConversion, double color);
+}
+
 // The same result() workflow for SM and SMEFT cross sections. Matrix must
 // provide matel's result(), setform(), setkinvar() and kinematic getters.
 // The matrix is copied, while any inputs/form factors it borrows remain
-// borrowed and must outlive this object. Evaluating the four currents never
-// changes the original matrix or this object's stored current selection.
+// borrowed and must outlive this object. Four currents are evaluated for
+// distinct species, six for identical charged leptons, without changing the
+// original matrix or this object's stored current selection. The chosen
+// matrix must support the process: matel and mat_SMNNLO support Bhabha;
+// matsmeft, mat_SMaas and mat_SMNNLO2 retain their identical-species guards.
+// The forward Bhabha pole (cosTheta=1) is rejected before evaluating amplitudes.
+// Same-generation charged-lepton/neutrino pairs are rejected because the
+// available matrix classes do not include their t-channel W exchange.
 template<typename Matrix>
 class DifferentialCrossSection {
 public:
@@ -60,33 +89,30 @@ public:
                                     double unitConversion = 1.0)
     : matrix_(matrix), unitConversion_(unitConversion)
   {
-    validateConversion(unitConversion_);
+    detail::validateCrossSectionConversion(unitConversion_);
   }
 
   double result() const
   {
-    validatePoint();
+    const double color = validatePoint();
     Matrix matrix(matrix_);
-    const Current initialCurrents[4] = {
-      Current::vector, Current::axial, Current::vector, Current::axial
+    const Current initialCurrents[6] = {
+      VEC, AXV, VEC, AXV, SCA, PSC
     };
-    const Current finalCurrents[4] = {
-      Current::vector, Current::vector, Current::axial, Current::axial
+    const Current finalCurrents[6] = {
+      VEC, VEC, AXV, AXV, SCA, PSC
     };
-    std::array<Cplx,4> amplitudes;
-    for(std::size_t k = 0; k < amplitudes.size(); ++k)
+    array<Cplx,6> amplitudes = {};
+    const size_t count = matrix.initialFermion() == matrix.finalFermion() ? 6 : 4;
+    for(size_t k = 0; k < count; ++k)
     {
       matrix.setform(initialCurrents[k],finalCurrents[k]);
       amplitudes[k] = matrix.result();
-      if(!std::isfinite(real(amplitudes[k]))
-          || !std::isfinite(imag(amplitudes[k])))
-        throw std::domain_error("nonfinite cross-section amplitude");
     }
-    const double value = differentialCrossSectionFromAmplitudes(
-        amplitudes,matrix.initialFermion(),matrix.finalFermion(),
-        matrix.invariantMassSquared(),matrix.cosTheta(),unitConversion_);
-    if(!std::isfinite(value))
-      throw std::domain_error("nonfinite differential cross section");
+    const double value = detail::squareCrossSectionAmplitudes(
+        amplitudes,matrix.invariantMassSquared(),matrix.cosTheta(),unitConversion_,color);
+    if(!isfinite(value))
+      throw domain_error("nonfinite differential cross section");
     return value;
   }
 
@@ -95,7 +121,7 @@ public:
 
   void setUnitConversion(double conversion)
   {
-    validateConversion(conversion);
+    detail::validateCrossSectionConversion(conversion);
     unitConversion_ = conversion;
   }
 
@@ -103,41 +129,19 @@ public:
   const Matrix& matrix() const { return matrix_; }
 
 private:
-  static void validateConversion(double conversion)
+  double validatePoint() const
   {
-    if(!std::isfinite(conversion))
-      throw std::invalid_argument("cross-section unit conversion must be finite");
-    if(conversion <= 0.0)
-      throw std::domain_error("cross-section unit conversion must be positive");
-  }
-
-  void validatePoint() const
-  {
-    // Reject invalid requests before entering low-level SM kernels. These
-    // bounds match the amplitude-to-cross-section conversion utility; the
-    // chosen matrix class may impose stricter process or kinematic limits.
-    if(!std::isfinite(matrix_.invariantMassSquared())
-        || !std::isfinite(matrix_.cosTheta()))
-      throw std::invalid_argument("cross-section kinematics must be finite");
-    if(matrix_.invariantMassSquared() <= 0.0
-        || std::fabs(matrix_.cosTheta()) > 1.0)
-      throw std::domain_error("cross-section kinematics are outside the physical domain");
-    const Fermion initial = matrix_.initialFermion();
-    if(initial != Fermion::ELE && initial != Fermion::MUO && initial != Fermion::TAU)
-      throw std::invalid_argument("annihilation cross sections require a charged-lepton initial state");
-    if(initial == matrix_.finalFermion())
-      throw std::domain_error("identical-species scattering requires dedicated s/t-channel structures");
-    switch(matrix_.finalFermion())
-    {
-      case Fermion::ELE: case Fermion::MUO: case Fermion::TAU:
-      case Fermion::DQU: case Fermion::UQU: case Fermion::SQU:
-      case Fermion::CQU: case Fermion::BQU:
-        return;
-      case Fermion::NUE: case Fermion::NUM: case Fermion::NUT:
-        throw std::domain_error("neutrino final states require a dedicated process implementation");
-      default:
-        throw std::invalid_argument("unsupported final state for the annihilation cross section");
-    }
+    // Validate before entering the low-level matrix kernels. The conversion
+    // factor was checked when stored, and the final square need not repeat it.
+    const Fermion initial = matrix_.initialFermion(), final = matrix_.finalFermion();
+    const double color = detail::validateCrossSectionPoint(
+        initial,final,matrix_.invariantMassSquared(),matrix_.cosTheta());
+    if((initial == ELE && final == NUE) || (initial == MUO && final == NUM)
+        || (initial == TAU && final == NUT))
+      throw domain_error("same-generation charged-lepton/neutrino scattering requires t-channel W exchange");
+    if(initial == final && matrix_.cosTheta() == 1.0)
+      throw domain_error("massless Bhabha scattering has a forward t-channel pole");
+    return color;
   }
 
   Matrix matrix_;

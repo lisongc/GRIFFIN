@@ -11,6 +11,8 @@
 #ifndef GRIFFIN_SMEFT_VALG_H
 #define GRIFFIN_SMEFT_VALG_H
 
+#include <type_traits>
+
 #include "griffin/smeft/SMEFTInput.h"
 #include "griffin/sm/deltar.h"
 
@@ -30,7 +32,9 @@ protected:
   void compute() override;
 
 private:
-  DeltaREvaluator evaluateDeltaR_ = nullptr; // No override: use dr_SMNNLO.
+  static Cplx evaluateDefaultDeltaR(const inval& input);
+  // A null evaluator selects the analytic tree-level mass equation.
+  DeltaREvaluator evaluateDeltaR_ = &evaluateDefaultDeltaR;
 };
 
 // Owns one SMEFTInput through the input-class hierarchy. Copies have independent
@@ -41,7 +45,8 @@ template<typename SMDeltaR = dr_SMNNLO>
 class InputPoint : public SMEFTvalGmu {
 public:
   explicit InputPoint(const SMEFTInput& input)
-    : SMEFTvalGmu(input,&evaluateDeltaR) {}
+    : SMEFTvalGmu(input,std::is_same<SMDeltaR,dr_SMLO>::value
+                           ? nullptr : &evaluateDeltaR) {}
 
 private:
   static Cplx evaluateDeltaR(const inval& input)

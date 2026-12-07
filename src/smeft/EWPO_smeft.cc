@@ -15,6 +15,8 @@
 
 namespace griffin {
 
+using namespace std;
+
 // The supplied input already contains the resolved W mass. These corrections
 // are linear in the Wilson coefficients at those masses; no mass shift or
 // additional SMEFT loop correction is introduced here.
@@ -28,12 +30,11 @@ double deltaFA_smeft(Fermion type, const SMEFTInput& input)
 double deltaSW_smeft(Fermion type, const SMEFTInput& input)
 {
   if(isNeutrino(type))
-    throw std::domain_error("SW is undefined for a neutral fermion");
-  const double da = directZAxialShift(type,input,input);
-  const double dv = directZVectorShift(type,input,input);
+    throw domain_error("SW is undefined for a neutral fermion");
+  const ZVertexShift shift = directZShift(type,input,input);
   const double a0 = az0(type,input);
   const double v0 = vz0(type,input);
-  return -((dv/a0-v0*da/(a0*a0))/(4.0*std::fabs(Qf[index(type)])));
+  return -((shift.vector/a0-v0*shift.axial/(a0*a0))/(4.0*fabs(Qf[index(type)])));
 }
 
 } // namespace griffin

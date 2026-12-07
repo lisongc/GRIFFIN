@@ -18,31 +18,31 @@ Cplx B1s0(Fermion it, Fermion ot, Current if1, Current of1, double s, double cos
   else
     MFs = 0;
   switch(if1) {
-   case Current::scalar:
-   case Current::pseudoscalar:
+   case Current::SCA:
+   case Current::PSC:
     break;
-   case Current::vector:
+   case Current::VEC:
     switch(of1) {
-     case Current::scalar:
-     case Current::pseudoscalar:
+     case Current::SCA:
+     case Current::PSC:
       break;
-     case Current::vector:
+     case Current::VEC:
       res = (4*(-clog2(1 - s/MZs) + log(1 - s/s0))*Qf[index(it)]*Qf[index(ot)]*((MWs - MZs)*(2*cost*log(2/(1 + cost)) - (-1 + cost)*log((1 - cost)/(1 + cost)))*Qf[index(it)]*(MZs*I3f[index(ot)] + 2*(MWs - MZs)*Qf[index(ot)]) + MZs*I3f[index(it)]*((-1 + cost)*MZs*(log(2/(1 + cost)) - log((1 - cost)/(1 + cost)))*I3f[index(ot)] + (MWs - MZs)*(2*cost*log(2/(1 + cost)) - (-1 + cost)*log((1 - cost)/(1 + cost)))*Qf[index(ot)])))/((-1 + cost)*(1 + cost)*MWs*(MWs - MZs)*MZs);
       break;
-     case Current::axial:
+     case Current::AXV:
       res = (4*(-clog2(1 - s/MZs) + log(1 - s/s0))*Qf[index(it)]*Qf[index(ot)]*((MWs - MZs)*(2*cost*log(2/(1 + cost)) - (-1 + cost)*log((1 - cost)/(1 + cost)))*I3f[index(ot)]*Qf[index(it)] + I3f[index(it)]*((-1 + cost)*MZs*(log(2/(1 + cost)) - log((1 - cost)/(1 + cost)))*I3f[index(ot)] - (MWs - MZs)*(2*log(2/(1 + cost)) + (-1 + cost)*log((1 - cost)/(1 + cost)))*Qf[index(ot)])))/((-1 + cost)*(1 + cost)*MWs*(MWs - MZs));
       break;
     }
     break;
-   case Current::axial:
+   case Current::AXV:
     switch(of1) {
-     case Current::scalar:
-     case Current::pseudoscalar:
+     case Current::SCA:
+     case Current::PSC:
       break;
-     case Current::vector:
+     case Current::VEC:
       res = (4*(-clog2(1 - s/MZs) + log(1 - s/s0))*Qf[index(it)]*Qf[index(ot)]*(-((MWs - MZs)*(2*log(2/(1 + cost)) + (-1 + cost)*log((1 - cost)/(1 + cost)))*I3f[index(ot)]*Qf[index(it)]) + I3f[index(it)]*((-1 + cost)*MZs*(log(2/(1 + cost)) - log((1 - cost)/(1 + cost)))*I3f[index(ot)] + (MWs - MZs)*(2*cost*log(2/(1 + cost)) - (-1 + cost)*log((1 - cost)/(1 + cost)))*Qf[index(ot)])))/((-1 + cost)*(1 + cost)*MWs*(MWs - MZs));
       break;
-     case Current::axial:
+     case Current::AXV:
       res = (4*(-clog2(1 - s/MZs) + log(1 - s/s0))*Qf[index(it)]*Qf[index(ot)]*(-((MWs - MZs)*(2*log(2/(1 + cost)) + (-1 + cost)*log((1 - cost)/(1 + cost)))*Qf[index(it)]*(MZs*I3f[index(ot)] + 2*(MWs - MZs)*Qf[index(ot)])) + MZs*I3f[index(it)]*((-1 + cost)*MZs*(log(2/(1 + cost)) - log((1 - cost)/(1 + cost)))*I3f[index(ot)] - (MWs - MZs)*(2*log(2/(1 + cost)) + (-1 + cost)*log((1 - cost)/(1 + cost)))*Qf[index(ot)])))/((-1 + cost)*(1 + cost)*MWs*(MWs - MZs)*MZs);
     }
     break;

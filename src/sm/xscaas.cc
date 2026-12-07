@@ -17,6 +17,8 @@ precision away from Z pole
 
 namespace griffin {
 
+using namespace std;
+
 #include "grids/aasoffz.grid"
 
 // O(aas) corrections to effective Z vertex vector factor 
@@ -154,7 +156,7 @@ Cplx zzhataas(double s, const inval* ival)
 
 Cplx mat_SMaas::coeffR(void) const
 {
-  if(iff > Current::axial || off > Current::axial)  // Current::scalar and Current::pseudoscalar contributions can only occur for
+  if(iff > Current::AXV || off > Current::AXV)  // Current::SCA and Current::PSC contributions can only occur for
     return 0;                 // Bhabha-like t-channel contributions, which does
                               // not have a s-channel resonance 
 
@@ -173,32 +175,32 @@ Cplx mat_SMaas::coeffR(void) const
   // Neutral fermions have v/a = 1; never evaluate their undefined SW.
   switch(iff)
   {
-    case Current::scalar:
-    case Current::pseudoscalar: return 0;
-    case Current::vector: QWe = isNeutrino(it) ? 1.0 : 1.-4*fabs(Qf[index(it)])*realreg(SWi->result());
-              IVe = (az0(it,*ival)*(iz1f(it,Current::vector,*ival)+iz1b(it,Current::vector,*ival))
-	             - vz0(it,*ival)*(iz1f(it,Current::axial,*ival)+iz1b(it,Current::axial,*ival)))
+    case Current::SCA:
+    case Current::PSC: return 0;
+    case Current::VEC: QWe = isNeutrino(it) ? 1.0 : 1.-4*fabs(Qf[index(it)])*realreg(SWi->result());
+              IVe = (az0(it,*ival)*(iz1f(it,Current::VEC,*ival)+iz1b(it,Current::VEC,*ival))
+	             - vz0(it,*ival)*(iz1f(it,Current::AXV,*ival)+iz1b(it,Current::AXV,*ival)))
 		    /sqr(az0(it,*ival));
               IVe2 = (vg0(it,*ival)*izvaas)/az0(it,*ival);
 	      break;
-    case Current::axial: QWe = 1;  IVe = 0;  IVe2 = 0;
+    case Current::AXV: QWe = 1;  IVe = 0;  IVe2 = 0;
               break;
   }
   switch(off)
   {
-    case Current::scalar:
-    case Current::pseudoscalar: return 0;
-    case Current::vector: QWf = isNeutrino(ot) ? 1.0 : 1.-4*fabs(Qf[index(ot)])*realreg(SWo->result());
-              IVf = (az0(ot,*ival)*(iz1f(ot,Current::vector,*ival)+iz1b(ot,Current::vector,*ival))
-	             - vz0(ot,*ival)*(iz1f(ot,Current::axial,*ival)+iz1b(ot,Current::axial,*ival)))
+    case Current::SCA:
+    case Current::PSC: return 0;
+    case Current::VEC: QWf = isNeutrino(ot) ? 1.0 : 1.-4*fabs(Qf[index(ot)])*realreg(SWo->result());
+              IVf = (az0(ot,*ival)*(iz1f(ot,Current::VEC,*ival)+iz1b(ot,Current::VEC,*ival))
+	             - vz0(ot,*ival)*(iz1f(ot,Current::AXV,*ival)+iz1b(ot,Current::AXV,*ival)))
 		    /sqr(az0(ot,*ival));
               IVf2 = (vg0(ot,*ival)*izvaas)/az0(ot,*ival);
               break;
-    case Current::axial: QWf = 1;  IVf = 0;  IVf2 = 0;
+    case Current::AXV: QWf = 1;  IVf = 0;  IVf2 = 0;
               break;
   }
-  rIAA = (iz1f(it,Current::axial,*ival)+iz1b(it,Current::axial,*ival))/az0(it,*ival)
-         + (iz1f(ot,Current::axial,*ival)+iz1b(ot,Current::axial,*ival))/az0(ot,*ival)
+  rIAA = (iz1f(it,Current::AXV,*ival)+iz1b(it,Current::AXV,*ival))/az0(it,*ival)
+         + (iz1f(ot,Current::AXV,*ival)+iz1b(ot,Current::AXV,*ival))/az0(ot,*ival)
 	 - iszp1;
   rIAA2 = -iszpaas;
   xI = (iz1fp(it,iff,*ival)+iz1bp(it,iff,*ival))/zie0 
@@ -214,7 +216,7 @@ Cplx mat_SMaas::coeffR(void) const
 Cplx mat_SMaas::resoffZaas(void) const
 {
   if(it==ot)
-    throw std::domain_error(
+    throw domain_error(
         "mat_SMaas::resoffZaas does not implement identical initial and final flavors");
   double mz = ival->get(InputPar::MZc);
   double gie0 = g0(it,iff,*ival), gjf0 = g0(ot,off,*ival),

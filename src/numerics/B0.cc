@@ -14,6 +14,8 @@
 
 namespace griffin {
 
+using namespace std;
+
 // one-loop self-energy,  B0A = B0 -1/delta +EulerGamma -log(4 Pi mu^2) -2
 Cplx B0A(Double ps, Double m1s, Double m2s)
 {
@@ -262,7 +264,7 @@ static Double B0Bpart1(Double x1, Double x2, Double ps, Double m1s, Double m2s, 
 Cplx B0B(Double ps, Double m1s, Double m2s) // B0 - Delta - log(u^2) -1 + log(m2^2) 
 {
   if (m2s==Double(0))
-    throw std::invalid_argument("B0B requires nonzero m2s");
+    throw invalid_argument("B0B requires nonzero m2s");
   if ((ps==Double(0))&&(m1s==Double(0))) return(Cplx(0));
   if ((ps==Double(0))&&(m1s!=m2s))
     return(m1s*log(m1s/m2s)/(m2s-m1s));
@@ -554,10 +556,10 @@ Cplx DB0(Double ps, Double m1s, Double m2s)
 
   if (abs(la1) < ASYMP_LIMIT_DB01 *(ps+m1s+m2s) ) {
     if (ps>m1s+m2s) {
-      std::ostringstream message;
+      ostringstream message;
       message << "DB0 diverges at threshold: ps=" << ps
               << ", m1s=" << m1s << ", m2s=" << m2s;
-      throw std::domain_error(message.str());
+      throw domain_error(message.str());
     };
     Double x=(ps+m2s-m1s)/(2*ps);
     return((-2+(1-2*x)*log((x-1)/x))/ps);
@@ -684,7 +686,7 @@ static Double fsqrt1(Double x)  // = sqrt(1-x)-1+x/2
 Cplx DB0D(Double ps, Double m1s, Double m2s)
 {
   if (m2s==Double(0))
-    throw std::invalid_argument("DB0D requires nonzero m2s");
+    throw invalid_argument("DB0D requires nonzero m2s");
   if ((ps==Double(0))&&(m1s==Double(0)))
     return(Cplx(0));
   if ((ps==Double(0))&&(m1s == m2s)) return(-1/(3.*m1s));
@@ -737,7 +739,7 @@ Cplx DB0D(Double ps, Double m1s, Double m2s)
 Cplx DM1B0(Double ps, Double m1s, Double m2s)
 {
   if (m1s==Double(0))
-    throw std::domain_error("DM1B0 is infrared singular for m1s=0");
+    throw domain_error("DM1B0 is infrared singular for m1s=0");
   if (m2s==Double(0)) {
     if (ps==Double(0)) return(-1/m1s);
     else return(clog2((m1s-ps)/m1s)/ps); };
@@ -767,10 +769,10 @@ Cplx DM1B0(Double ps, Double m1s, Double m2s)
 Cplx DDM1B0(Double ps, Double m1s, Double m2s)
 {
   if (m1s==Double(0))
-    throw std::domain_error("DDM1B0 is infrared singular for m1s=0");
+    throw domain_error("DDM1B0 is infrared singular for m1s=0");
   if ((m2s==Double(0))&&(ps!=Double(0))) {
     if (ps==m1s)
-      throw std::domain_error("DDM1B0 is not implemented for m2s=0 and ps=m1s");
+      throw domain_error("DDM1B0 is not implemented for m2s=0 and ps=m1s");
     return((clog1(m1s/(m1s-ps))+ps/(ps-m1s))/sqr(ps)); };
   if (ps==Double(0))
     { if (m2s==0) return(-.5/sqr(m1s));
@@ -799,7 +801,7 @@ Cplx DDM1B0(Double ps, Double m1s, Double m2s)
 Cplx B0C(Double ps, Double m1s, Double m2s)
 {
   if ((m2s==Double(0))||(m1s==Double(0)))
-    throw std::invalid_argument("B0C requires nonzero m1s and m2s");
+    throw invalid_argument("B0C requires nonzero m1s and m2s");
   if ((ps==Double(0))&&(m1s!=m2s))
     return(sqr(m1s)*log(m1s/m2s)/(m2s-m1s)/m2s);
   if ((ps==Double(0))&&(m1s==m2s))
@@ -917,7 +919,7 @@ static Double B0Dpart1(Double x1, Double x2, Double ps, Double m1s, Double m2s, 
 Cplx B0D(Double ps, Double m1s, Double m2s)
 {
   if (m2s==Double(0))
-    throw std::invalid_argument("B0D requires nonzero m2s");
+    throw invalid_argument("B0D requires nonzero m2s");
   if (m1s==Double(0)) {
     if (ps==Double(0)) return(Cplx(0));
 // following line added 09 Nov 99:

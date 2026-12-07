@@ -2,7 +2,7 @@
 File: USER_GUIDE.md
 Purpose: Explain inputs, supported observables and usage of the merged GRIFFIN calculation.
 Authors (merged-version documentation): Jackson Wallace and Lisong Chen
-Last updated: 2026-12-01
+Last updated: 2026-12-05
 -->
 
 # User guide: finite SMEFT calculation
@@ -25,10 +25,44 @@ scattering terms.
 
 ## Inputs and mass treatment
 
-Use `SMEFTInput`, which directly inherits GRIFFIN's `inval`. Set ordinary
-parameters through `set(InputPar, value)` and Wilson coefficients through
-named setters on that same object. Real dimensionless coefficients default
-to zero; Lambda in GeV must be supplied explicitly.
+Choose the input class just as for `SMval` and `SMvalGmu`. `SMEFTval` and
+`SMEFTvalGmu` share the `SMEFTInput` base, which directly inherits GRIFFIN's
+`inval`.
+Set ordinary parameters through `set(InputPar, value)` and Wilson coefficients
+through `set`/`get` overloads on that same object. The scoped identifier
+selects the coefficient rank: `SMEFTPar` takes no flavor indices, `Wilson2`
+takes two, and `Wilson4` takes four. Each index is a `Generation` value.
+Real dimensionless coefficients default to zero; Lambda in GeV must be
+supplied explicitly.
+
+```cpp
+using namespace griffin;
+SMEFTInput input;
+input.setLambdaGeV(1000.0);
+const auto one = Generation::first, two = Generation::second;
+input.set(SMEFTPar::CphiWB, 0.01);
+input.set(Wilson2::Cphil3, one, one, 0.02);
+input.set(Wilson4::Cll, one, two, two, one, 0.03);
+double cphiWB = input.get(SMEFTPar::CphiWB);
+double cphil3 = input.get(Wilson2::Cphil3, one, one);
+double cll = input.get(Wilson4::Cll, one, two, two, one);
+```
+
+The same overloads are inherited by `SMEFTval` and `SMEFTvalGmu`. Each `set`
+still invokes `compute()`; flavor canonicalization and overwrite semantics
+are unchanged. All Wilson ranks store values as supplied without checking
+finiteness. Signed coefficients are allowed; numerical validity is the
+caller's responsibility. Automatic recomputation can still fail its solver
+checks. See the [API migration](MIGRATION.md#wilson-coefficient-setget-api)
+for replacements of the removed per-coefficient methods.
+
+For a supplied W mass, use `SMEFTval` from `<griffin/smeft/SMEFTval.h>`. Fill
+running-width `MW`, `GamW`, `MZ` and `GamZ`, exactly as with `SMval`. Each
+setter recomputes the corresponding fixed-width complex-pole masses and widths
+in `MWc`, `GamWc`, `MZc` and `GamZc`. Wilson coefficients do not change the
+supplied W mass. Missing or partial running pairs leave their pole pair
+undefined. For already-converted pole inputs, use plain `SMEFTInput` and set
+the `...c` keys directly; the base performs no conversion.
 
 For Gmu inputs, use `SMEFTvalGmu`, the SMEFT counterpart of `SMvalGmu`, from
 `<griffin/smeft/SMEFTvalG.h>`. Its `compute()` hook **solves the W mass
@@ -45,10 +79,8 @@ solve invalidate the derived W values.
 `InputPoint` template is declared in the same `SMEFTvalG.h` header.
 `InputPoint<>` uses `dr_SMNNLO`. Both `SMEFTvalGmu` and `InputPoint` always
 perform the Gmu calculation; their constructors accept no scheme or solver
-options. For a directly supplied W mass, use plain `SMEFTInput` with pole
-values, or initialize it from a filled `SMval`. `EWInputScheme` and
-`ewInputSchemeName()` remain available in `SMEFTInput.h` as application labels;
-they do not configure an input object. There is no setup wrapper or scheme
+options. The input class selects the scheme; `EWInputScheme` and
+`ewInputSchemeName()` are removed. There is no setup wrapper or scheme
 query on `inval`. All these input classes and
 `Generation` labels are directly in `griffin`; `smeft/` remains only the
 header/source directory.
@@ -116,8 +148,8 @@ tree-level dimension-six terms. In Gmu, the Delta-r class selected for
 that already-resolved mass.
 
 [`examples/smeft_form_factors.cc`](../examples/smeft_form_factors.cc) demonstrates
-FA, SW and FV at LO, NLO and NNLO, using plain `SMEFTInput` to keep the
-supplied masses fixed while comparing form-factor classes. With examples enabled,
+FA, SW and FV at LO, NLO and NNLO, using `SMEFTval` to convert the supplied
+running-width masses and keep them fixed while comparing form-factor classes. With examples enabled,
 build target `smeft_form_factors` and run
 `./build/release/examples/smeft_form_factors`.
 
@@ -176,10 +208,14 @@ M_0^2=M_Z^2\left[\frac12+\sqrt{\frac14-k}\right]=M_Z^2c_0^2.
 $$
 
 It is computed from $M_Z$, $\alpha$ and $G_\mu$; no starting MW value is
-required from the caller. The selected SM Delta-r class is then evaluated at
-each iterate as before. The internal stopping criterion remains
+required from the caller. For `InputPoint<dr_SMLO>`, Delta-r is zero and the
+finite equation is evaluated directly as $M_W^2=M_Z^2(c_0^2+\delta x_6)$.
+This path needs no `MH`, `MT`, `MB` or `Delal`; `als` is still required by
+the W-width formula. At NLO and NNLO the selected SM Delta-r class is evaluated
+at each iterate. The internal stopping criterion remains
 $|M_{n+1}^2-M_n^2|\leq10^{-4}\,{\rm GeV}^2$, with a limit of 1000 iterations.
-The returned mass is the last evaluated iterate $M_n$, not the next candidate.
+For those iterative selections the returned mass is the last evaluated
+iterate $M_n$, not the next candidate.
 A different seed can change that accepted iterate within the solver's numerical
 accuracy. Comparisons with the earlier fixed-80-GeV/Jackson iteration should
 therefore use solver accuracy rather than require bitwise-identical Gmu results.
@@ -187,7 +223,9 @@ The seed and convergence controls are internal, with no iteration/residual
 accessors. Invalid domains and failed solves are rejected. Read the resulting
 masses and widths through `get(InputPar::...)`.
 The Gmu solve also updates the W width and running mass/width with Jackson's
-formula. Plain `SMEFTInput` keeps supplied alpha-scheme masses and widths.
+formula. `SMEFTval` keeps supplied alpha-scheme running-width masses and
+widths and converts them to pole values. Plain `SMEFTInput` keeps supplied
+pole masses and widths without conversion.
 
 At resolved $M$, denote the direct vertex shifts by
 $\delta a_f(C,M)$ and $\delta v_f(C,M)$:
@@ -310,9 +348,9 @@ only Wilson coefficients and Lambda:
 SMEFTInput coefficients;
 coefficients.setLambdaGeV(1000.0);
 const auto two = Generation::second;
-coefficients.setClq3(two, two, two, two, 0.2);
+coefficients.set(Wilson4::Clq3, two, two, two, two, 0.2);
 const Cplx vv = fourFermionContactAmplitude(
-    Fermion::NUM, Fermion::CQU, Current::vector, Current::vector, coefficients);
+    Fermion::NUM, Fermion::CQU, Current::VEC, Current::VEC, coefficients);
 // vv = +0.2 / (4 * 1000^2) GeV^-2; MUO -> CQU has the opposite sign.
 ```
 
@@ -357,11 +395,32 @@ The [complete example](../examples/smeft_contact_channels.cc) supplies inputs
 and prints all four V/A channels for these processes.
 
 These are reduced amplitudes, before spin/color averaging or PDF convolution.
-`DifferentialCrossSection` and `differentialCrossSectionFromAmplitudes`
-remain limited to charged-lepton beams into different charged leptons or
-$u,d,s,c,b$. They reject quark/neutrino beams and neutrino final states.
-Use a separate process-appropriate normalization for broader partonic
-amplitudes; partonic Drell–Yan amplitudes alone are not a hadronic cross section.
+For the $u\bar u\to\mu^+\mu^-$ matrix above, obtain the unpolarized
+partonic Drell–Yan cross section directly:
+
+```cpp
+const double toPicobarns = 0.38937966e9;
+DifferentialCrossSection<decltype(matrix)> dy(matrix,toPicobarns);
+double dsigmaDcosThetaPb = dy.result();
+```
+
+The wrapper evaluates all four V/A channels regardless of the matrix’s current
+selection, averages over initial spins and colors, and sums over final spins.
+For quark beams it applies the color factor 1/3. The angle is measured from the
+incoming quark to the outgoing negative charged lepton. The same workflow
+accepts $d,s,c,b$ beams; selecting `mat_SMNNLO2` still excludes bottom.
+
+Both cross-section helpers also retain charged-lepton annihilation into
+different charged leptons or $u,d,s,c,b$, with color factors 1 and 3. Final-state
+neutrino pairs are also supported, with color factor 1 for charged-lepton beams
+and 1/3 for quark beams; no extra final-spin factor is needed. The matrix
+wrapper excludes same-generation charged-lepton–neutrino pairs because its SM
+kernels lack t-channel W exchange. They also support
+[SM Bhabha scattering](#sm-bhabha-scattering) through the six-amplitude
+conversion. Neutrino beams and four-quark processes remain rejected; SMEFT
+identical-species matrices remain unsupported.
+The neutrino example above therefore remains amplitude-only. These are
+partonic rates; PDF convolution is still needed for a hadronic prediction.
 
 ## Using the merged API
 
@@ -379,13 +438,13 @@ using namespace griffin;
 // sm is a filled SMval, including Gmu; see the precision example.
 SMEFTInput parameters(sm);
 parameters.setLambdaGeV(1000.0);
-parameters.setCphiWB(0.01); // dimensionless; C/Lambda^2 = .01 TeV^-2
+parameters.set(SMEFTPar::CphiWB, 0.01); // dimensionless; C/Lambda^2 = .01 TeV^-2
 
 SMEFTvalGmu inputs(parameters); // includes finite SMEFT Gmu mass solution
 FA_smeft<FA_SMNNLO> fai(Fermion::ELE, inputs), faf(Fermion::MUO, inputs);
 SW_smeft<SW_SMNNLO> swi(Fermion::ELE, inputs), swf(Fermion::MUO, inputs);
 matsmeft<> matrix(Fermion::ELE, Fermion::MUO,
-    Current::vector, Current::vector, fai, faf, swi, swf,
+    Current::VEC, Current::VEC, fai, faf, swi, swf,
     90.0*90.0, 0.5, inputs);
 const double toPicobarns = 0.38937966e9;
 DifferentialCrossSection<decltype(matrix)> crossSection(matrix, toPicobarns);
@@ -408,7 +467,7 @@ borrow that input and the form factors. Keep them alive in that order.
 For a scan of input parameters, update the same object directly:
 
 ```cpp
-inputs.setCphiWB(0.02); // recomputes the Gmu mass and widths
+inputs.set(SMEFTPar::CphiWB, 0.02); // recomputes the Gmu mass and widths
 inputs.set(InputPar::MT, 173.0); // uses the same inval setter as SM inputs
 double updatedSigmaPb = crossSection.result();
 ```
@@ -429,13 +488,19 @@ together. A plain `inval` is rejected. Their constructors and typed
 setters reject temporary SMEFT inputs, including const temporaries, because
 the borrowed input must outlive the observable.
 
-For the alpha scheme, use `SMEFTInput` initialized from a filled `SMval`,
-and pass it directly to the same form factors and matrix element. No setup
-object is required.
+For the alpha scheme, use `SMEFTval`, and pass it directly to the same form
+factors and matrix element. No setup object or enum is required. A plain
+`SMEFTInput` initialized from a filled `SMval` still works as a snapshot, but
+subsequent changes to its running-width keys do not recompute the pole slots.
 
-`MZ`/`GamZ` are running-width inputs that
-`SMval`/`SMvalGmu` convert to `MZc`/`GamZc`.
-The equations and exact-$s=M_Z^2$ restriction use the **pole mass**,
+`MZ`/`GamZ` are running-width inputs that `SMval`, `SMEFTval`, `SMvalGmu` and
+`SMEFTvalGmu` convert to `MZc`/`GamZc`. For either boson the conversion is
+`M_pole = M_run / sqrt(1 + (Gamma_run/M_run)^2)`, with the same divisor for
+the width. `SMEFTvalGmu` instead derives the W pole mass and width, then
+multiplies both by `sqrt(1 + (Gamma_pole/M_pole)^2)` to obtain the W
+running-width pair. Do not feed pole values into running-width keys: that
+would convert them a second time.
+The equations and exact-$s=M_Z^2$ numerical limit use the **pole mass**,
 not the unconverted 91.1876 GeV input. Read the W pole mass with
 `get(InputPar::MWc)`; the Gmu solver also supplies its running-width counterpart
 at `get(InputPar::MW)`.
@@ -486,14 +551,15 @@ no new calculator wrapper. See the
 
 ### Converting supplied amplitudes
 
-For lower-level work, `<griffin/core/tools.h>` converts four amplitudes at the
-same point into $d\sigma/d\cos\theta$:
+For lower-level work, `<griffin/core/tools.h>` converts six amplitudes at the
+same point into $d\sigma/d\cos\theta$. The order is `VV, AV, VA, AA, SS, PP`;
+set the last two entries to zero when scalar/pseudoscalar amplitudes are absent:
 
 ```cpp
 #include <griffin/core/tools.h>
 
-// mVV, mAV, mVA and mAA are the four amplitudes at the same energy/angle.
-const std::array<griffin::Cplx,4> amplitudes = {{mVV, mAV, mVA, mAA}};
+// V/A amplitudes at the same energy/angle; SS and PP vanish for this channel.
+const std::array<griffin::Cplx,6> amplitudes = {{mVV, mAV, mVA, mAA, 0.0, 0.0}};
 double sigmaPb = griffin::differentialCrossSectionFromAmplitudes(
     amplitudes, griffin::Fermion::ELE, griffin::Fermion::MUO,
     90.0*90.0, 0.5, 0.38937966e9);
@@ -501,12 +567,85 @@ double sigmaPb = griffin::differentialCrossSectionFromAmplitudes(
 
 It applies the full angular square, color factor and unit conversion; it
 does not compute amplitudes or add corrections. It accepts charged-lepton
-beams into different charged leptons or $u,d,s,c,b$, with massless external
-kinematics; quark/neutrino beams and neutrino final states are rejected.
-Require finite
-inputs, $s>0$, $-1\leq\cos\theta\leq1$ and a positive unit factor.
-`matsmeft` excludes endpoints. Ordinary code can use the
-separate `DifferentialCrossSection` object with either an SM or SMEFT matrix.
+beams into different charged leptons, neutrinos or $u,d,s,c,b$, and
+quark–antiquark beams into charged leptons or neutrinos, with massless external
+kinematics. Color factors are 1 for lepton-to-lepton, 3 for lepton-to-quark
+and 1/3 for quark-to-lepton. It also accepts identical charged leptons,
+including Bhabha as described below. Neutrino beams and four-quark channels
+are rejected. Unlike the matrix wrapper, the converter accepts complete
+supplied amplitudes for a same-generation charged-lepton–neutrino process.
+Require finite inputs, $s>0$, $-1\leq\cos\theta\leq1$ and a positive unit factor.
+Tree-level SMEFT matrices permit endpoints for supported distinct species;
+SMEFT selections with loop boxes require an analytic endpoint treatment, so
+callers must choose suitable angles. The SMEFT matrix adds no endpoint check.
+Ordinary code can use the separate `DifferentialCrossSection` object with either an SM or SMEFT matrix.
+
+### SM Bhabha scattering
+
+For $e^-e^+\to e^-e^+$, use `matel` or `mat_SMNNLO` and the same cross-section
+object. It evaluates `SCA,SCA` and `PSC,PSC` in addition to the four V/A
+channels:
+
+```cpp
+#include <griffin/core/tools.h>
+#include <griffin/sm/EWPOZ2.h>
+#include <griffin/sm/xscnnlo.h>
+
+using namespace griffin;
+
+// input is a filled SMval; keep it and the form factors alive.
+FA_SMNNLO fa(ELE,input);
+SW_SMNNLO sw(ELE,input);
+mat_SMNNLO matrix(ELE,ELE,VEC,VEC,fa,fa,sw,sw,120.0*120.0,0.5,input);
+DifferentialCrossSection<mat_SMNNLO> bhabha(matrix,0.38937966e9);
+double dsigmaDcosThetaPb = bhabha.result();
+```
+
+For massless external electrons and unpolarized beams, let $c=\cos\theta$,
+where $\theta$ runs from the incoming to the outgoing electron. The full square is
+
+$$
+\frac{d\sigma}{dc}=\frac{s}{32\pi}\left[
+(1+c^2)(|M_{VV}|^2+|M_{AV}|^2+|M_{VA}|^2+|M_{AA}|^2)
++4c\,\operatorname{Re}(M_{VV}M_{AA}^*+M_{VA}M_{AV}^*)
++|M_{SS}|^2+|M_{PP}|^2\right].
+$$
+
+The scalar/pseudoscalar terms have no mutual or V/A interference in this
+massless, unpolarized spin sum. The coefficients already contain the
+rearranged t-channel contributions, including those in the V/A channels;
+do not add a separate t-channel square. The color factor is one, with no
+extra $1/2$ because the outgoing electron and positron are distinguishable.
+
+When supplying coefficients directly, fill all six entries:
+
+```cpp
+using namespace std;
+
+const array<Cplx,6> amplitudes = {{mVV,mAV,mVA,mAA,mSS,mPP}};
+double sigmaPb = differentialCrossSectionFromAmplitudes(
+    amplitudes,ELE,ELE,120.0*120.0,0.5,0.38937966e9);
+```
+
+The wrapper evaluates four currents for distinct species and fills SS and PP
+with zero; for identical charged leptons it evaluates all six. It rejects the
+forward Bhabha point $c=1$
+before calling the singular t-channel kernels. The low-level converter can
+still square finite supplied coefficients at endpoints; this does not remove
+the physical forward divergence. `mat_SMaas`, `mat_SMNNLO2` and SMEFT matrices
+retain their identical-species restrictions.
+
+The runnable [Bhabha test](../tests/test_bhabha_cross_section.cc) compares with
+the analytic QED result and direct photon/Z spin sums, and prints a
+differential-cross-section table in pb:
+
+```sh
+cmake --build build --target test_bhabha_cross_section
+./build/tests/test_bhabha_cross_section
+```
+
+The [legacy Bhabha example](../examples/legacy/testbhabha.cc) also uses this
+cross-section wrapper with `mat_SMNNLO`.
 
 ## SM accuracy and public class names
 
@@ -546,7 +685,8 @@ near-pole background differences remain. See the
 Direct SM callers can use `mat_SMNNLO2` from `<griffin/sm/xscnnlo2.h>`
 (updated to upstream `56fc36f`). It inherits typed `Fermion`/`Current` constructors;
 see [testmatel2.cc](../examples/testmatel2.cc) for borrowed FA/SW inputs.
-The conversion function above accepts its four amplitudes. Numeric-value
+The conversion function above accepts its V/A amplitudes with zero SS and PP
+entries. Numeric-value
 construction owns its fixed form factors; object-based construction borrows
 them. Keep the SM input and any borrowed form factors alive while using the
 matrix element.
@@ -560,7 +700,11 @@ off-resonance additions; it does not assert agreement with reference values.
 The automated comparison is [`test_sm_nnlo2.cc`](../tests/test_sm_nnlo2.cc).
 
 `result()` includes the inherited residue/background plus `resoffZ2f()`,
-`resoffZfb()` and `resvpol()`. Do not add `mat_SMaas::result()` again.
+`resoffZfb()` and `resvpol()`. The first two enter through `resoffZ()`, and
+`resvpol()` is added separately in `result()`. `coeffS()` is inherited from
+`mat_SMNNLO` and does not contain these additional off-resonance sectors.
+The NNLO pole information is supplied through FA/SW and `coeffR()`.
+Do not add `mat_SMaas::result()` again.
 `resoffZfb()` includes the fermion–boson vertex/self-energy and updated
 complex-pole box terms, including `aafbboxs0.in`. `resvpol()` includes both
 `resaaa` and `resaaz`. The fermion–boson sector throws `std::domain_error`
@@ -584,12 +728,13 @@ scattering and matching headers are listed in the
 [header mapping](MIGRATION.md#header-path-mapping). The removed calculator
 header is no longer installed.
 
-`InputPar`, `Fermion` and `Current` alias ordinary int-backed enums in
-`griffin::labels`. Qualified names and familiar short names both work with
-the typed constructors. Change integer particle/current constructor arguments
+`InputPar`, `Fermion` and `Current` are ordinary int-backed enums declared
+directly in `griffin`. Qualified names such as `Current::VEC` and familiar
+short names such as `VEC` denote the same enumerators and work with the typed
+constructors. Change integer particle/current constructor arguments
 to `Fermion`/`Current`. Input access, setters and free functions retain integer
-overloads, with less compile-time category separation. `Generation` and
-`EWInputScheme` remain `enum class`. Label macros
+overloads, with less compile-time category separation. `Generation` remains
+`enum class`. Label macros
 are not restored. Pole and running-width keys remain explicit and independent
 of header order. See [migration](MIGRATION.md#older-sm-callers) for the required
 clean rebuild and old flat-include setup, and the
@@ -619,30 +764,52 @@ the resolved point exposes MW. FA/FV can be passed to the existing partial
 and total Z-width utilities, including neutrino widths. Neutral-fermion SW
 is rejected, and no finite SMEFT DeltaR observable is defined. Reduced
 neutral-current amplitudes support the [partonic channels above](#partonic-neutral-current-amplitudes).
-Identical-species processes (including Bhabha), same-generation
-charged-lepton–neutrino pairs, four-quark channels, scalar/pseudoscalar currents
-and endpoint angles are rejected. `mat_SMNNLO2` additionally excludes
-neutrinos and bottom on either side. The cross-section helpers retain their
-charged-lepton-beam scope and reject neutrino final states.
+The SMEFT matrix rejects identical-species processes (including Bhabha),
+same-generation charged-lepton–neutrino pairs, four-quark channels,
+scalar/pseudoscalar currents. Angular endpoints are accepted by the tree-level
+selection; loop-box selections still require analytic endpoint limits, which
+are the caller's responsibility rather than checked by the SMEFT wrapper.
+`mat_SMNNLO2` additionally excludes neutrinos and bottom on either side in
+its full result and off-resonance background. The cross-section helpers include
+charged-lepton annihilation and partonic Drell–Yan into charged leptons or
+neutrinos; they also support SM Bhabha with `matel` or `mat_SMNNLO` and six
+amplitudes. Neutrino beams remain excluded. `mat_SMaas` and `mat_SMNNLO2`
+retain their identical-species restrictions.
 
 SMEFT form factors and matrices use the shared input exceptions described
 above. Their construction and rebinding do not prevalidate numerical SM inputs,
 and their `result()` methods add no general finiteness guard. Supply complete
 inputs before evaluating them.
 
+As with SM matrices, callers provide valid scattering kinematics to `matsmeft`.
+It does not repeat generic finiteness, positive-$s$ or angular-range checks;
+the cross-section interfaces retain those checks. Angular endpoints are also
+the caller's responsibility. Exact $s=M_Z^2$ is passed through to the selected
+SM calculation without a wrapper check; its numerical limits remain the
+caller's responsibility as well.
+
 `FA_smeft::result()` returns its formula value even when nonpositive;
 FV composed from it can likewise be nonpositive. `matsmeft` still requires
 positive FA in its complete `result()`. The complete amplitude, `coeffS()`
-and `resoffZ()` retain their process and kinematic restrictions; the latter
-two do not inspect FA/SW. Inherited `coeffR()` and `coeffSp()` have no extra
+and `resoffZ()` retain the checks needed by their expressions; the latter
+two do not inspect FA/SW. Tree-level `coeffS()` checks no scattering kinematics.
+NNLO2 inherits the lower-order `coeffS()`, so that accessor does not impose
+the extra sectors’ bottom/neutrino exclusions. The same-generation
+charged-lepton–neutrino process remains excluded. Inherited `coeffR()` and `coeffSp()` have no extra
 SMEFT checks. `contactAmplitude()` calls the standalone matching helper
 without using scattering kinematics. It also exposes same-generation
 charged-lepton–neutrino contacts, although complete amplitudes for those pairs
 are rejected because t-channel W exchange is absent.
-Wilson/Lambda validation and mass-solver checks retain their exception
-behavior. `DifferentialCrossSection` also rejects nonfinite
-amplitudes and cross sections.
+Coefficient-selector, generation-index, Lambda and mass-solver checks retain
+their exception behavior; Wilson values themselves are not checked for
+finiteness. `DifferentialCrossSection` checks the final cross section and rejects
+a nonfinite value, including propagation of a nonfinite amplitude. The
+low-level amplitude converter leaves nonfinite arithmetic results to its caller.
 These checks do not establish EFT or interpolation validity. Exact $s=M_Z^2$
-remains rejected; pole EWPOs remain available. See
+is finite for `matsmeft<matel>` and the default `matsmeft<mat_SMNNLO>`. The
+mixed backgrounds in `mat_SMaas` and `mat_SMNNLO2` still need an analytic
+real-pole limit; removing the wrapper veto does not supply the correct limit.
+Callers must choose suitable evaluation points or provide that limit.
+Pole EWPOs remain available. See
 [KNOWN_ISSUES.md](KNOWN_ISSUES.md) for accuracy, process, near-pole and shared
 input API limitations.

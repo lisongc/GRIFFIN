@@ -22,6 +22,8 @@
 #include <stdexcept>
 #include <string>
 
+using namespace std;
+
 using namespace griffin;
 using smeft_test::Amplitudes;
 using smeft_test::Kinematics;
@@ -33,19 +35,19 @@ const Generation two=Generation::second;
 const Generation three=Generation::third;
 const double pbPerGeV2=0.38937966e9;
 
-void require(bool condition, const std::string& message)
+void require(bool condition, const string& message)
 {
-  if(!condition) throw std::runtime_error(message);
+  if(!condition) throw runtime_error(message);
 }
 
-void close(Cplx actual, Cplx expected, const std::string& message,
+void close(Cplx actual, Cplx expected, const string& message,
            double relative=3e-12, double absolute=1e-15)
 {
-  if(!std::isfinite(real(actual)) || !std::isfinite(imag(actual))
-      || !std::isfinite(real(expected)) || !std::isfinite(imag(expected))
-      || std::abs(actual-expected)
-          > absolute+relative*std::max(std::abs(actual),std::abs(expected)))
-    throw std::runtime_error(message);
+  if(!isfinite(real(actual)) || !isfinite(imag(actual))
+      || !isfinite(real(expected)) || !isfinite(imag(expected))
+      || abs(actual-expected)
+          > absolute+relative*max(abs(actual),abs(expected)))
+    throw runtime_error(message);
 }
 
 SMval makeSM(double alphaS=0.1179)
@@ -80,38 +82,38 @@ SMEFTInput coefficients(unsigned kind, double sign=1.0)
   result.setLambdaGeV(246.0);
   if(kind==1 || kind==3)
   {
-    result.setCphiD(sign*.0003);
-    result.setCphiWB(sign*.0002);
+    result.set(SMEFTPar::CphiD, sign*.0003);
+    result.set(SMEFTPar::CphiWB, sign*.0002);
     for(Generation generation : {one,two,three})
     {
-      result.setCphil1(generation,generation,sign*.0001);
-      result.setCphil3(generation,generation,-sign*.00015);
-      result.setCphie(generation,generation,sign*.00012);
-      result.setCphiq1(generation,generation,sign*.00008);
-      result.setCphiq3(generation,generation,-sign*.00011);
-      result.setCphiu(generation,generation,sign*.00009);
-      result.setCphid(generation,generation,-sign*.00007);
+      result.set(Wilson2::Cphil1, generation,generation,sign*.0001);
+      result.set(Wilson2::Cphil3, generation,generation,-sign*.00015);
+      result.set(Wilson2::Cphie, generation,generation,sign*.00012);
+      result.set(Wilson2::Cphiq1, generation,generation,sign*.00008);
+      result.set(Wilson2::Cphiq3, generation,generation,-sign*.00011);
+      result.set(Wilson2::Cphiu, generation,generation,sign*.00009);
+      result.set(Wilson2::Cphid, generation,generation,-sign*.00007);
     }
   }
   if(kind==2 || kind==3)
   {
     for(Generation generation : {two,three})
     {
-      result.setCll(one,one,generation,generation,sign*.0004);
-      result.setCll(one,generation,generation,one,sign*.0001);
-      result.setCle(one,one,generation,generation,-sign*.0002);
-      result.setCle(generation,generation,one,one,sign*.0003);
-      result.setCee(one,one,generation,generation,sign*.0002);
+      result.set(Wilson4::Cll, one,one,generation,generation,sign*.0004);
+      result.set(Wilson4::Cll, one,generation,generation,one,sign*.0001);
+      result.set(Wilson4::Cle, one,one,generation,generation,-sign*.0002);
+      result.set(Wilson4::Cle, generation,generation,one,one,sign*.0003);
+      result.set(Wilson4::Cee, one,one,generation,generation,sign*.0002);
     }
     for(Generation generation : {one,two,three})
     {
-      result.setClq1(one,one,generation,generation,sign*.0003);
-      result.setClq3(one,one,generation,generation,-sign*.0001);
-      result.setClu(one,one,generation,generation,sign*.0002);
-      result.setCld(one,one,generation,generation,-sign*.0002);
-      result.setCqe(generation,generation,one,one,sign*.00015);
-      result.setCeu(one,one,generation,generation,-sign*.0001);
-      result.setCed(one,one,generation,generation,sign*.0001);
+      result.set(Wilson4::Clq1, one,one,generation,generation,sign*.0003);
+      result.set(Wilson4::Clq3, one,one,generation,generation,-sign*.0001);
+      result.set(Wilson4::Clu, one,one,generation,generation,sign*.0002);
+      result.set(Wilson4::Cld, one,one,generation,generation,-sign*.0002);
+      result.set(Wilson4::Cqe, generation,generation,one,one,sign*.00015);
+      result.set(Wilson4::Ceu, one,one,generation,generation,-sign*.0001);
+      result.set(Wilson4::Ced, one,one,generation,generation,sign*.0001);
     }
   }
   return result;
@@ -136,7 +138,7 @@ Cplx explicitSW(Fermion f, const inval& input, const SMEFTInput& eft)
   const double a=az0(type,input), v=vz0(type,input);
   const double da=directZAxialShift(f,input,eft);
   const double dv=directZVectorShift(f,input,eft);
-  return SW_SMNNLO(f,input).result()-(dv/a-v*da/(a*a))/(4.0*std::fabs(Qf[index(type)]));
+  return SW_SMNNLO(f,input).result()-(dv/a-v*da/(a*a))/(4.0*fabs(Qf[index(type)]));
 }
 
 struct Assembly {
@@ -152,8 +154,8 @@ Assembly assemble(const inval& input, const SMEFTInput& eft,
   const FixedPoleInput swf(explicitSW(point.final,input,eft),input);
   const double mz=input.get(InputPar::MZc);
   const Cplx denominator(point.s-mz*mz,mz*input.get(InputPar::GamZc));
-  const Current ci[]={Current::vector,Current::axial,Current::vector,Current::axial};
-  const Current cf[]={Current::vector,Current::vector,Current::axial,Current::axial};
+  const Current ci[]={Current::VEC,Current::AXV,Current::VEC,Current::AXV};
+  const Current cf[]={Current::VEC,Current::VEC,Current::AXV,Current::AXV};
   Assembly result;
   for(unsigned k=0;k<4;++k)
   {
@@ -177,7 +179,7 @@ Assembly assemble(const inval& input, const SMEFTInput& eft,
 double square(const Amplitudes& a, const Kinematics& point)
 {
   double even=0.0;
-  for(Cplx value:a) even+=std::norm(value);
+  for(Cplx value:a) even+=norm(value);
   const bool quark=point.final==Fermion::UQU || point.final==Fermion::DQU
       || point.final==Fermion::SQU || point.final==Fermion::CQU || point.final==Fermion::BQU;
   const double c=point.cosTheta;
@@ -185,10 +187,11 @@ double square(const Amplitudes& a, const Kinematics& point)
       *((1.0+c*c)*even+4.0*c*real(a[0]*conj(a[3])+a[2]*conj(a[1])));
 }
 
-unsigned testScan(const inval& input, EWInputScheme scheme)
+template<class Input>
+unsigned testScan(const inval& input)
 {
   const SMEFTInput zero=coefficients(0);
-  const SMEFTInput smPoint=smeft_test::resolveInput<>(SMEFTInput(input,zero),scheme);
+  const SMEFTInput smPoint=Input(SMEFTInput(input,zero));
   double maxPoleAddition=0.0, maxBackgroundAddition=0.0, maxCrossSectionChange=0.0;
   unsigned points=0;
   for(unsigned kind=0;kind<=3;++kind)
@@ -196,7 +199,7 @@ unsigned testScan(const inval& input, EWInputScheme scheme)
     {
       if(kind==0 && sign<0.0) continue;
       const SMEFTInput eft=coefficients(kind,sign);
-      const SMEFTInput resolved=smeft_test::resolveInput<>(SMEFTInput(input,eft),scheme);
+      const SMEFTInput resolved=Input(SMEFTInput(input,eft));
       for(Fermion final : {Fermion::MUO,Fermion::TAU,Fermion::UQU,Fermion::DQU,
                             Fermion::SQU,Fermion::CQU,Fermion::BQU})
         for(double energy : {50.0,60.0,90.0,95.0,120.0})
@@ -213,8 +216,8 @@ unsigned testScan(const inval& input, EWInputScheme scheme)
               close(actual[k],full.total[k],"public full amplitude does not use complete mat_SMaas");
               close(actualSM[k],sm.total[k],"public SM result does not use complete mat_SMaas");
               close(actualContact[k],full.contacts[k],"contact contribution changed in extended amplitude");
-              maxPoleAddition=std::max(maxPoleAddition,std::abs(full.poleAddition[k]));
-              maxBackgroundAddition=std::max(maxBackgroundAddition,std::abs(full.backgroundAddition[k]));
+              maxPoleAddition=max(maxPoleAddition,abs(full.poleAddition[k]));
+              maxBackgroundAddition=max(maxBackgroundAddition,abs(full.backgroundAddition[k]));
             }
             const double sigma=smeft_test::crossSection(resolved,point);
             const double sigmaSM=smeft_test::crossSection(smPoint,point);
@@ -223,8 +226,8 @@ unsigned testScan(const inval& input, EWInputScheme scheme)
             close(sigmaSM,smSquare,"extended SM angular square");
             close(sigma-sigmaSM,fullSquare-smSquare,
                   "explicit finite total-minus-SM comparison",3e-11,2e-12);
-            maxCrossSectionChange=std::max(maxCrossSectionChange,
-                std::fabs(fullSquare-square(full.previous,point)));
+            maxCrossSectionChange=max(maxCrossSectionChange,
+                fabs(fullSquare-square(full.previous,point)));
             ++points;
           }
     }
@@ -234,37 +237,29 @@ unsigned testScan(const inval& input, EWInputScheme scheme)
   return points;
 }
 
-void testZeroStrongCoupling()
+template<class Input>
+void testZeroStrongCoupling(const inval& input)
 {
-  // Construct the SM input with alpha_s=0 before Gmu solving. Both the pole
-  // phase and the running-coupling remainder must then reduce to mat_SMNNLO.
-  const SMval direct=makeSM(0.0);
-  const SMvalGmu derived(direct);
-  close(getalphas(50.0*50.0,91.1876*91.1876,0.0),0.0,
-        "zero strong-coupling running limit",0.0,0.0);
-  for(EWInputScheme scheme : {EWInputScheme::AlphaMWMZ,EWInputScheme::GmuAlphaMZ})
-    for(unsigned kind : {0u,3u})
-    {
-      const SMEFTInput eft=coefficients(kind);
-      const inval& input=scheme==EWInputScheme::AlphaMWMZ
-          ? static_cast<const inval&>(direct) : derived;
-      const SMEFTInput resolved=smeft_test::resolveInput<>(SMEFTInput(input,eft),scheme);
-      for(Fermion final : {Fermion::MUO,Fermion::BQU})
-        for(double energy : {50.0,90.0,120.0})
+  for(unsigned kind : {0u,3u})
+  {
+    const SMEFTInput eft=coefficients(kind);
+    const SMEFTInput resolved=Input(SMEFTInput(input,eft));
+    for(Fermion final : {Fermion::MUO,Fermion::BQU})
+      for(double energy : {50.0,90.0,120.0})
+      {
+        const Kinematics point(Fermion::ELE,final,energy*energy,.5,pbPerGeV2);
+        const Assembly expected=assemble(resolved,eft,point);
+        const auto actual=smeft_test::amplitudes(resolved,point);
+        for(unsigned k=0;k<4;++k)
         {
-          const Kinematics point(Fermion::ELE,final,energy*energy,.5,pbPerGeV2);
-          const Assembly expected=assemble(resolved,eft,point);
-          const auto actual=smeft_test::amplitudes(resolved,point);
-          for(unsigned k=0;k<4;++k)
-          {
-            close(expected.poleAddition[k],0.0,"alpha_s=0 left an added pole term",0.0,1e-22);
-            close(expected.backgroundAddition[k],0.0,"alpha_s=0 left an added background term",0.0,0.0);
-            close(actual[k],expected.previous[k],"alpha_s=0 failed to recover mat_SMNNLO");
-          }
-          close(smeft_test::crossSection(resolved,point),square(expected.previous,point),
-                "alpha_s=0 full cross section differs from old SM content");
+          close(expected.poleAddition[k],0.0,"alpha_s=0 left an added pole term",0.0,1e-22);
+          close(expected.backgroundAddition[k],0.0,"alpha_s=0 left an added background term",0.0,0.0);
+          close(actual[k],expected.previous[k],"alpha_s=0 failed to recover mat_SMNNLO");
         }
-    }
+        close(smeft_test::crossSection(resolved,point),square(expected.previous,point),
+              "alpha_s=0 full cross section differs from old SM content");
+      }
+  }
 }
 
 } // namespace
@@ -275,16 +270,22 @@ int main()
   {
     const SMval direct=makeSM();
     const SMvalGmu derived(direct);
-    const unsigned count=testScan(direct,EWInputScheme::AlphaMWMZ)
-        +testScan(derived,EWInputScheme::GmuAlphaMZ);
-    testZeroStrongCoupling();
-    std::cout << "Mixed electroweak/QCD SMEFT amplitude tests: PASS ("
+    const unsigned count=testScan<SMEFTval>(direct)
+        +testScan<SMEFTvalGmu>(derived);
+    // Set alpha_s=0 before solving the Gmu input.
+    const SMval zeroStrong=makeSM(0.0);
+    const SMvalGmu zeroStrongGmu(zeroStrong);
+    close(getalphas(50.0*50.0,91.1876*91.1876,0.0),0.0,
+          "zero strong-coupling running limit",0.0,0.0);
+    testZeroStrongCoupling<SMEFTval>(zeroStrong);
+    testZeroStrongCoupling<SMEFTvalGmu>(zeroStrongGmu);
+    cout << "Mixed electroweak/QCD SMEFT amplitude tests: PASS ("
               << count << " scan points plus zero-alpha_s limits)\n";
     return 0;
   }
-  catch(const std::exception& error)
+  catch(const exception& error)
   {
-    std::cerr << "Mixed electroweak/QCD SMEFT amplitude tests: FAIL: " << error.what() << '\n';
+    cerr << "Mixed electroweak/QCD SMEFT amplitude tests: FAIL: " << error.what() << '\n';
     return 1;
   }
 }

@@ -14,23 +14,25 @@
 #include <string>
 #include "griffin/smeft/xsc_smeft.h"
 
+using namespace std;
+
 using namespace griffin;
 using griffin::Generation;
 using griffin::SMEFTInput;
 
 namespace {
 const Generation one=Generation::first, two=Generation::second, three=Generation::third;
-void require(bool condition, const std::string& message)
+void require(bool condition, const string& message)
 {
-  if(!condition) throw std::runtime_error(message);
+  if(!condition) throw runtime_error(message);
 }
-void close(Cplx value, Cplx expected, const std::string& message)
+void close(Cplx value, Cplx expected, const string& message)
 {
-  require(std::isfinite(real(value)) && std::isfinite(imag(value))
-      && std::abs(value-expected)<=1e-20+2e-12*std::abs(expected),message);
+  require(isfinite(real(value)) && isfinite(imag(value))
+      && abs(value-expected)<=1e-20+2e-12*abs(expected),message);
 }
 template<class Exception,class Function>
-void throws(Function f, const std::string& message)
+void throws(Function f, const string& message)
 {
   bool caught=false;
   try { f(); } catch(const Exception&) { caught=true; }
@@ -44,8 +46,8 @@ double projected(double ll,double lr,double rl,double rr,Current ci,Current cf,
                  double inverseLambdaSquared)
 {
   // Left/right signs in the amplitude's vector/axial convention.
-  const double initialRight=ci==Current::axial?-1.0:1.0;
-  const double finalRight=cf==Current::axial?-1.0:1.0;
+  const double initialRight=ci==Current::AXV?-1.0:1.0;
+  const double finalRight=cf==Current::AXV?-1.0:1.0;
   return .25*inverseLambdaSquared*(ll+finalRight*lr+initialRight*rl
                                   +initialRight*finalRight*rr);
 }
@@ -53,8 +55,8 @@ void check(const SMEFTInput& input,Fermion initial,Fermion final,
            double ll,double lr,double rl,double rr)
 {
   SMEFTInput scaled=input; scaled.setLambdaGeV(2.0*input.lambdaGeV());
-  for(Current ci:{Current::vector,Current::axial})
-    for(Current cf:{Current::vector,Current::axial})
+  for(Current ci:{Current::VEC,Current::AXV})
+    for(Current cf:{Current::VEC,Current::AXV})
     {
       const double expected=projected(ll,lr,rl,rr,ci,cf,input.inverseLambdaSquaredGeV());
       const Cplx actual=fourFermionContactAmplitude(initial,final,ci,cf,input);
@@ -80,11 +82,11 @@ void testQuarks()
   for(int i=0;i<3;++i)
   {
     SMEFTInput input=empty();
-    input.setClq1(one,one,gen[i],gen[i],.8);
-    input.setClq3(one,one,gen[i],gen[i],-.2);
-    input.setCld(one,one,gen[i],gen[i],-.4);
-    input.setCqe(gen[i],gen[i],one,one,.3);
-    input.setCed(one,one,gen[i],gen[i],-.1);
+    input.set(Wilson4::Clq1, one,one,gen[i],gen[i],.8);
+    input.set(Wilson4::Clq3, one,one,gen[i],gen[i],-.2);
+    input.set(Wilson4::Cld, one,one,gen[i],gen[i],-.4);
+    input.set(Wilson4::Cqe, gen[i],gen[i],one,one,.3);
+    input.set(Wilson4::Ced, one,one,gen[i],gen[i],-.1);
     check(input,down[i],.6,-.4,.3,-.1);
     for(int j=0;j<3;++j) if(j!=i) check(input,down[j],0,0,0,0);
   }
@@ -92,12 +94,12 @@ void testQuarks()
   for(int i=0;i<2;++i)
   {
     SMEFTInput input=empty();
-    input.setClq1(one,one,gen[i],gen[i],.5);
-    input.setClq3(one,one,gen[i],gen[i],.2);
-    input.setClu(one,one,gen[i],gen[i],.1);
-    input.setCeq(one,one,gen[i],gen[i],-.4);
-    input.setCeu(one,one,gen[i],gen[i],.6);
-    close(input.Cqe(gen[i],gen[i],one,one),-.4,"Ceq/Cqe ordering alias lost");
+    input.set(Wilson4::Clq1, one,one,gen[i],gen[i],.5);
+    input.set(Wilson4::Clq3, one,one,gen[i],gen[i],.2);
+    input.set(Wilson4::Clu, one,one,gen[i],gen[i],.1);
+    input.set(Wilson4::Ceq, one,one,gen[i],gen[i],-.4);
+    input.set(Wilson4::Ceu, one,one,gen[i],gen[i],.6);
+    close(input.get(Wilson4::Cqe, gen[i],gen[i],one,one),-.4,"Ceq/Cqe ordering alias lost");
     check(input,up[i],.3,.1,-.4,.6);
     check(input,up[1-i],0,0,0,0);
   }
@@ -109,16 +111,16 @@ void testChargedLeptons()
   for(int i=0;i<2;++i)
   {
     SMEFTInput input=empty();
-    input.setCll(one,one,gen[i],gen[i],.2);
-    input.setCll(one,gen[i],gen[i],one,.3);
-    input.setCle(one,one,gen[i],gen[i],-.1);
-    input.setCle(gen[i],gen[i],one,one,.4);
-    input.setCee(one,gen[i],gen[i],one,.2); // Fierz alias of 11ii
-    close(input.Cee(one,one,gen[i],gen[i]),.2,"Cee Fierz alias lost");
+    input.set(Wilson4::Cll, one,one,gen[i],gen[i],.2);
+    input.set(Wilson4::Cll, one,gen[i],gen[i],one,.3);
+    input.set(Wilson4::Cle, one,one,gen[i],gen[i],-.1);
+    input.set(Wilson4::Cle, gen[i],gen[i],one,one,.4);
+    input.set(Wilson4::Cee, one,gen[i],gen[i],one,.2); // Fierz alias of 11ii
+    close(input.get(Wilson4::Cee, one,one,gen[i],gen[i]),.2,"Cee Fierz alias lost");
     check(input,final[i],.5,-.1,.4,.2);
     check(input,final[1-i],0,0,0,0);
     SMEFTInput canonical=input;
-    canonical.setCee(one,one,gen[i],gen[i],.2);
+    canonical.set(Wilson4::Cee, one,one,gen[i],gen[i],.2);
     check(canonical,final[i],.5,-.1,.4,.2); // no duplicate alias contribution
   }
 }
@@ -129,9 +131,9 @@ void testNeutrinos()
   for(int i=0;i<3;++i)
   {
     SMEFTInput input=empty();
-    input.setCll(one,one,gen[i],gen[i],.6);
-    input.setCle(gen[i],gen[i],one,one,-.2);
-    if(i!=0) input.setCll(one,gen[i],gen[i],one,9.0);
+    input.set(Wilson4::Cll, one,one,gen[i],gen[i],.6);
+    input.set(Wilson4::Cle, gen[i],gen[i],one,one,-.2);
+    if(i!=0) input.set(Wilson4::Cll, one,gen[i],gen[i],one,9.0);
     // Only nu_e has coincident contractions and therefore twice Cll1111.
     // Charged-lepton exchange contractions do not enter nu_mu/nu_tau.
     check(input,final[i],i==0?1.2:.6,0.0,-.2,0.0);
@@ -151,14 +153,14 @@ void testEquivalentContactLabels()
     for(const auto& label:rr)
     {
       SMEFTInput single=empty();
-      single.setCee(label[0],label[1],label[2],label[3],.2);
+      single.set(Wilson4::Cee, label[0],label[1],label[2],label[3],.2);
       check(single,final[i],0.0,0.0,0.0,.2);
-      repeated.setCee(label[0],label[1],label[2],label[3],.2);
+      repeated.set(Wilson4::Cee, label[0],label[1],label[2],label[3],.2);
       check(repeated,final[i],0.0,0.0,0.0,.2);
     }
-    repeated.setCee(rr[3][0],rr[3][1],rr[3][2],rr[3][3],-.3);
+    repeated.set(Wilson4::Cee, rr[3][0],rr[3][1],rr[3][2],rr[3][3],-.3);
     check(repeated,final[i],0.0,0.0,0.0,-.3);
-    repeated.setCee(rr[1][0],rr[1][1],rr[1][2],rr[1][3],0.0);
+    repeated.set(Wilson4::Cee, rr[1][0],rr[1][1],rr[1][2],rr[1][3],0.0);
     check(repeated,final[i],0.0,0.0,0.0,0.0);
 
     const Generation ll[2][2][4]={
@@ -171,13 +173,13 @@ void testEquivalentContactLabels()
       for(const auto& label:ll[contraction])
       {
         SMEFTInput single=empty();
-        single.setCll(label[0],label[1],label[2],label[3],.2);
+        single.set(Wilson4::Cll, label[0],label[1],label[2],label[3],.2);
         check(single,final[i],.2,0.0,0.0,0.0);
-        pair.setCll(label[0],label[1],label[2],label[3],.2);
+        pair.set(Wilson4::Cll, label[0],label[1],label[2],label[3],.2);
         check(pair,final[i],.2,0.0,0.0,0.0);
       }
       const auto& other=ll[1-contraction][1];
-      pair.setCll(other[0],other[1],other[2],other[3],.3);
+      pair.set(Wilson4::Cll, other[0],other[1],other[2],other[3],.3);
       check(pair,final[i],.5,0.0,0.0,0.0);
     }
   }
@@ -193,25 +195,25 @@ void testAllLeptonGenerations()
     {
       const Generation a=gen[i], b=gen[j];
       SMEFTInput mixed=empty();
-      mixed.setCll(a,a,b,b,.6);
-      mixed.setCle(b,b,a,a,-.2);
+      mixed.set(Wilson4::Cll, a,a,b,b,.6);
+      mixed.set(Wilson4::Cle, b,b,a,a,-.2);
       // The exchange contraction contains charged-current components for
       // unequal generations, not this neutral charged-lepton/neutrino pair.
       if(i!=j)
       {
-        mixed.setCll(a,b,b,a,9.0);
-        mixed.setCle(a,a,b,b,7.0);
+        mixed.set(Wilson4::Cll, a,b,b,a,9.0);
+        mixed.set(Wilson4::Cle, a,a,b,b,7.0);
       }
-      mixed.setCee(a,a,b,b,11.0); // no right-handed neutrino in the SM field set
+      mixed.set(Wilson4::Cee, a,a,b,b,11.0); // no right-handed neutrino in the SM field set
       check(mixed,charged[i],neutrino[j],i==j?1.2:.6,0.0,-.2,0.0);
 
       if(i==j) continue; // same-species scattering requires crossed contractions
       SMEFTInput input=empty();
-      input.setCll(a,a,b,b,.2);
-      input.setCll(a,b,b,a,.3);
-      input.setCle(a,a,b,b,-.1);
-      input.setCle(b,b,a,a,.4);
-      input.setCee(a,a,b,b,-.6);
+      input.set(Wilson4::Cll, a,a,b,b,.2);
+      input.set(Wilson4::Cll, a,b,b,a,.3);
+      input.set(Wilson4::Cle, a,a,b,b,-.1);
+      input.set(Wilson4::Cle, b,b,a,a,.4);
+      input.set(Wilson4::Cee, a,a,b,b,-.6);
       check(input,charged[i],charged[j],.5,-.1,.4,-.6);
       check(input,neutrino[i],neutrino[j],.5,0.0,0.0,0.0);
       const int unused=3-i-j;
@@ -221,26 +223,26 @@ void testAllLeptonGenerations()
       // A single independent same-isospin Cll contraction contributes once,
       // including when it is assigned through its reversed-current alias.
       input.clearWilsonCoefficients();
-      input.setCll(b,b,a,a,.7);
+      input.set(Wilson4::Cll, b,b,a,a,.7);
       check(input,charged[i],charged[j],.7,0.0,0.0,0.0);
       check(input,neutrino[i],neutrino[j],.7,0.0,0.0,0.0);
-      input.setCll(a,a,b,b,.7);
+      input.set(Wilson4::Cll, a,a,b,b,.7);
       check(input,neutrino[i],neutrino[j],.7,0.0,0.0,0.0);
-      input.setCll(a,a,b,b,0.0);
-      input.setCll(b,a,a,b,-.4);
+      input.set(Wilson4::Cll, a,a,b,b,0.0);
+      input.set(Wilson4::Cll, b,a,a,b,-.4);
       check(input,charged[i],charged[j],-.4,0.0,0.0,0.0);
       check(input,neutrino[i],neutrino[j],-.4,0.0,0.0,0.0);
-      input.setCll(a,b,b,a,0.0);
+      input.set(Wilson4::Cll, a,b,b,a,0.0);
       check(input,neutrino[i],neutrino[j],0.0,0.0,0.0,0.0);
 
       const Generation rr[4][4]={{a,a,b,b},{b,b,a,a},{a,b,b,a},{b,a,a,b}};
       for(const auto& label:rr)
       {
-        input.setCee(label[0],label[1],label[2],label[3],.8);
+        input.set(Wilson4::Cee, label[0],label[1],label[2],label[3],.8);
         check(input,charged[i],charged[j],0.0,0.0,0.0,.8);
         check(input,neutrino[i],neutrino[j],0.0,0.0,0.0,0.0);
       }
-      input.setCee(b,a,a,b,0.0);
+      input.set(Wilson4::Cee, b,a,a,b,0.0);
       check(input,charged[i],charged[j],0.0,0.0,0.0,0.0);
     }
 }
@@ -253,13 +255,12 @@ void testSemileptonicOperators()
   struct Quark { Fermion type; Generation generation; bool up; };
   const Quark quarks[]={{Fermion::UQU,one,true},{Fermion::CQU,two,true},
       {Fermion::DQU,one,false},{Fermion::SQU,two,false},{Fermion::BQU,three,false}};
-  using Setter=void (SMEFTInput::*)(Generation,Generation,Generation,Generation,double);
   // One Wilson coefficient at a time fixes normalization and prevents
   // cancellation from hiding wrong Clq3 signs or transposed LR/RL currents.
   // These are weak-isospin/chirality expectations, independent of dispatch:
   // Qlq3 changes sign between the two members of either weak doublet.
   struct Term {
-    Setter setter;
+    Wilson4 coefficient;
     double ll,lr,rl,rr;
     double neutrinoLL,neutrinoLR;
     bool quarkCurrentFirst;
@@ -269,18 +270,18 @@ void testSemileptonicOperators()
     {
       const double triplet=q.up?-1.0:1.0;
       const Term terms[]={
-        {&SMEFTInput::setClq1,1,0,0,0,1,0,false},
-        {&SMEFTInput::setClq3,triplet,0,0,0,-triplet,0,false},
-        {q.up?&SMEFTInput::setClu:&SMEFTInput::setCld,0,1,0,0,0,1,false},
-        {&SMEFTInput::setCqe,0,0,1,0,0,0,true},
-        {q.up?&SMEFTInput::setCeu:&SMEFTInput::setCed,0,0,0,1,0,0,false}
+        {Wilson4::Clq1,1,0,0,0,1,0,false},
+        {Wilson4::Clq3,triplet,0,0,0,-triplet,0,false},
+        {q.up?Wilson4::Clu:Wilson4::Cld,0,1,0,0,0,1,false},
+        {Wilson4::Cqe,0,0,1,0,0,0,true},
+        {q.up?Wilson4::Ceu:Wilson4::Ced,0,0,0,1,0,0,false}
       };
       for(const auto& term:terms)
       {
         SMEFTInput input=empty();
         const Generation first=term.quarkCurrentFirst?q.generation:gen[i];
         const Generation second=term.quarkCurrentFirst?gen[i]:q.generation;
-        (input.*term.setter)(first,first,second,second,1.0);
+        input.set(term.coefficient,first,first,second,second,1.0);
         check(input,charged[i],q.type,term.ll,term.lr,term.rl,term.rr);
         check(input,neutrino[i],q.type,term.neutrinoLL,term.neutrinoLR,0.0,0.0);
         for(int other=0;other<3;++other)
@@ -297,11 +298,11 @@ void testSemileptonicOperators()
           }
       }
       SMEFTInput alias=empty();
-      alias.setCeq(gen[i],gen[i],q.generation,q.generation,.7);
-      alias.setCqe(q.generation,q.generation,gen[i],gen[i],.7);
+      alias.set(Wilson4::Ceq, gen[i],gen[i],q.generation,q.generation,.7);
+      alias.set(Wilson4::Cqe, q.generation,q.generation,gen[i],gen[i],.7);
       check(alias,charged[i],q.type,0.0,0.0,.7,0.0);
       check(alias,neutrino[i],q.type,0.0,0.0,0.0,0.0);
-      alias.setCeq(gen[i],gen[i],q.generation,q.generation,0.0);
+      alias.set(Wilson4::Ceq, gen[i],gen[i],q.generation,q.generation,0.0);
       check(alias,charged[i],q.type,0.0,0.0,0.0,0.0);
     }
 }
@@ -313,43 +314,43 @@ void testZeroAndValidation()
                  Fermion::MUO,Fermion::TAU,Fermion::NUE,
                  Fermion::NUM,Fermion::NUT}) check(input,f,0,0,0,0);
   check(input,Fermion::MUO,Fermion::CQU,0,0,0,0);
-  throws<std::domain_error>([&]{fourFermionContactAmplitude(Fermion::ELE,
-      Fermion::ELE,Current::vector,Current::vector,input);},"Bhabha contacts accepted");
+  throws<domain_error>([&]{fourFermionContactAmplitude(Fermion::ELE,
+      Fermion::ELE,Current::VEC,Current::VEC,input);},"Bhabha contacts accepted");
   const Fermion leptons[]={Fermion::ELE,Fermion::MUO,Fermion::TAU,
       Fermion::NUE,Fermion::NUM,Fermion::NUT};
   const Fermion quarks[]={Fermion::DQU,Fermion::UQU,Fermion::SQU,
       Fermion::CQU,Fermion::BQU};
   for(Fermion initial:leptons)
   {
-    throws<std::domain_error>([&]{fourFermionContactAmplitude(initial,initial,
-        Current::vector,Current::vector,input);},"same-species lepton contacts accepted");
+    throws<domain_error>([&]{fourFermionContactAmplitude(initial,initial,
+        Current::VEC,Current::VEC,input);},"same-species lepton contacts accepted");
     for(Fermion final:leptons)
       if(initial!=final) check(input,initial,final,0,0,0,0);
     for(Fermion final:quarks) check(input,initial,final,0,0,0,0);
   }
   for(Fermion initial:quarks)
     for(Fermion final:quarks)
-      throws<std::domain_error>([&]{fourFermionContactAmplitude(initial,final,
-          Current::vector,Current::vector,input);},"four-quark contacts accepted");
-  for(Current bad:{Current::scalar,Current::pseudoscalar,
+      throws<domain_error>([&]{fourFermionContactAmplitude(initial,final,
+          Current::VEC,Current::VEC,input);},"four-quark contacts accepted");
+  for(Current bad:{Current::SCA,Current::PSC,
                    static_cast<Current>(-1),static_cast<Current>(999)})
   {
-    throws<std::invalid_argument>([&]{fourFermionContactAmplitude(Fermion::ELE,
-        Fermion::TAU,bad,Current::vector,input);},"non-vector/axial initial current accepted");
-    throws<std::invalid_argument>([&]{fourFermionContactAmplitude(Fermion::ELE,
-        Fermion::TAU,Current::vector,bad,input);},"non-vector/axial final current accepted");
-    throws<std::invalid_argument>([&]{fourFermionContactAmplitude(Fermion::NUM,
-        Fermion::CQU,bad,Current::vector,input);},"neutrino initial current accepted");
-    throws<std::invalid_argument>([&]{fourFermionContactAmplitude(Fermion::CQU,
-        Fermion::NUM,Current::vector,bad,input);},"neutrino final current accepted");
+    throws<invalid_argument>([&]{fourFermionContactAmplitude(Fermion::ELE,
+        Fermion::TAU,bad,Current::VEC,input);},"non-vector/axial initial current accepted");
+    throws<invalid_argument>([&]{fourFermionContactAmplitude(Fermion::ELE,
+        Fermion::TAU,Current::VEC,bad,input);},"non-vector/axial final current accepted");
+    throws<invalid_argument>([&]{fourFermionContactAmplitude(Fermion::NUM,
+        Fermion::CQU,bad,Current::VEC,input);},"neutrino initial current accepted");
+    throws<invalid_argument>([&]{fourFermionContactAmplitude(Fermion::CQU,
+        Fermion::NUM,Current::VEC,bad,input);},"neutrino final current accepted");
   }
   for(int invalid : {-1,0,6,10,17,20,999})
   {
-    throws<std::invalid_argument>([&]{fourFermionContactAmplitude(Fermion::ELE,
-        static_cast<Fermion>(invalid),Current::vector,Current::vector,input);},
+    throws<invalid_argument>([&]{fourFermionContactAmplitude(Fermion::ELE,
+        static_cast<Fermion>(invalid),Current::VEC,Current::VEC,input);},
         "typed contact API accepted invalid final fermion");
-    throws<std::invalid_argument>([&]{fourFermionContactAmplitude(
-        static_cast<Fermion>(invalid),Fermion::TAU,Current::vector,Current::vector,input);},
+    throws<invalid_argument>([&]{fourFermionContactAmplitude(
+        static_cast<Fermion>(invalid),Fermion::TAU,Current::VEC,Current::VEC,input);},
         "typed contact API accepted invalid initial fermion");
   }
 }
@@ -362,11 +363,11 @@ int main()
     testQuarks(); testChargedLeptons(); testNeutrinos();
     testEquivalentContactLabels(); testAllLeptonGenerations();
     testSemileptonicOperators(); testZeroAndValidation();
-    std::cout << "Standalone contacts: flavors, normalization, aliases, validation PASS\n";
+    cout << "Standalone contacts: flavors, normalization, aliases, validation PASS\n";
     return 0;
   }
-  catch(const std::exception& error)
+  catch(const exception& error)
   {
-    std::cerr << "Contact test failed: " << error.what() << '\n'; return 1;
+    cerr << "Contact test failed: " << error.what() << '\n'; return 1;
   }
 }

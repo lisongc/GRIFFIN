@@ -13,6 +13,8 @@
 #include <stdexcept>
 #include <griffin/SMEFT.h>
 
+using namespace std;
+
 int main()
 {
   using namespace griffin;
@@ -38,7 +40,7 @@ int main()
     // The same inval-derived object owns SM parameters, Lambda and Wilson
     // coefficients. Its compute() hook updates MW after each input change.
     inputs.setLambdaGeV(1000.0);
-    inputs.setCphiWB(0.01); // dimensionless; C/Lambda^2 = 0.01 TeV^-2
+    inputs.set(SMEFTPar::CphiWB,0.01); // dimensionless; C/Lambda^2 = 0.01 TeV^-2
     const Fermion initialFermion = Fermion::ELE;
     const Fermion finalFermion = Fermion::MUO;
     const double toPicobarns = 0.38937966e9; // convert GeV^-2 to pb
@@ -46,9 +48,9 @@ int main()
     const FA_smeft<FA_SMNNLO> fai(initialFermion,inputs), faf(finalFermion,inputs);
     const SW_smeft<SW_SMNNLO> swi(initialFermion,inputs), swf(finalFermion,inputs);
     matsmeft<> matrix(initialFermion,finalFermion,
-        Current::vector,Current::vector,fai,faf,swi,swf,90.0*90.0,0.5,inputs);
+        Current::VEC,Current::VEC,fai,faf,swi,swf,90.0*90.0,0.5,inputs);
     DifferentialCrossSection<matsmeft<>> sigma(matrix,toPicobarns);
-    std::cout << std::setprecision(15)
+    cout << setprecision(15)
       << "Finite Gmu pole MW [GeV]: "
       << inputs.get(InputPar::MWc) << '\n'
       << "Electron FA: " << fai.result() << '\n'
@@ -59,11 +61,11 @@ int main()
     // Each object has its own kinematics. sigma stores a matrix copy, so a
     // subsequent matrix.setkinvar() does not change sigma's energy or angle.
     sigma.setkinvar(95.0*95.0,0.5);
-    std::cout << "At sqrt(s)=95 GeV, d sigma/d cos(theta) [pb]: "
+    cout << "At sqrt(s)=95 GeV, d sigma/d cos(theta) [pb]: "
               << sigma.result() << '\n';
     return 0;
-  } catch(const std::exception& error) {
-    std::cerr << error.what() << '\n';
+  } catch(const exception& error) {
+    cerr << error.what() << '\n';
     return 1;
   }
 }

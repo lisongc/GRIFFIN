@@ -14,21 +14,23 @@
 #include <type_traits>
 #include <utility>
 
+using namespace std;
+
 // Count construction/destruction only, excluding numerical work and reporting.
 namespace allocation_check {
 bool enabled = false;
-std::size_t created = 0, released = 0;
+size_t created = 0, released = 0;
 int allocationsBeforeFailure = -1;
 void start() { created = released = 0; enabled = true; }
 void stop() { enabled = false; allocationsBeforeFailure = -1; }
 }
 
-void* operator new(std::size_t size)
+void* operator new(size_t size)
 {
   if(allocation_check::enabled && allocation_check::allocationsBeforeFailure == 0)
-    throw std::bad_alloc();
-  void* pointer = std::malloc(size ? size : 1);
-  if(!pointer) throw std::bad_alloc();
+    throw bad_alloc();
+  void* pointer = malloc(size ? size : 1);
+  if(!pointer) throw bad_alloc();
   if(allocation_check::enabled)
   {
     ++allocation_check::created;
@@ -41,11 +43,11 @@ void* operator new(std::size_t size)
 void operator delete(void* pointer) noexcept
 {
   if(pointer && allocation_check::enabled) ++allocation_check::released;
-  std::free(pointer);
+  free(pointer);
 }
 
 #if defined(__cpp_sized_deallocation)
-void operator delete(void* pointer, std::size_t) noexcept
+void operator delete(void* pointer, size_t) noexcept
 {
   ::operator delete(pointer);
 }
@@ -58,16 +60,16 @@ namespace {
 
 void require(bool condition, const char* message)
 {
-  if(!condition) throw std::runtime_error(message);
+  if(!condition) throw runtime_error(message);
 }
 
 void close(Cplx actual, Cplx expected, const char* message)
 {
-  require(std::isfinite(real(actual)) && std::isfinite(imag(actual))
-      && std::abs(actual-expected) <= 2e-17+2e-11*std::abs(expected), message);
+  require(isfinite(real(actual)) && isfinite(imag(actual))
+      && abs(actual-expected) <= 2e-17+2e-11*abs(expected), message);
 }
 
-void counts(std::size_t created, std::size_t released, const char* message)
+void counts(size_t created, size_t released, const char* message)
 {
   allocation_check::stop();
   require(allocation_check::created == created
@@ -154,8 +156,8 @@ template<typename Matrix>
 Matrix owned(const inval& input, bool alternate=false)
 {
   return Matrix(Fermion::ELE,alternate ? Fermion::CQU : Fermion::MUO,
-      alternate ? Current::axial : Current::vector,
-      alternate ? Current::axial : Current::vector,
+      alternate ? Current::AXV : Current::VEC,
+      alternate ? Current::AXV : Current::VEC,
       0.034,0.035,0.231,0.232,alternate ? 40000.0 : 10000.0,
       alternate ? -0.2 : 0.3,input);
 }
@@ -163,7 +165,7 @@ Matrix owned(const inval& input, bool alternate=false)
 template<typename Matrix>
 Matrix borrowed(const inval& input, const Forms& forms)
 {
-  return Matrix(Fermion::ELE,Fermion::MUO,Current::vector,Current::vector,
+  return Matrix(Fermion::ELE,Fermion::MUO,Current::VEC,Current::VEC,
       forms.fai,forms.fao,forms.swi,forms.swo,10000.0,0.3,input);
 }
 
@@ -181,9 +183,9 @@ const Cplx references[][2] = {
 template<typename Matrix>
 void checkLifetimeAndValues(const SMval& input, unsigned order)
 {
-  static_assert(std::is_nothrow_move_constructible<Matrix>::value,
+  static_assert(is_nothrow_move_constructible<Matrix>::value,
                 "Matrix moves must transfer ownership without allocating");
-  static_assert(std::is_nothrow_move_assignable<Matrix>::value,
+  static_assert(is_nothrow_move_assignable<Matrix>::value,
                 "Matrix move assignment must not throw");
   for(unsigned point=0; point<2; ++point)
     close(owned<Matrix>(input,point != 0).result(),references[order][point],
@@ -226,10 +228,10 @@ void checkCopiesAndMoves(const SMval& input)
     require(copy.state().form[i] != original.state().form[i],
             "Owning copies must have independent form factors");
   copy.changeOwnedValues();
-  require(std::abs(copy.result()-expected)>1e-10,"Copy mutation did not exercise the owned values");
+  require(abs(copy.result()-expected)>1e-10,"Copy mutation did not exercise the owned values");
   close(original.result(),expected,"Changing copied form factors changed the original");
 
-  std::unique_ptr<M> survivor;
+  unique_ptr<M> survivor;
   {
     M temporary=owned<M>(input);
     survivor.reset(new M(temporary));
@@ -286,10 +288,10 @@ void checkBorrowingAndModeChanges(const SMval& input)
     forms.fai.setval(0.041);
     const Cplx updated=source.result();
     close(copy.result(),updated,"Borrowed copies must observe external form-factor updates");
-    require(std::abs(updated-owned<M>(input).result())>1e-10,
+    require(abs(updated-owned<M>(input).result())>1e-10,
             "Borrowed-value mutation did not exercise the result");
 
-    std::unique_ptr<M> survivor;
+    unique_ptr<M> survivor;
     {
       M temporary=borrowed<M>(input,forms);
       survivor.reset(new M(temporary));
@@ -351,7 +353,7 @@ void checkAllocationFailures(const SMval& input)
     allocation_check::start();
     allocation_check::allocationsBeforeFailure=fail;
     try { M value=owned<M>(input); }
-    catch(const std::bad_alloc&) { threw=true; }
+    catch(const bad_alloc&) { threw=true; }
     counts(fail,fail,"Failed construction leaked an earlier allocation");
     require(threw,"Construction did not reach the requested allocation failure");
 
@@ -359,7 +361,7 @@ void checkAllocationFailures(const SMval& input)
     allocation_check::start();
     allocation_check::allocationsBeforeFailure=fail;
     try { M copy(source); }
-    catch(const std::bad_alloc&) { threw=true; }
+    catch(const bad_alloc&) { threw=true; }
     counts(fail,fail,"Failed copy construction leaked an earlier allocation");
     require(threw,"Copy construction did not reach the requested allocation failure");
 
@@ -372,7 +374,7 @@ void checkAllocationFailures(const SMval& input)
       allocation_check::start();
       allocation_check::allocationsBeforeFailure=fail;
       try { target=source; }
-      catch(const std::bad_alloc&) { threw=true; }
+      catch(const bad_alloc&) { threw=true; }
       counts(fail,fail,"Failed copy assignment leaked or deleted existing target storage");
       require(threw,"Copy assignment did not reach the requested allocation failure");
       unchanged(target.state(),before);
@@ -401,12 +403,12 @@ int main()
     checkMatrix<mat_SMNNLO>(input,1);
     checkMatrix<mat_SMaas>(input,2);
     checkMatrix<mat_SMNNLO2>(input,3);
-    std::cout << "matel ownership, copy/move and numerical regression checks passed\n";
+    cout << "matel ownership, copy/move and numerical regression checks passed\n";
     return 0;
   }
-  catch(const std::exception& error) {
+  catch(const exception& error) {
     allocation_check::stop();
-    std::cerr << error.what() << '\n';
+    cerr << error.what() << '\n';
     return 1;
   }
 }

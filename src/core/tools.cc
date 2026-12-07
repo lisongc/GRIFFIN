@@ -4,7 +4,7 @@
            supplied amplitudes into a differential cross section.
   Original authors: Lisong Chen and Ayres Freitas
   Integration contributors: Jackson Wallace and Lisong Chen
-  Last updated: 2026-12-01
+  Last updated: 2026-12-05
   The original author/revision record is preserved below.
 */
 
@@ -24,60 +24,80 @@ some useful functions for computing decay widths and cross-sections
 
 namespace griffin {
 
-double differentialCrossSectionFromAmplitudes(
-    const std::array<Cplx,4>& amplitudes, Fermion initial, Fermion final,
-    double invariantMassSquared, double cosTheta, double unitConversion)
-{
-  if(initial != Fermion::ELE && initial != Fermion::MUO && initial != Fermion::TAU)
-    throw std::invalid_argument(
-        "massless annihilation cross section requires a charged-lepton initial state");
-  if(initial == final)
-    throw std::domain_error(
-        "identical-species scattering requires dedicated s/t-channel and scalar/pseudoscalar structures");
-  double color;
-  switch(final)
-  {
-    case Fermion::ELE:
-    case Fermion::MUO:
-    case Fermion::TAU:
-      color = 1.0;
-      break;
-    case Fermion::DQU:
-    case Fermion::UQU:
-    case Fermion::SQU:
-    case Fermion::CQU:
-    case Fermion::BQU:
-      color = 3.0;
-      break;
-    case Fermion::NUE:
-    case Fermion::NUM:
-    case Fermion::NUT:
-      throw std::domain_error(
-          "neutrino final states require a dedicated process implementation");
-    default:
-      throw std::invalid_argument(
-          "unsupported final state for the massless annihilation cross section");
-  }
-  if(!std::isfinite(invariantMassSquared) || !std::isfinite(cosTheta)
-      || !std::isfinite(unitConversion))
-    throw std::invalid_argument("cross-section kinematics must be finite");
-  if(invariantMassSquared <= 0.0 || cosTheta < -1.0 || cosTheta > 1.0)
-    throw std::domain_error(
-        "cross-section kinematics are outside the physical domain");
-  if(unitConversion <= 0.0)
-    throw std::domain_error("cross-section unit conversion must be positive");
+using namespace std;
 
+static int numberOfColors(Fermion particle)
+{
+  switch(particle)
+  {
+    case ELE: case MUO: case TAU: case NUE: case NUM: case NUT:
+      return 1;
+    case UQU: case DQU: case SQU: case CQU: case BQU:
+      return 3;
+    default:
+      throw invalid_argument(
+          "unsupported fermion for the massless cross section");
+  }
+}
+
+double detail::validateCrossSectionPoint(
+    Fermion initial, Fermion final, double invariantMassSquared, double cosTheta)
+{
+  if(isNeutrino(initial))
+    throw domain_error("neutrino beams require a dedicated initial-spin normalization");
+  const int initialColors = numberOfColors(initial);
+  const int finalColors = numberOfColors(final);
+  if(initialColors == 3 && finalColors == 3)
+    throw domain_error("four-quark cross sections are not supported");
+
+  // Color-singlet q qbar -> l lbar: sum over 3 matching colors and average
+  // over the 3*3 initial choices. The reversed process only sums final colors.
+  if(!isfinite(invariantMassSquared) || !isfinite(cosTheta))
+    throw invalid_argument("cross-section kinematics must be finite");
+  if(invariantMassSquared <= 0.0 || cosTheta < -1.0 || cosTheta > 1.0)
+    throw domain_error(
+        "cross-section kinematics are outside the physical domain");
+  return static_cast<double>(finalColors)/initialColors;
+}
+
+void detail::validateCrossSectionConversion(double conversion)
+{
+  if(!isfinite(conversion))
+    throw invalid_argument("cross-section unit conversion must be finite");
+  if(conversion <= 0.0)
+    throw domain_error("cross-section unit conversion must be positive");
+}
+
+double detail::squareCrossSectionAmplitudes(
+    const array<Cplx,6>& amplitudes, double invariantMassSquared, double cosTheta,
+    double unitConversion, double color)
+{
   const double even = 1.0+cosTheta*cosTheta;
   const double odd = 4.0*cosTheta;
+  // SS and PP do not interfere with V/A or each other in the massless,
+  // unpolarized spin sum. For Bhabha the supplied V/A coefficients also
+  // include t-channel exchange.
   const Cplx squared = even*(
       amplitudes[0]*conj(amplitudes[0])
       + amplitudes[1]*conj(amplitudes[1])
       + amplitudes[2]*conj(amplitudes[2])
       + amplitudes[3]*conj(amplitudes[3]))
       + odd*(amplitudes[0]*conj(amplitudes[3])
-             + amplitudes[2]*conj(amplitudes[1]));
+             + amplitudes[2]*conj(amplitudes[1]))
+      + norm(amplitudes[4]) + norm(amplitudes[5]);
   const double prefactor = color*invariantMassSquared/(32.0*Pi)*unitConversion;
   return prefactor*real(squared);
+}
+
+double differentialCrossSectionFromAmplitudes(
+    const array<Cplx,6>& amplitudes, Fermion initial, Fermion final,
+    double invariantMassSquared, double cosTheta, double unitConversion)
+{
+  const double color = detail::validateCrossSectionPoint(
+      initial,final,invariantMassSquared,cosTheta);
+  detail::validateCrossSectionConversion(unitConversion);
+  return detail::squareCrossSectionAmplitudes(
+      amplitudes,invariantMassSquared,cosTheta,unitConversion,color);
 }
 
 // Note: partzwidth will modify the FA and FV objects passed to it,

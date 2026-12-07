@@ -22,6 +22,7 @@ endfunction()
 add_installed_test(installed_smeft_example smeft_example.cc)
 add_installed_test(installed_public_api test_public_api.cc)
 add_installed_test(installed_partonic_amplitudes test_partonic_amplitudes.cc)
+add_installed_test(installed_bhabha_cross_section test_bhabha_cross_section.cc)
 add_installed_test(installed_smeft_valg test_smeft_valg.cc)
 add_installed_test(installed_smeft_templates test_smeft_templates.cc)
 
@@ -35,7 +36,7 @@ double squareMatrix(const griffin::matel& matrix)
 { return griffin::DifferentialCrossSection<griffin::matel>(matrix).result(); }
 int main()
 {
-  const std::array<griffin::Cplx,4> amplitudes={{1.0,0.0,0.0,0.0}};
+  const std::array<griffin::Cplx,6> amplitudes={{1.0,0.0,0.0,0.0,0.0,0.0}};
   const double result=griffin::differentialCrossSectionFromAmplitudes(
       amplitudes,griffin::Fermion::ELE,griffin::Fermion::MUO,
       32.0*Pi,0.0);
@@ -44,22 +45,38 @@ int main()
 ]=])
 add_installed_test(installed_tools_cross_section "${CMAKE_CURRENT_BINARY_DIR}/tools_cross_section.cc")
 
-# The scheme belongs to the unified SMEFT input header and compiles on its own.
-file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/electroweak_scheme.cc" [=[
-#include <griffin/smeft/SMEFTInput.h>
-#include <griffin/smeft/SMEFTInput.h>
-#include <cstring>
+# Input classes select the electroweak inputs and compile without the umbrella.
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/electroweak_inputs.cc" [=[
+#include <griffin/smeft/SMEFTval.h>
+#include <griffin/smeft/SMEFTval.h>
+#include <griffin/smeft/SMEFTvalG.h>
+#include <griffin/sm/SMval.h>
 #include <type_traits>
 int main()
 {
-  using griffin::EWInputScheme;
-  static_assert(std::is_base_of<griffin::inval,griffin::SMEFTInput>::value,
+  using namespace griffin;
+  static_assert(std::is_base_of<inval,SMEFTInput>::value,
                 "SMEFT inputs must implement the ordinary input interface");
-  return std::strcmp(griffin::ewInputSchemeName(EWInputScheme::AlphaMWMZ),"{alpha, MW, MZ}")
-      || std::strcmp(griffin::ewInputSchemeName(EWInputScheme::GmuAlphaMZ),"{Gmu, alpha, MZ}");
+  static_assert(std::is_base_of<SMEFTInput,SMEFTval>::value,
+                "direct-mass input must retain the SMEFT coefficients");
+  static_assert(std::is_base_of<SMEFTInput,SMEFTvalGmu>::value,
+                "Gmu input must retain the SMEFT coefficients");
+  SMEFTval direct;
+  SMval sm;
+  for(inval* input : {static_cast<inval*>(&direct),static_cast<inval*>(&sm)})
+  {
+    input->set(MW,80.377); input->set(GamW,2.085);
+    input->set(MZ,91.1876); input->set(GamZ,2.4952);
+    input->set(MW,80.4);
+  }
+  direct.setLambdaGeV(1000.0);
+  direct.set(SMEFTPar::CphiWB, 0.01);
+  for(InputPar parameter : {MWc,GamWc,MZc,GamZc})
+    if(direct.get(parameter)!=sm.get(parameter)) return 1;
+  return 0;
 }
 ]=])
-add_installed_test(installed_electroweak_scheme "${CMAKE_CURRENT_BINARY_DIR}/electroweak_scheme.cc")
+add_installed_test(installed_electroweak_inputs "${CMAKE_CURRENT_BINARY_DIR}/electroweak_inputs.cc")
 
 # Check the two physics headers independently of the umbrella header.
 # Separate translation units catch dependencies hidden by the umbrella header.
@@ -93,7 +110,7 @@ griffin::Cplx selectedMatrix(const griffin::SMEFTInput& point,
 {
   const griffin::matsmeft<> matrix(
       griffin::Fermion::ELE,griffin::Fermion::MUO,
-      griffin::Current::vector,griffin::Current::axial,
+      griffin::Current::VEC,griffin::Current::AXV,
       fa,fa,sw,sw,10000.0,0.2,point);
   return matrix.result();
 }
@@ -105,9 +122,9 @@ int main()
   coefficients.setLambdaGeV(1000.0);
   const auto one=griffin::Generation::first;
   const auto two=griffin::Generation::second;
-  coefficients.setCee(one,one,two,two,0.2);
+  coefficients.set(griffin::Wilson4::Cee, one,one,two,two,0.2);
   const auto contact=griffin::fourFermionContactAmplitude(
-      Fermion::ELE,Fermion::MUO,Current::vector,Current::vector,coefficients);
+      Fermion::ELE,Fermion::MUO,Current::VEC,Current::VEC,coefficients);
   return std::abs(contact-0.25*0.2/1.0e6)<1.0e-20 ? 0 : 1;
 }
 ]=])
@@ -134,6 +151,14 @@ function(check_typed_labels)
     #include <griffin/sm/xscnnlo2.h>
     #include <type_traits>
     #include <vector>
+    namespace label_adl {
+    static_assert(std::is_same<decltype(index(griffin::MZ)),int>::value
+      && std::is_same<decltype(index(griffin::ELE)),int>::value
+      && std::is_same<decltype(index(griffin::VEC)),int>::value,
+      "index is found through argument-dependent lookup for every label type");
+    static_assert(std::is_same<decltype(isNeutrino(griffin::NUE)),bool>::value,
+      "isNeutrino is found through argument-dependent lookup");
+    }
     using namespace std;
     using namespace griffin;
     static_assert(std::is_same<decltype(static_cast<double (inval::*)(InputPar) const>(&inval::get)),
@@ -148,12 +173,20 @@ function(check_typed_labels)
       && std::is_convertible<Fermion,int>::value && std::is_convertible<Current,int>::value,
       "ordinary enum labels support existing integer declarations");
     vector<int> flavors={ELE,NUE,UQU,DQU,BQU};
-    static_assert(std::is_same<decltype(MZ),const InputPar>::value,
-      "MZ is a typed input constant");
-    static_assert(std::is_same<decltype(ELE),const Fermion>::value,
-      "ELE is a typed particle constant");
-    static_assert(std::is_same<decltype(VEC),const Current>::value,
-      "VEC is a typed current constant");
+    static_assert(std::is_same<decltype(MZ),InputPar>::value,
+      "MZ is an input enumerator");
+    static_assert(std::is_same<decltype(ELE),Fermion>::value,
+      "ELE is a particle enumerator");
+    static_assert(std::is_same<decltype(VEC),Current>::value,
+      "VEC is a current enumerator");
+    static_assert(MZ==InputPar::MZ && ELE==Fermion::ELE
+      && VEC==Current::VEC && AXV==Current::AXV
+      && SCA==Current::SCA && PSC==Current::PSC,
+      "scoped and unscoped label names agree");
+    static_assert(VEC==0 && AXV==1 && SCA==2 && PSC==3,
+      "current codes retain their legacy values");
+    static_assert(GWc==InputPar::GamWc && GZc==InputPar::GamZc,
+      "alternate width aliases retain their values");
     static_assert(std::is_constructible<FA_SMNNLO,Fermion,const inval&>::value,
       "form factors accept Fermion");
     static_assert(!std::is_constructible<FA_SMNNLO,int,const inval&>::value,
@@ -178,6 +211,63 @@ function(check_typed_labels)
 endfunction()
 check_typed_labels()
 
+# Coefficient rank belongs to the selector type, and SM input access remains
+# visible alongside all three Wilson overloads.
+function(check_wilson_selectors)
+  include(CheckCXXSourceCompiles)
+  set(CMAKE_CXX_STANDARD 11)
+  set(CMAKE_CXX_STANDARD_REQUIRED ON)
+  set(CMAKE_CXX_EXTENSIONS OFF)
+  set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+  set(CMAKE_REQUIRED_INCLUDES ${public_include_dirs})
+  check_cxx_source_compiles([=[
+    #include <griffin/smeft/SMEFTInput.h>
+    #include <type_traits>
+    using namespace griffin;
+    static_assert(!std::is_convertible<SMEFTPar,int>::value
+        && !std::is_convertible<Wilson2,int>::value
+        && !std::is_convertible<Wilson4,int>::value,
+        "Wilson selectors must not dispatch to integer SM inputs");
+    double access(SMEFTInput& input) {
+      const auto g=Generation::first;
+      input.set(MZ,91.0); input.set(static_cast<int>(MW),80.0);
+      input.set(SMEFTPar::CphiWB,.1);
+      input.set(Wilson2::Cphil3,g,g,.2);
+      input.set(Wilson4::Cll,g,g,g,g,.3);
+      return input.get(MZ)+input.get(static_cast<int>(MW))
+          +input.get(SMEFTPar::CphiWB)+input.get(Wilson2::Cphil3,g,g)
+          +input.get(Wilson4::Cll,g,g,g,g);
+    }
+    ]=] GRIFFIN_WILSON_SELECTORS_COMPILE)
+  if(NOT GRIFFIN_WILSON_SELECTORS_COMPILE)
+    message(FATAL_ERROR "Installed generic Wilson API did not compile")
+  endif()
+  function(check_rejected_wilson_call name expression)
+    check_cxx_source_compiles("#include <griffin/smeft/SMEFTInput.h>
+      using namespace griffin;
+      void rejected(SMEFTInput& input) {
+        const auto g=Generation::first;
+        ${expression};
+      }" ${name})
+    if(${name})
+      message(FATAL_ERROR "Invalid Wilson access compiled: ${expression}")
+    endif()
+  endfunction()
+  check_rejected_wilson_call(GRIFFIN_SCALAR_WITH_FLAVORS_COMPILES
+    "input.get(SMEFTPar::CphiD,g,g)")
+  check_rejected_wilson_call(GRIFFIN_MATRIX_WITHOUT_FLAVORS_COMPILES
+    "input.set(Wilson2::Cphil3,.2)")
+  check_rejected_wilson_call(GRIFFIN_MATRIX_WITH_FOUR_FLAVORS_COMPILES
+    "input.set(Wilson2::Cphil3,g,g,g,g,.2)")
+  check_rejected_wilson_call(GRIFFIN_TENSOR_WITH_TWO_FLAVORS_COMPILES
+    "input.get(Wilson4::Cll,g,g)")
+  check_rejected_wilson_call(GRIFFIN_NAMED_WILSON_SETTER_COMPILES
+    "input.setCphiWB(.2)")
+  check_rejected_wilson_call(GRIFFIN_NAMED_WILSON_GETTER_COMPILES
+    "input.CphiD()")
+endfunction()
+check_wilson_selectors()
+
 # The input header is installed, but its particle-to-coefficient lookup is
 # not an API callable by external users. Compile-only probes distinguish access
 # rejection from link errors. The public probe checks the same include
@@ -191,7 +281,7 @@ function(check_private_input_lookup)
   set(CMAKE_REQUIRED_INCLUDES ${public_include_dirs})
   check_cxx_source_compiles("#include <griffin/smeft/SMEFTInput.h>
     using Input = griffin::SMEFTInput;
-    double (Input::*publicAccessor)() const = &Input::CphiD;
+    double publicAccessor(const Input& input) { return input.get(griffin::SMEFTPar::CphiD); }
     " GRIFFIN_PUBLIC_INPUT_ACCESS_COMPILES)
   if(NOT GRIFFIN_PUBLIC_INPUT_ACCESS_COMPILES)
     message(FATAL_ERROR "Public input-access control probe did not compile")
@@ -231,7 +321,7 @@ foreach(include_dir IN LISTS public_include_dirs)
   if(EXISTS "${include_dir}/griffin/legacy")
     message(FATAL_ERROR "Retired forwarding headers are still installed")
   endif()
-  foreach(module_header SMEFTInput SMEFTvalG EWPO_smeft xsc_smeft)
+  foreach(module_header SMEFTInput SMEFTval SMEFTvalG EWPO_smeft xsc_smeft)
     if(NOT EXISTS "${include_dir}/griffin/smeft/${module_header}.h")
       message(FATAL_ERROR "Missing installed SMEFT module header: ${module_header}.h")
     endif()
@@ -260,6 +350,10 @@ foreach(include_dir IN LISTS public_include_dirs)
   endif()
   file(GLOB_RECURSE public_headers "${include_dir}/griffin/*.h")
   foreach(header IN LISTS public_headers)
+    file(READ "${header}" header_contents)
+    if(header_contents MATCHES "EWInputScheme|ewInputSchemeName")
+      message(FATAL_ERROR "Retired input-scheme selector is still installed: ${header}")
+    endif()
     file(RELATIVE_PATH relative_header "${include_dir}" "${header}")
     string(MAKE_C_IDENTIFIER "${relative_header}" identifier)
     set(source "${CMAKE_CURRENT_BINARY_DIR}/header_${identifier}.cc")

@@ -17,11 +17,13 @@
 
 namespace griffin {
 
+using namespace std;
+
 // effective weak mixing angle predicted in the SM (at NLO)
 class SW_SMNLO : public SW_SMLO {
 protected:
-  std::unique_ptr<SW_SMLO> clone() const override
-  { return std::unique_ptr<SW_SMLO>(new SW_SMNLO(*this)); }
+  unique_ptr<SW_SMLO> clone() const override
+  { return unique_ptr<SW_SMLO>(new SW_SMNLO(*this)); }
 public:
   using SW_SMLO::SW_SMLO;
   double res1f(void) const;  // 1-loop corrections with closed fermion loops
@@ -38,8 +40,8 @@ public:
 // axial-vector form factor predicted in the SM (at NLO)
 class FA_SMNLO : public FA_SMLO {
 protected:
-  std::unique_ptr<FA_SMLO> clone() const override
-  { return std::unique_ptr<FA_SMLO>(new FA_SMNLO(*this)); }
+  unique_ptr<FA_SMLO> clone() const override
+  { return unique_ptr<FA_SMLO>(new FA_SMNLO(*this)); }
 public:
   using FA_SMLO::FA_SMLO;
   double res1f(void) const;  // 1-loop corrections with closed fermion loops
@@ -57,7 +59,7 @@ class FV_SMNLO : public FV_SMLO {
 protected:
   // FV_SMNNLO forwards its final-order pair without allocating an NLO pair.
   FV_SMNLO(const Fermion type, const inval& input,
-           std::unique_ptr<FA_SMLO> axiaff, std::unique_ptr<SW_SMLO> swtheff)
+           unique_ptr<FA_SMLO> axiaff, unique_ptr<SW_SMLO> swtheff)
     : FV_SMLO(type, input, std::move(axiaff), std::move(swtheff)) {}
 public:
   using AxialFormFactor = FA_SMNLO;

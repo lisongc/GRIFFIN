@@ -5,6 +5,7 @@ using namespace std;
 #include "griffin/sm/EWPOZ2.h"
 #include "griffin/sm/xscnnlo.h"
 #include "griffin/sm/SMval.h"
+#include "griffin/core/tools.h"
 using namespace griffin;
 
 int main() try
@@ -71,36 +72,18 @@ int main() try
 
   cout << "diff. cross-section for cos(theta)=" << cost << ": " << endl;
   // compute diff. cross-section for unpolarized beams from matrix element:
-  Cplx resvv, resva, resav, resaa, resss, respp;
-  double xsec,
-         GeVtoNB = 0.38937966e6;  // unit conversion from GeV^-2 to nb
+  const double GeVtoNB = 0.38937966e6;  // unit conversion from GeV^-2 to nb
+  DifferentialCrossSection<mat_SMNNLO> crossSection(M, GeVtoNB);
   cout << "sqrt(s)\tdsig/dcos [nb]" << endl;
   for(cme = 10.; cme <= 190.; cme += 20.)
   {
-    M.setkinvar(cme*cme, cost);
-    M.setform(VEC, VEC);
-    resvv = M.result();
-    M.setform(AXV, VEC);
-    resav = M.result();
-    M.setform(VEC, AXV);
-    resva = M.result();
-    M.setform(AXV, AXV);
-    resaa = M.result();
-    M.setform(SCA, SCA);
-    resss = M.result();
-    M.setform(PSC, PSC);
-    respp = M.result();
-    xsec = real((1+cost*cost)*(resvv*conj(resvv) + resav*conj(resav)
-                             + resva*conj(resva) + resaa*conj(resaa)) +
-		+ 4*cost*(resvv*conj(resaa) + resva*conj(resav))
-		+ resss*conj(resss) + respp*conj(respp));
-    xsec *= cme*cme/(32*Pi) * GeVtoNB;
-    cout << cme << " \t" << xsec << endl;
+    crossSection.setkinvar(cme*cme, cost);
+    cout << cme << " \t" << crossSection.result() << endl;
   }
   return 0;
 }
-catch(const std::exception& error)
+catch(const exception& error)
 {
-  std::cerr << error.what() << '\n';
+  cerr << error.what() << '\n';
   return 1;
 }

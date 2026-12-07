@@ -21,6 +21,8 @@
 
 namespace griffin {
 
+using namespace std;
+
 struct ChiralContact {
   double ll;
   double lr;
@@ -35,7 +37,7 @@ ChiralContact ChiralContact::forProcess(
   const SMEFTInput::FermionInfo initial = SMEFTInput::lookupFermion(intype);
   const SMEFTInput::FermionInfo final = SMEFTInput::lookupFermion(outtype);
   if(intype == outtype)
-    throw std::domain_error(
+    throw domain_error(
         "identical-species SMEFT contact terms require separate s/t-channel treatment");
 
   using Category = SMEFTInput::FermionCategory;
@@ -44,7 +46,7 @@ ChiralContact ChiralContact::forProcess(
   const bool finalQuark = final.category == Category::upQuark
       || final.category == Category::downQuark;
   if(initialQuark && finalQuark)
-    throw std::domain_error("four-quark SMEFT contact operators are not implemented");
+    throw domain_error("four-quark SMEFT contact operators are not implemented");
 
   // Match lepton-quark and charged-lepton-neutrino pairs in that order.
   // Reversing the external currents transposes the chiral coefficient matrix;
@@ -64,18 +66,20 @@ ChiralContact ChiralContact::forProcess(
   {
     case Category::upQuark:
       return {
-        input.Clq1(i,i,j,j)+(initialNeutrino ? 1.0 : -1.0)*input.Clq3(i,i,j,j),
-        input.Clu(i,i,j,j),
-        initialNeutrino ? 0.0 : input.Cqe(j,j,i,i),
-        initialNeutrino ? 0.0 : input.Ceu(i,i,j,j)
+        input.get(Wilson4::Clq1,i,i,j,j)
+            +(initialNeutrino ? 1.0 : -1.0)*input.get(Wilson4::Clq3,i,i,j,j),
+        input.get(Wilson4::Clu,i,i,j,j),
+        initialNeutrino ? 0.0 : input.get(Wilson4::Cqe,j,j,i,i),
+        initialNeutrino ? 0.0 : input.get(Wilson4::Ceu,i,i,j,j)
       };
 
     case Category::downQuark:
       return {
-        input.Clq1(i,i,j,j)+(initialNeutrino ? -1.0 : 1.0)*input.Clq3(i,i,j,j),
-        input.Cld(i,i,j,j),
-        initialNeutrino ? 0.0 : input.Cqe(j,j,i,i),
-        initialNeutrino ? 0.0 : input.Ced(i,i,j,j)
+        input.get(Wilson4::Clq1,i,i,j,j)
+            +(initialNeutrino ? -1.0 : 1.0)*input.get(Wilson4::Clq3,i,i,j,j),
+        input.get(Wilson4::Cld,i,i,j,j),
+        initialNeutrino ? 0.0 : input.get(Wilson4::Cqe,j,j,i,i),
+        initialNeutrino ? 0.0 : input.get(Wilson4::Ced,i,i,j,j)
       };
 
     case Category::chargedLepton:
@@ -84,10 +88,10 @@ ChiralContact ChiralContact::forProcess(
       // Each getter is already the total coefficient of its unique operator;
       // do not also add the equivalent reversed-current/Fierz spellings.
       return {
-        input.Cll(i,i,j,j)+input.Cll(i,j,j,i),
-        input.Cle(i,i,j,j),
-        input.Cle(j,j,i,i),
-        input.Cee(i,i,j,j)
+        input.get(Wilson4::Cll,i,i,j,j)+input.get(Wilson4::Cll,i,j,j,i),
+        input.get(Wilson4::Cle,i,i,j,j),
+        input.get(Wilson4::Cle,j,j,i,i),
+        input.get(Wilson4::Cee,i,i,j,j)
       };
 
     case Category::neutrino:
@@ -96,40 +100,40 @@ ChiralContact ChiralContact::forProcess(
         // Distinct neutrino species: both doublet contractions contribute,
         // and there is no right-handed neutrino current.
         return {
-          input.Cll(i,i,j,j)+input.Cll(i,j,j,i),0.0,0.0,0.0
+          input.get(Wilson4::Cll,i,i,j,j)+input.get(Wilson4::Cll,i,j,j,i),0.0,0.0,0.0
         };
       }
       // Qll[iiii] contains two charged-lepton--neutrino components.
       // For different generations only the direct Cll contraction enters.
       return {
-        (i == j ? 2.0 : 1.0)*input.Cll(i,i,j,j),
+        (i == j ? 2.0 : 1.0)*input.get(Wilson4::Cll,i,i,j,j),
         0.0,
-        input.Cle(j,j,i,i),
+        input.get(Wilson4::Cle,j,j,i,i),
         0.0
       };
   }
 
-  throw std::logic_error("unreachable SMEFT fermion category");
+  throw logic_error("unreachable SMEFT fermion category");
 }
 
 namespace {
 
 void validateVectorAxialCurrents(Current inform, Current outform)
 {
-  if((inform != Current::vector && inform != Current::axial)
-      || (outform != Current::vector && outform != Current::axial))
-    throw std::invalid_argument(
+  if((inform != Current::VEC && inform != Current::AXV)
+      || (outform != Current::VEC && outform != Current::AXV))
+    throw invalid_argument(
         "SMEFT contact amplitudes support only vector and axial-vector currents");
 }
 
 double projectContact(const ChiralContact& coefficient,
                       Current inform, Current outform)
 {
-  if(inform == Current::vector && outform == Current::vector)
+  if(inform == Current::VEC && outform == Current::VEC)
     return coefficient.ll+coefficient.lr+coefficient.rl+coefficient.rr;
-  if(inform == Current::vector && outform == Current::axial)
+  if(inform == Current::VEC && outform == Current::AXV)
     return coefficient.ll-coefficient.lr+coefficient.rl-coefficient.rr;
-  if(inform == Current::axial && outform == Current::vector)
+  if(inform == Current::AXV && outform == Current::VEC)
     return coefficient.ll+coefficient.lr-coefficient.rl-coefficient.rr;
   return coefficient.ll-coefficient.lr-coefficient.rl+coefficient.rr;
 }

@@ -43,7 +43,7 @@ double isg1b(const inval& input);
 
 /* notation for the following functions:
    type = fermion type
-   form = form factor type (Current::vector/Current::axial)
+   form = form factor type (Current::VEC/Current::AXV)
 */
 
 // real part of fermionic one-loop Z vertex factor for k^2=mz^2
@@ -74,7 +74,7 @@ double ig1b(Fermion type, Current form, const inval& input);
 
 // one-loop box diagrams for s=mz^2
 // it/ot: ini-state/fin-state fermion type
-// if1/of1: ini-state/fin-state form factor type (Current::vector/Current::axial)
+// if1/of1: ini-state/fin-state form factor type (Current::VEC/Current::AXV)
 // s, cost: kinematic variables
 // inval: model input parameters
 // AA, AZ: flags to turn on/off the gam-gam and gam-Z boxes (use with caution!)
@@ -107,7 +107,7 @@ double isg1bs(double s, const inval& input);
 
 /* notation for the following functions:
    type = fermion type
-   form = form factor type (Current::vector/Current::axial)
+   form = form factor type (Current::VEC/Current::AXV)
 */
 
 // real part of fermionic one-loop Z vertex factor for k^2=s
@@ -130,7 +130,7 @@ double ig1bs(Fermion type, Current form, double s, const inval& input);
 
 // one-loop box diagrams for arbitrary s
 // it/ot: ini-state/fin-state fermion type
-// if1/of1: ini-state/fin-state form factor type (Current::vector/Current::axial)
+// if1/of1: ini-state/fin-state form factor type (Current::VEC/Current::AXV)
 // s, t: kinematic variables
 // inval: model input parameters
 // AA, AZ: flags to turn on/off the gam-gam and gam-Z boxes (use with caution!)
@@ -141,7 +141,7 @@ input, int AA, int AZ, int LS, int ZZ=1, int WW=1);
 // account for log(1-s/s0) terms in one-loop boxes, equivalent to 
 //  B1(it,ot,iff,off,s,cost,*ival,1,1) - B1(it,ot,iff,off,s,cost,*ival,1,1,1e-12)
 // it/ot: ini-state/fin-state fermion type
-// if1/of1: ini-state/fin-state form factor type (Current::vector/Current::axial)
+// if1/of1: ini-state/fin-state form factor type (Current::VEC/Current::AXV)
 // s, cost: kinematic variables
 Cplx B1s0(Fermion it, Fermion ot, Current if1, Current of1, double s, double cost, const inval&
 input);

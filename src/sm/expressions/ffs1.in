@@ -107,10 +107,10 @@ double rz1fs(Fermion type, Current form, double s, const inval& input)
          deltaAlpha = input.get(InputPar::Delal),
          res = 0;
   switch(form) {
-   case Current::scalar:
-   case Current::pseudoscalar:
+   case Current::SCA:
+   case Current::PSC:
     break;
-   case Current::vector:
+   case Current::VEC:
     switch(type) {
      case Fermion::ELE:
      case Fermion::MUO:
@@ -135,7 +135,7 @@ double rz1fs(Fermion type, Current form, double s, const inval& input)
       break;
     }
     break;
-   case Current::axial:
+   case Current::AXV:
     switch(type) {
      case Fermion::ELE:
      case Fermion::MUO:
@@ -175,10 +175,10 @@ double iz1fs(Fermion type, Current form, double s, const inval& input)
          AL = input.get(InputPar::al),
          res = 0;
   switch(form) {
-   case Current::scalar:
-   case Current::pseudoscalar:
+   case Current::SCA:
+   case Current::PSC:
     break;
-   case Current::vector:
+   case Current::VEC:
     switch(type) {
      case Fermion::ELE:
      case Fermion::MUO:
@@ -203,7 +203,7 @@ double iz1fs(Fermion type, Current form, double s, const inval& input)
       break;
     }
     break;
-   case Current::axial:
+   case Current::AXV:
     switch(type) {
      case Fermion::ELE:
      case Fermion::MUO:
@@ -243,10 +243,10 @@ double rz1bs(Fermion type, Current form, double s, const inval& input)
          AL = input.get(InputPar::al),
          res = 0;
   switch(form) {
-   case Current::scalar:
-   case Current::pseudoscalar:
+   case Current::SCA:
+   case Current::PSC:
     break;
-   case Current::vector:
+   case Current::VEC:
     switch(type) {
      case Fermion::ELE:
      case Fermion::MUO:
@@ -271,7 +271,7 @@ double rz1bs(Fermion type, Current form, double s, const inval& input)
       break;
     }
     break;
-   case Current::axial:
+   case Current::AXV:
     switch(type) {
      case Fermion::ELE:
      case Fermion::MUO:
@@ -311,10 +311,10 @@ double iz1bs(Fermion type, Current form, double s, const inval& input)
          AL = input.get(InputPar::al),
          res = 0;
   switch(form) {
-   case Current::scalar:
-   case Current::pseudoscalar:
+   case Current::SCA:
+   case Current::PSC:
     break;
-   case Current::vector:
+   case Current::VEC:
     switch(type) {
      case Fermion::ELE:
      case Fermion::MUO:
@@ -339,7 +339,7 @@ double iz1bs(Fermion type, Current form, double s, const inval& input)
       break;
     }
     break;
-   case Current::axial:
+   case Current::AXV:
     switch(type) {
      case Fermion::ELE:
      case Fermion::MUO:
@@ -379,10 +379,10 @@ double rg1fs(Fermion type, Current form, double s, const inval& input)
          AL = input.get(InputPar::al),
          res = 0;
   switch(form) {
-   case Current::scalar:
-   case Current::pseudoscalar:
+   case Current::SCA:
+   case Current::PSC:
     break;
-   case Current::vector:
+   case Current::VEC:
     switch(type) {
      case Fermion::ELE:
      case Fermion::MUO:
@@ -407,7 +407,7 @@ double rg1fs(Fermion type, Current form, double s, const inval& input)
       break;
     }
     break;
-   case Current::axial:
+   case Current::AXV:
     switch(type) {
      case Fermion::ELE:
      case Fermion::MUO:
@@ -447,10 +447,10 @@ double ig1fs(Fermion type, Current form, double s, const inval& input)
          AL = input.get(InputPar::al),
          res = 0;
   switch(form) {
-   case Current::scalar:
-   case Current::pseudoscalar:
+   case Current::SCA:
+   case Current::PSC:
     break;
-   case Current::vector:
+   case Current::VEC:
     switch(type) {
      case Fermion::ELE:
      case Fermion::MUO:
@@ -475,7 +475,7 @@ double ig1fs(Fermion type, Current form, double s, const inval& input)
       break;
     }
     break;
-   case Current::axial:
+   case Current::AXV:
     switch(type) {
      case Fermion::ELE:
      case Fermion::MUO:
@@ -515,10 +515,10 @@ double rg1bs(Fermion type, Current form, double s, const inval& input)
          AL = input.get(InputPar::al),
          res = 0;
   switch(form) {
-   case Current::scalar:
-   case Current::pseudoscalar:
+   case Current::SCA:
+   case Current::PSC:
     break;
-   case Current::vector:
+   case Current::VEC:
     switch(type) {
      case Fermion::ELE:
      case Fermion::MUO:
@@ -543,7 +543,7 @@ double rg1bs(Fermion type, Current form, double s, const inval& input)
       break;
     }
     break;
-   case Current::axial:
+   case Current::AXV:
     switch(type) {
      case Fermion::ELE:
      case Fermion::MUO:
@@ -583,10 +583,10 @@ double ig1bs(Fermion type, Current form, double s, const inval& input)
          AL = input.get(InputPar::al),
          res = 0;
   switch(form) {
-   case Current::scalar:
-   case Current::pseudoscalar:
+   case Current::SCA:
+   case Current::PSC:
     break;
-   case Current::vector:
+   case Current::VEC:
     switch(type) {
      case Fermion::ELE:
      case Fermion::MUO:
@@ -611,7 +611,7 @@ double ig1bs(Fermion type, Current form, double s, const inval& input)
       break;
     }
     break;
-   case Current::axial:
+   case Current::AXV:
     switch(type) {
      case Fermion::ELE:
      case Fermion::MUO:

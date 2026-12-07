@@ -8,6 +8,8 @@
 #include <iostream>
 #include <stdexcept>
 
+using namespace std;
+
 using namespace griffin;
 
 int main()
@@ -34,7 +36,7 @@ int main()
     const double R0=az0(Fermion::ELE,input)*az0(Fermion::MUO,input);
     FA_SMNNLO fae(Fermion::ELE,input), fam(Fermion::MUO,input);
     SW_SMNNLO swe(Fermion::ELE,input), swm(Fermion::MUO,input);
-    std::cout<<std::setprecision(12)
+    cout<<setprecision(12)
       <<"Near-pole diagnostic, NOT a validated physical prediction\n"
       <<"SM e+e- -> mu+mu-, AA, cos(theta)=0.5; stabilized upstream backgrounds\n"
       <<"Pole MZ [GeV]="<<mz<<", pole MW [GeV]="
@@ -43,30 +45,30 @@ int main()
       <<"Re_constant_estimate_GeV2 Im_constant_estimate_GeV2\n";
     for(double requested : {0.03,0.01,0.003}) {
       const double sp=Z+requested, sm=Z-requested, h=(sp-sm)/2.0;
-      const mat_SMNNLO bp(Fermion::ELE,Fermion::MUO,Current::axial,
-          Current::axial,fae,fam,swe,swm,sp,0.5,input);
-      const mat_SMNNLO bm(Fermion::ELE,Fermion::MUO,Current::axial,
-          Current::axial,fae,fam,swe,swm,sm,0.5,input);
-      const mat_SMaas fp(Fermion::ELE,Fermion::MUO,Current::axial,
-          Current::axial,fae,fam,swe,swm,sp,0.5,input);
-      const mat_SMaas fm(Fermion::ELE,Fermion::MUO,Current::axial,
-          Current::axial,fae,fam,swe,swm,sm,0.5,input);
+      const mat_SMNNLO bp(Fermion::ELE,Fermion::MUO,Current::AXV,
+          Current::AXV,fae,fam,swe,swm,sp,0.5,input);
+      const mat_SMNNLO bm(Fermion::ELE,Fermion::MUO,Current::AXV,
+          Current::AXV,fae,fam,swe,swm,sm,0.5,input);
+      const mat_SMaas fp(Fermion::ELE,Fermion::MUO,Current::AXV,
+          Current::AXV,fae,fam,swe,swm,sp,0.5,input);
+      const mat_SMaas fm(Fermion::ELE,Fermion::MUO,Current::AXV,
+          Current::AXV,fae,fam,swe,swm,sm,0.5,input);
       const Cplx inherited=-h/(2*R0)*(bp.resoffZ()-bm.resoffZ());
       const Cplx background=-h/(2*R0)*(fp.resoffZ()-fm.resoffZ());
       const Cplx total=-h/(2*R0)*(fp.result()-fm.result());
       const Cplx constant=-h*h/(2*R0)*(fp.resoffZ()+fm.resoffZ());
       for(Cplx value : {inherited,background,total,constant})
-        if(!std::isfinite(real(value)) || !std::isfinite(imag(value)))
-          throw std::runtime_error("nonfinite diagnostic output");
-      std::cout<<h<<' '<<imag(inherited)<<' '<<imag(background)<<' '
+        if(!isfinite(real(value)) || !isfinite(imag(value)))
+          throw runtime_error("nonfinite diagnostic output");
+      cout<<h<<' '<<imag(inherited)<<' '<<imag(background)<<' '
         <<imag(total)<<' '<<real(constant)<<' '<<imag(constant)<<'\n';
     }
-    std::cout<<"Q(h)=-h*[B(Z+h)-B(Z-h)]/(2*R0); a regular B gives Q -> 0.\n"
+    cout<<"Q(h)=-h*[B(Z+h)-B(Z-h)]/(2*R0); a regular B gives Q -> 0.\n"
       <<"The even combination estimates the constant numerator residual.\n"
       <<"Finite-difference stability diagnoses this implementation, not its intended matching.\n";
     return 0;
-  } catch(const std::exception& error) {
-    std::cerr<<error.what()<<'\n';
+  } catch(const exception& error) {
+    cerr<<error.what()<<'\n';
     return 1;
   }
 }

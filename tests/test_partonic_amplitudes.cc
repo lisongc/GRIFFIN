@@ -1,5 +1,6 @@
 // Neutral-current reduced amplitudes, including quark and neutrino initial
-// states. These checks cover amplitude assembly, not hadronic cross sections.
+// states, and spin/color-averaged quark-annihilation cross sections. These
+// checks cover partonic predictions, not PDF-convoluted hadronic cross sections.
 #include "griffin/SMEFT.h"
 #include "griffin/sm/ff0.h"
 
@@ -12,11 +13,13 @@
 #include <type_traits>
 #include <utility>
 
+using namespace std;
+
 using namespace griffin;
 
 namespace {
 const Fermion species[] = {ELE,MUO,TAU,NUE,NUM,NUT,UQU,DQU,CQU,SQU,BQU};
-const Current currents[] = {Current::vector,Current::axial};
+const Current currents[] = {Current::VEC,Current::AXV};
 const Generation one=Generation::first,two=Generation::second,three=Generation::third;
 
 bool quark(Fermion f)
@@ -29,24 +32,24 @@ bool sameDoublet(Fermion a,Fermion b)
       || (a==TAU && b==NUT) || (a==NUT && b==TAU);
 }
 
-std::string label(Fermion a,Fermion b,Current ca,Current cb)
+string label(Fermion a,Fermion b,Current ca,Current cb)
 {
-  std::ostringstream text;
+  ostringstream text;
   text << index(a) << " -> " << index(b) << " currents " << index(ca) << index(cb);
   return text.str();
 }
 
-void close(Cplx actual,Cplx expected,const std::string& context,
+void close(Cplx actual,Cplx expected,const string& context,
            double absolute=2e-15,double relative=3e-11)
 {
-  if(!std::isfinite(real(actual)) || !std::isfinite(imag(actual))
-      || !std::isfinite(real(expected)) || !std::isfinite(imag(expected))
-      || std::abs(actual-expected)>absolute+relative*std::max(std::abs(actual),std::abs(expected)))
+  if(!isfinite(real(actual)) || !isfinite(imag(actual))
+      || !isfinite(real(expected)) || !isfinite(imag(expected))
+      || abs(actual-expected)>absolute+relative*max(abs(actual),abs(expected)))
   {
-    std::ostringstream text;
+    ostringstream text;
     text.precision(17);
     text << context << ": got " << actual << ", expected " << expected;
-    throw std::runtime_error(text.str());
+    throw runtime_error(text.str());
   }
 }
 
@@ -65,12 +68,24 @@ void neutralChirality(Fermion initial,Fermion final,const Cplx (&values)[4])
   }
 }
 
+// Amplitudes here are ordered VV, VA, AV, AA. The independent chiral square
+// includes the initial spin average and the 1/3 color average for q qbar -> l lbar.
+double quarkCrossSection(const Cplx (&values)[4],double s,double angle)
+{
+  const Cplx ll=values[0]+values[1]+values[2]+values[3];
+  const Cplx rr=values[0]-values[1]-values[2]+values[3];
+  const Cplx lr=values[0]-values[1]+values[2]-values[3];
+  const Cplx rl=values[0]+values[1]-values[2]-values[3];
+  return s/(384.0*Pi)*((1+angle)*(1+angle)*(norm(ll)+norm(rr))
+      +(1-angle)*(1-angle)*(norm(lr)+norm(rl)));
+}
+
 template<class Call> void rejects(Call call,const char* context)
 {
   try { call(); }
-  catch(const std::invalid_argument&) { return; }
-  catch(const std::domain_error&) { return; }
-  throw std::runtime_error(context);
+  catch(const invalid_argument&) { return; }
+  catch(const domain_error&) { return; }
+  throw runtime_error(context);
 }
 
 SMEFTInput makeInput()
@@ -93,7 +108,7 @@ SMEFTInput makeInput()
 template<class Matrix,class FA,class SW> void zeroWilson()
 {
   const SMEFTInput input=makeInput();
-  const bool nnlo2=std::is_base_of<mat_SMNNLO2,Matrix>::value;
+  const bool nnlo2=is_base_of<mat_SMNNLO2,Matrix>::value;
   unsigned pairs=0;
   for(Fermion initial:species) for(Fermion final:species)
   {
@@ -118,17 +133,25 @@ template<class Matrix,class FA,class SW> void zeroWilson()
       for(Current ci:currents) for(Current cf:currents)
       {
         actual.setform(ci,cf); expected.setform(ci,cf);
-        const std::string context=label(initial,final,ci,cf);
+        const string context=label(initial,final,ci,cf);
         amplitudes[channel]=actual.result();
         close(amplitudes[channel++],expected.result(),"zero-Wilson total "+context);
         close(actual.coeffS(),expected.coeffS(),"zero-Wilson regular coefficient "+context);
         close(actual.resoffZ(),expected.resoffZ(),"zero-Wilson background "+context);
       }
       neutralChirality(initial,final,amplitudes);
+      if(quark(initial) && !isNeutrino(final))
+      {
+        const double sigma=quarkCrossSection(amplitudes,s,angle);
+        close(DifferentialCrossSection<matsmeft<Matrix> >(actual).result()/sigma,
+              1.0,"SMEFT quark-annihilation cross section from chiral amplitudes");
+        close(DifferentialCrossSection<Matrix>(expected).result()/sigma,
+              1.0,"SM quark-annihilation cross section from chiral amplitudes");
+      }
     }
   }
   if(pairs!=(nnlo2 ? 30u : 84u))
-    throw std::runtime_error("unexpected neutral-current channel coverage");
+    throw runtime_error("unexpected neutral-current channel coverage");
 }
 
 struct ContactCase { Fermion initial,final; double ll,lr,rl,rr; };
@@ -138,21 +161,21 @@ SMEFTInput contactInput()
   SMEFTInput p=makeInput();
   // Distinct strengths and generation indices make current transposition and
   // the up/down triplet sign observable, independently of the contact helper.
-  p.setClq1(three,three,one,one,.31);
-  p.setClq3(three,three,one,one,.07);
-  p.setClu(three,three,one,one,-.19);
-  p.setCqe(one,one,three,three,.11);
-  p.setCeu(three,three,one,one,.05);
-  p.setClq1(two,two,one,one,.31);
-  p.setClq3(two,two,one,one,.07);
-  p.setCld(two,two,one,one,-.19);
-  p.setCll(one,one,two,two,.23);
-  p.setCll(one,two,two,one,-.08);
-  p.setCle(one,one,two,two,-.09);
+  p.set(Wilson4::Clq1, three,three,one,one,.31);
+  p.set(Wilson4::Clq3, three,three,one,one,.07);
+  p.set(Wilson4::Clu, three,three,one,one,-.19);
+  p.set(Wilson4::Cqe, one,one,three,three,.11);
+  p.set(Wilson4::Ceu, three,three,one,one,.05);
+  p.set(Wilson4::Clq1, two,two,one,one,.31);
+  p.set(Wilson4::Clq3, two,two,one,one,.07);
+  p.set(Wilson4::Cld, two,two,one,one,-.19);
+  p.set(Wilson4::Cll, one,one,two,two,.23);
+  p.set(Wilson4::Cll, one,two,two,one,-.08);
+  p.set(Wilson4::Cle, one,one,two,two,-.09);
   // Include nonzero vertex corrections as well as local contacts. These use
   // direct supplied masses, so changing Lambda does not solve another W mass.
-  p.setCphiD(-.002); p.setCphiWB(.001);
-  p.setCphil1(two,two,.003); p.setCphiq1(one,one,-.004);
+  p.set(SMEFTPar::CphiD, -.002); p.set(SMEFTPar::CphiWB, .001);
+  p.set(Wilson2::Cphil1, two,two,.003); p.set(Wilson2::Cphiq1, one,one,-.004);
   return p;
 }
 
@@ -167,7 +190,7 @@ template<class Matrix> void contactAssembly()
   };
   for(const ContactCase& c:channels)
   {
-    if(std::is_base_of<mat_SMNNLO2,Matrix>::value
+    if(is_base_of<mat_SMNNLO2,Matrix>::value
         && (isNeutrino(c.initial)||isNeutrino(c.final))) continue;
     for(double scale:{1500.0,3000.0})
     {
@@ -180,11 +203,11 @@ template<class Matrix> void contactAssembly()
       unsigned channel=0;
       for(Current ci:currents) for(Current cf:currents)
       {
-        const double si=ci==Current::vector ? 1 : -1;
-        const double sf=cf==Current::vector ? 1 : -1;
+        const double si=ci==Current::VEC ? 1 : -1;
+        const double sf=cf==Current::VEC ? 1 : -1;
         const double contact=(c.ll+sf*c.lr+si*c.rl+si*sf*c.rr)/(4*scale*scale);
         actual.setform(ci,cf); suppliedPole.setform(ci,cf);
-        const std::string context=label(c.initial,c.final,ci,cf);
+        const string context=label(c.initial,c.final,ci,cf);
         close(actual.contactAmplitude(),contact,"independent chiral contact "+context,2e-20,3e-13);
         amplitudes[channel]=actual.result();
         close(amplitudes[channel++],suppliedPole.result()+contact,"single contact in total "+context);
@@ -192,6 +215,14 @@ template<class Matrix> void contactAssembly()
         close(actual.resoffZ()-suppliedPole.resoffZ(),contact,"single contact in background "+context);
       }
       neutralChirality(c.initial,c.final,amplitudes);
+      if(quark(c.initial) && !isNeutrino(c.final))
+      {
+        // The nonzero contacts interfere with the electroweak amplitudes;
+        // squaring the full chiral sum checks their cross-section contribution.
+        const double sigma=quarkCrossSection(amplitudes,14400.0,.25);
+        close(DifferentialCrossSection<matsmeft<Matrix> >(actual).result()/sigma,
+              1.0,"nonzero-Wilson Drell-Yan cross section from chiral amplitudes");
+      }
     }
   }
 }
@@ -199,7 +230,7 @@ template<class Matrix> void contactAssembly()
 void analyticNeutrinoPole()
 {
   const SMEFTInput input=contactInput();
-  for(const auto& pair:{std::pair<Fermion,Fermion>(NUE,MUO),{NUM,DQU},{NUT,UQU},{NUE,NUM}})
+  for(const auto& pair:{pair<Fermion,Fermion>(NUE,MUO),{NUM,DQU},{NUT,UQU},{NUE,NUM}})
   {
     const Fermion initial=pair.first,final=pair.second;
     const FA_smeft<FA_SMLO> fai(initial,input),faf(final,input);
@@ -210,10 +241,10 @@ void analyticNeutrinoPole()
     for(Current ci:currents) for(Current cf:currents)
     {
       forward.setform(ci,cf); reverse.setform(cf,ci);
-      const double weakFinal=isNeutrino(final) || cf==Current::axial
-          ? 1.0 : 1.0-4*std::fabs(Qf[index(final)])*real(swf.result());
+      const double weakFinal=isNeutrino(final) || cf==Current::AXV
+          ? 1.0 : 1.0-4*fabs(Qf[index(final)])*real(swf.result());
       const Cplx pole=4*I3f[index(initial)]*I3f[index(final)]
-          *std::sqrt(real(fai.result())*real(faf.result()))*weakFinal/Cplx(s-mz*mz,mz*gz);
+          *sqrt(real(fai.result())*real(faf.result()))*weakFinal/Cplx(s-mz*mz,mz*gz);
       // The photon term vanishes when either leg is a neutrino. The initial
       // neutrino's vector and axial couplings are equal and need no SW.
       close(forward.result()-forward.contactAmplitude(),pole,"analytic neutral LO pole");
@@ -227,7 +258,7 @@ template<class Matrix> void scopeGuards()
 {
   const SMEFTInput input=makeInput();
   const psobsfix fa(.034,input),sw(.23,input);
-  const std::pair<Fermion,Fermion> rejected[]={
+  const pair<Fermion,Fermion> rejected[]={
     {ELE,ELE},{NUE,NUE},{UQU,DQU},{DQU,UQU},
     {ELE,NUE},{NUE,ELE},{MUO,NUM},{NUM,MUO},{TAU,NUT},{NUT,TAU},
     {static_cast<Fermion>(6),ELE},{ELE,static_cast<Fermion>(6)}
@@ -238,6 +269,8 @@ template<class Matrix> void scopeGuards()
     rejects([&]{m.result();},"unsupported process entered full amplitude");
     rejects([&]{m.coeffS();},"unsupported process entered regular coefficient");
     rejects([&]{m.resoffZ();},"unsupported process entered background");
+    rejects([&]{DifferentialCrossSection<matsmeft<Matrix> >(m).result();},
+            "unsupported process entered differential cross section");
   }
   matsmeft<Matrix> allowed(UQU,MUO,VEC,VEC,fa,fa,sw,sw,14400,.3,input);
   for(Current unsupported:{SCA,PSC})
@@ -250,18 +283,60 @@ template<class Matrix> void scopeGuards()
   allowed.setform(VEC,VEC);
   const double mz=input.get(InputPar::MZc);
   allowed.setkinvar(mz*mz,.3);
-  rejects([&]{allowed.result();},"exact real pole accepted");
-  rejects([&]{allowed.resoffZ();},"exact real pole background accepted");
-  if(std::is_base_of<mat_SMNNLO2,Matrix>::value)
+  if(!is_base_of<mat_SMaas,Matrix>::value)
+  {
+    const Matrix sm(UQU,MUO,VEC,VEC,fa,fa,sw,sw,mz*mz,.3,input);
+    close(allowed.result(),sm.result()+allowed.contactAmplitude(),
+          "finite real-Z-pole amplitude");
+    close(allowed.resoffZ(),sm.resoffZ()+allowed.contactAmplitude(),
+          "finite real-Z-pole background");
+  }
+  if(is_base_of<mat_SMNNLO2,Matrix>::value)
     for(Fermion unsupported:{NUE,NUM,NUT,BQU})
       for(bool reverse:{false,true})
       {
         const matsmeft<Matrix> m(reverse ? ELE : unsupported,reverse ? unsupported : ELE,
             VEC,VEC,fa,fa,sw,sw,14400,.3,input);
         rejects([&]{m.result();},"NNLO2 unsupported species entered total");
-        rejects([&]{m.coeffS();},"NNLO2 unsupported species entered coefficient");
+        if(sameDoublet(m.initialFermion(),m.finalFermion()))
+          rejects([&]{m.coeffS();},"missing W exchange entered coefficient");
+        else
+        {
+          const mat_SMNNLO sm(m.initialFermion(),m.finalFermion(),
+              VEC,VEC,fa,fa,sw,sw,14400,.3,input);
+          close(m.coeffS(),sm.coeffS()+m.contactAmplitude(),
+                "NNLO2 inherited coefficient unnecessarily rejected species");
+        }
         rejects([&]{m.resoffZ();},"NNLO2 unsupported species entered background");
+        rejects([&]{DifferentialCrossSection<matsmeft<Matrix> >(m).result();},
+                "NNLO2 unsupported species entered differential cross section");
       }
+}
+
+void treeBoundaries()
+{
+  const SMEFTInput input=contactInput();
+  const psobsfix fa(.034,input),sw(.23,input);
+  const double mz=input.get(MZc),gz=input.get(GamZc);
+  matsmeft<matel> matrix(ELE,MUO,VEC,VEC,fa,fa,sw,sw,10000,0,input);
+  for(double s:{10000.0,mz*mz}) for(double angle:{-1.0,1.0})
+    for(Current ci:currents) for(Current cf:currents)
+    {
+      matrix.setkinvar(s,angle);
+      matrix.setform(ci,cf);
+      const double qi=ci==VEC ? 1-4*.23 : 1;
+      const double qf=cf==VEC ? 1-4*.23 : 1;
+      const Cplx expected=.034*qi*qf/Cplx(s-mz*mz,mz*gz)
+          +g0(ELE,ci,input)*g0(MUO,cf,input)/s+matrix.contactAmplitude();
+      close(matrix.result(),expected,"analytic tree amplitude at endpoints and real pole");
+    }
+  // The tree-level Laurent coefficient has no scattering-energy/angle input.
+  matrix.setform(VEC,VEC);
+  const Cplx coefficient=matrix.coeffS();
+  matrix.setkinvar(0,NAN);
+  close(matrix.coeffS(),coefficient,"tree S depends on unused kinematics");
+  rejects([&]{DifferentialCrossSection<matsmeft<matel> >(matrix).result();},
+          "invalid cross-section kinematics accepted");
 }
 } // namespace
 
@@ -275,13 +350,14 @@ int main() try
   contactAssembly<matel>(); contactAssembly<mat_SMNNLO>();
   contactAssembly<mat_SMaas>(); contactAssembly<mat_SMNNLO2>();
   analyticNeutrinoPole();
+  treeBoundaries();
   scopeGuards<matel>(); scopeGuards<mat_SMNNLO>();
   scopeGuards<mat_SMaas>(); scopeGuards<mat_SMNNLO2>();
-  std::cout << "neutral-current partonic amplitude checks passed\n";
+  cout << "neutral-current partonic amplitude and Drell-Yan cross-section checks passed\n";
   return 0;
 }
-catch(const std::exception& error)
+catch(const exception& error)
 {
-  std::cerr << error.what() << '\n';
+  cerr << error.what() << '\n';
   return 1;
 }

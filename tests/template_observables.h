@@ -12,19 +12,10 @@
 #include <stdexcept>
 
 namespace smeft_test {
+using namespace std;
 using namespace griffin;
 
-using Amplitudes = std::array<Cplx,4>;
-
-// Test scans share one value type, while only the Gmu branch solves MW.
-// This returns a snapshot; mutation/recomputation tests retain InputPoint itself.
-template<typename SMDeltaR = dr_SMNNLO>
-SMEFTInput resolveInput(const SMEFTInput& input, EWInputScheme scheme)
-{
-  if(scheme == EWInputScheme::AlphaMWMZ) return input;
-  if(scheme == EWInputScheme::GmuAlphaMZ) return InputPoint<SMDeltaR>(input);
-  throw std::invalid_argument("unsupported test input scheme");
-}
+using Amplitudes = array<Cplx,4>;
 
 struct Kinematics {
   Fermion initial, final;
@@ -44,17 +35,17 @@ inline Cplx observable(PoleQuantity quantity, Fermion fermion,
   if(quantity == PoleQuantity::SW) return SW_smeft<>(fermion,input).result();
   if(quantity == PoleQuantity::FV)
     return FV_smeft<>(fermion,input).result();
-  throw std::invalid_argument("unsupported test pole quantity");
+  throw invalid_argument("unsupported test pole quantity");
 }
 
 inline Amplitudes amplitudes(const SMEFTInput& input, const Kinematics& point)
 {
   const FA_smeft<> fai(point.initial,input), faf(point.final,input);
   const SW_smeft<> swi(point.initial,input), swf(point.final,input);
-  matsmeft<mat_SMaas> matrix(point.initial,point.final,Current::vector,Current::vector,
+  matsmeft<mat_SMaas> matrix(point.initial,point.final,Current::VEC,Current::VEC,
                             fai,faf,swi,swf,point.s,point.cosTheta,input);
-  const Current ci[] = {Current::vector,Current::axial,Current::vector,Current::axial};
-  const Current cf[] = {Current::vector,Current::vector,Current::axial,Current::axial};
+  const Current ci[] = {Current::VEC,Current::AXV,Current::VEC,Current::AXV};
+  const Current cf[] = {Current::VEC,Current::VEC,Current::AXV,Current::AXV};
   Amplitudes result;
   for(unsigned k=0;k<result.size();++k)
   {
@@ -66,8 +57,8 @@ inline Amplitudes amplitudes(const SMEFTInput& input, const Kinematics& point)
 
 inline Amplitudes contacts(const SMEFTInput& input, const Kinematics& point)
 {
-  const Current ci[] = {Current::vector,Current::axial,Current::vector,Current::axial};
-  const Current cf[] = {Current::vector,Current::vector,Current::axial,Current::axial};
+  const Current ci[] = {Current::VEC,Current::AXV,Current::VEC,Current::AXV};
+  const Current cf[] = {Current::VEC,Current::VEC,Current::AXV,Current::AXV};
   Amplitudes result;
   for(unsigned k=0;k<result.size();++k)
     result[k] = fourFermionContactAmplitude(point.initial,point.final,ci[k],cf[k],input);
@@ -78,7 +69,7 @@ inline double crossSection(const SMEFTInput& input, const Kinematics& point)
 {
   const FA_smeft<> fai(point.initial,input), faf(point.final,input);
   const SW_smeft<> swi(point.initial,input), swf(point.final,input);
-  const matsmeft<mat_SMaas> matrix(point.initial,point.final,Current::vector,Current::vector,
+  const matsmeft<mat_SMaas> matrix(point.initial,point.final,Current::VEC,Current::VEC,
                                   fai,faf,swi,swf,point.s,point.cosTheta,input);
   return DifferentialCrossSection<matsmeft<mat_SMaas> >(matrix,point.unitConversion).result();
 }

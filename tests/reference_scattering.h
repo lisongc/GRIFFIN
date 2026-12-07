@@ -25,6 +25,7 @@
 #include <stdexcept>
 
 namespace regression_reference {
+using namespace std;
 using namespace griffin;
 using smeft_test::Amplitudes;
 using smeft_test::Kinematics;
@@ -42,7 +43,7 @@ inline PoleValues pole(Fermion f, const inval& input, const SMEFTInput& coeffici
   PoleValues result;
   result.fa = FA_SMNNLO(f,input).result()+2.0*a*da;
   result.sw = SW_SMNNLO(f,input).result()
-      +(v*da/a-dv)/(4.0*std::fabs(Qf[index(f)])*a);
+      +(v*da/a-dv)/(4.0*fabs(Qf[index(f)])*a);
   return result;
 }
 
@@ -53,12 +54,12 @@ inline Cplx observable(PoleQuantity which, Fermion f, const inval& input,
   if(which==PoleQuantity::FA) return p.fa;
   if(which==PoleQuantity::SW) return p.sw;
   if(which!=PoleQuantity::FV)
-    throw std::invalid_argument("reference only implements FA/SW/FV");
+    throw invalid_argument("reference only implements FA/SW/FV");
   const Fermion flavor=f;
   const double a=az0(flavor,input),v=vz0(flavor,input);
-  const double imaginaryRatio=(a*(iz1f(flavor,Current::vector,input)+iz1b(flavor,Current::vector,input))
-      -v*(iz1f(flavor,Current::axial,input)+iz1b(flavor,Current::axial,input)))/(a*a);
-  const double realRatio=1.0-4.0*std::fabs(Qf[index(flavor)])*real(p.sw);
+  const double imaginaryRatio=(a*(iz1f(flavor,Current::VEC,input)+iz1b(flavor,Current::VEC,input))
+      -v*(iz1f(flavor,Current::AXV,input)+iz1b(flavor,Current::AXV,input)))/(a*a);
+  const double realRatio=1.0-4.0*fabs(Qf[index(flavor)])*real(p.sw);
   return p.fa*(realRatio*realRatio+imaginaryRatio*imaginaryRatio);
 }
 
@@ -72,8 +73,8 @@ public:
 inline Amplitudes contacts(const Kinematics& point,
                                            const SMEFTInput& coefficients)
 {
-  const Current ci[]={Current::vector,Current::axial,Current::vector,Current::axial};
-  const Current cf[]={Current::vector,Current::vector,Current::axial,Current::axial};
+  const Current ci[]={Current::VEC,Current::AXV,Current::VEC,Current::AXV};
+  const Current cf[]={Current::VEC,Current::VEC,Current::AXV,Current::AXV};
   Amplitudes result;
   for(unsigned k=0;k<4;++k)
     result[k]=fourFermionContactAmplitude(point.initial,point.final,ci[k],cf[k],coefficients);
@@ -87,8 +88,8 @@ inline Amplitudes amplitudes(const Kinematics& point,
   const PoleValues final=pole(point.final,input,coefficients);
   const FixedPole fai(initial.fa,input),faf(final.fa,input);
   const FixedPole swi(initial.sw,input),swf(final.sw,input);
-  const Current ci[]={Current::vector,Current::axial,Current::vector,Current::axial};
-  const Current cf[]={Current::vector,Current::vector,Current::axial,Current::axial};
+  const Current ci[]={Current::VEC,Current::AXV,Current::VEC,Current::AXV};
+  const Current cf[]={Current::VEC,Current::VEC,Current::AXV,Current::AXV};
   Amplitudes result=contacts(point,coefficients);
   for(unsigned k=0;k<4;++k)
   {
@@ -106,7 +107,7 @@ inline double crossSection(const Kinematics& point,
                            const Amplitudes& amplitudes)
 {
   double even=0.0;
-  for(Cplx value:amplitudes) even+=std::norm(value);
+  for(Cplx value:amplitudes) even+=norm(value);
   const double angular=(1.0+point.cosTheta*point.cosTheta)*even
       +4.0*point.cosTheta*real(amplitudes[0]*conj(amplitudes[3])
                             +amplitudes[2]*conj(amplitudes[1]));

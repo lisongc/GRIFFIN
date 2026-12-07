@@ -20,19 +20,19 @@ Cplx matel::coeffR(void) const
   
   switch(iff)
   {
-    case Current::vector: zi = 2*I3f[index(it)]*sqrt(FAi->result())
+    case Current::VEC: zi = 2*I3f[index(it)]*sqrt(FAi->result())
                         *(isNeutrino(it) ? 1.0 : 1.-4*fabs(Qf[index(it)])*realreg(SWi->result()));
               break;
-    case Current::axial: zi = 2*I3f[index(it)]*sqrt(FAi->result());
+    case Current::AXV: zi = 2*I3f[index(it)]*sqrt(FAi->result());
               break;
     default:  zi = 0;
   }
   switch(off)
   {
-    case Current::vector: zf = 2*I3f[index(ot)]*sqrt(FAo->result())
+    case Current::VEC: zf = 2*I3f[index(ot)]*sqrt(FAo->result())
                         *(isNeutrino(ot) ? 1.0 : 1.-4*fabs(Qf[index(ot)])*realreg(SWo->result()));
               break;
-    case Current::axial: zf = 2*I3f[index(ot)]*sqrt(FAo->result());
+    case Current::AXV: zf = 2*I3f[index(ot)]*sqrt(FAo->result());
               break;
     default:  zf = 0;
   }
@@ -41,7 +41,7 @@ Cplx matel::coeffR(void) const
 
 Cplx matel::coeffS(void) const
 {
-  if(iff==Current::vector && off==Current::vector)
+  if(iff==Current::VEC && off==Current::VEC)
   {
     double mz = ival->get(InputPar::MZc),
 	   gz = ival->get(InputPar::GamZc);
@@ -53,7 +53,7 @@ Cplx matel::coeffS(void) const
 
 Cplx matel::coeffSp(void) const
 {
-  if(iff==Current::vector && off==Current::vector)
+  if(iff==Current::VEC && off==Current::VEC)
   {
     double mz = ival->get(InputPar::MZc);
     return(-vg0(it,*ival) * vg0(ot,*ival) / (mz*mz*mz*mz));
@@ -70,18 +70,18 @@ Cplx matel::resoffZ(void) const
   if(it==ot)
   {
     double t = -s/2*(1-cost);
-    double g0v = g0(it,Current::vector,*ival), g0a = g0(it,Current::axial,*ival),
-           z0v = z0(it,Current::vector,*ival), z0a = z0(it,Current::axial,*ival);
+    double g0v = g0(it,Current::VEC,*ival), g0a = g0(it,Current::AXV,*ival),
+           z0v = z0(it,Current::VEC,*ival), z0a = z0(it,Current::AXV,*ival);
     if(iff==off)
     {
-      if(iff==Current::vector || iff==Current::axial)  // iff=off=Current::vector or Current::axial
+      if(iff==Current::VEC || iff==Current::AXV)  // iff=off=Current::VEC or Current::AXV
         res += ((z0v*z0v+z0a*z0a)/(t-mz*mz) + (g0v*g0v+g0a*g0a)/t)/2;
-      else                      // iff=off=Current::scalar or Current::pseudoscalar
+      else                      // iff=off=Current::SCA or Current::PSC
         res += ((z0v*z0v-z0a*z0a)/(t-mz*mz) + (g0v*g0v-g0a*g0a)/t);
     }
     else
     {
-      if(iff==Current::vector || iff==Current::axial)  // iff=Current::vector and off=Current::axial, or vice versa
+      if(iff==Current::VEC || iff==Current::AXV)  // iff=Current::VEC and off=Current::AXV, or vice versa
         res += (2*z0v*z0a/(t-mz*mz) + 2*g0v*g0a/t)/2;
     }
   }
@@ -189,16 +189,16 @@ double vz0(Fermion type, const inval& input)
 
 double z0(Fermion type, Current formt, const inval& input)
 {
-  if(formt==Current::vector)
+  if(formt==Current::VEC)
   { return vz0(type,input); }
-  if(formt==Current::axial)
+  if(formt==Current::AXV)
   { return az0(type,input); }
   return 0;
 }
 
 double g0(Fermion type, Current formt, const inval& input)
 {
-  if(formt==Current::vector)
+  if(formt==Current::VEC)
   { return vg0(type,input); }
   else
   { return 0; }

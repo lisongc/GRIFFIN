@@ -23,7 +23,7 @@ configure_file("@PROJECT_SOURCE_DIR@/tests/installed_api/CMakeLists.txt"
 configure_file("@PROJECT_SOURCE_DIR@/examples/smeft_example.cc"
   "${workspace}/source/smeft_example.cc" COPYONLY)
 foreach(source IN ITEMS test_public_api.cc
-    test_partonic_amplitudes.cc test_smeft_valg.cc test_smeft_templates.cc
+    test_partonic_amplitudes.cc test_bhabha_cross_section.cc test_smeft_valg.cc test_smeft_templates.cc
     reference_scattering.h template_observables.h gmu_equation_check.h)
   configure_file("@PROJECT_SOURCE_DIR@/tests/${source}"
     "${workspace}/source/${source}" COPYONLY)

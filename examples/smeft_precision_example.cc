@@ -11,6 +11,8 @@
 #include <griffin/SMEFT.h>
 #include <griffin/core/tools.h>
 
+using namespace std;
+
 namespace {
 using namespace griffin;
 
@@ -42,50 +44,52 @@ template<typename SMFA, typename SMSW, typename SMMatrix>
 void printResolved(const char* label, const SMEFTInput& point)
 {
   // Keep the input and four form factors alive while the matrix and cross
-  // section borrow them. A plain SMEFTInput already supplies the alpha point.
+  // section borrow them. SMEFTval already supplies the converted alpha point.
   const FA_smeft<SMFA> fai(Fermion::ELE,point), faf(Fermion::MUO,point);
   const SW_smeft<SMSW> swi(Fermion::ELE,point), swf(Fermion::MUO,point);
   matsmeft<SMMatrix> matrix(Fermion::ELE,Fermion::MUO,
-      Current::vector,Current::vector,fai,faf,swi,swf,
+      Current::VEC,Current::VEC,fai,faf,swi,swf,
       energyGeV*energyGeV,cosine,point);
   const DifferentialCrossSection<decltype(matrix)> crossSection(matrix,toPicobarns);
-  std::cout << std::left << std::setw(37) << label << std::right
-            << std::setw(18) << point.get(InputPar::MWc)
-            << std::setw(18) << real(fai.result())
-            << std::setw(18) << real(swi.result())
-            << std::setw(20) << crossSection.result() << '\n';
+  cout << left << setw(37) << label << right
+            << setw(18) << point.get(InputPar::MWc)
+            << setw(18) << real(fai.result())
+            << setw(18) << real(swi.result())
+            << setw(20) << crossSection.result() << '\n';
 }
 
 template<typename SMDeltaR, typename SMFA, typename SMSW, typename SMMatrix>
-void printSelection(const char* label, EWInputScheme scheme,
-                    const SMEFTInput& input)
+void printSelection(const char* label, const SMEFTval& input)
 {
-  if(scheme==EWInputScheme::GmuAlphaMZ)
-  {
-    const InputPoint<SMDeltaR> point(input);
-    printResolved<SMFA,SMSW,SMMatrix>(label,point);
-  }
-  else
-    printResolved<SMFA,SMSW,SMMatrix>(label,input);
+  // Supplied MW stays fixed for every precision choice.
+  printResolved<SMFA,SMSW,SMMatrix>(label,input);
 }
 
-void printScheme(EWInputScheme scheme, const SMEFTInput& input)
+template<typename SMDeltaR, typename SMFA, typename SMSW, typename SMMatrix>
+void printSelection(const char* label, const SMEFTvalGmu& input)
 {
-  std::cout << '\n' << ewInputSchemeName(scheme) << '\n'
-            << std::left << std::setw(37) << "SM selection" << std::right
-            << std::setw(18) << "pole MW [GeV]" << std::setw(18) << "electron FA"
-            << std::setw(18) << "electron SW" << std::setw(20) << "dsigma/dcos [pb]" << '\n';
+  // Each Gmu row resolves MW with its selected SM Delta-r evaluator.
+  const InputPoint<SMDeltaR> point(input);
+  printResolved<SMFA,SMSW,SMMatrix>(label,point);
+}
 
-  printSelection<dr_SMLO,FA_SMLO,SW_SMLO,matel>("LO",scheme,input);
+template<typename Input>
+void printScheme(const char* name, const Input& input)
+{
+  cout << '\n' << name << '\n'
+            << left << setw(37) << "SM selection" << right
+            << setw(18) << "pole MW [GeV]" << setw(18) << "electron FA"
+            << setw(18) << "electron SW" << setw(20) << "dsigma/dcos [pb]" << '\n';
+
+  printSelection<dr_SMLO,FA_SMLO,SW_SMLO,matel>("LO",input);
   // mat_SMNLO is an alias of matel: NLO form factors improve the pole inputs,
   // while this matrix retains its tree-level regular background.
   printSelection<dr_SMNLO,FA_SMNLO,SW_SMNLO,mat_SMNLO>(
-      "NLO pole / tree background",scheme,input);
+      "NLO pole / tree background",input);
   printSelection<dr_SMNNLO,FA_SMNNLO,SW_SMNNLO,mat_SMNNLO>(
-      "NNLO+ pole / NLO background (default)",scheme,input);
+      "NNLO+ pole / NLO background (default)",input);
   printSelection<dr_SMNNLO,FA_SMNNLO,SW_SMNNLO,mat_SMaas>(
-      "NNLO+ + selected mixed",scheme,input);
-
+      "NNLO+ + selected mixed",input);
 }
 
 } // namespace
@@ -94,21 +98,21 @@ int main()
 {
   try
   {
-    SMval measured;
-    setCommonInputs(measured);
-    measured.set(InputPar::MW,80.377);
-    measured.set(InputPar::GamW,2.085);
-    SMEFTInput alphaInputs(measured); // direct MW, already converted to a pole
+    SMEFTval alphaInputs; // supplied MW, with automatic running-to-pole conversion
+    setCommonInputs(alphaInputs);
+    alphaInputs.set(InputPar::MW,80.377);
+    alphaInputs.set(InputPar::GamW,2.085);
 
     SMEFTvalGmu gmuInputs; // same inval interface, with a derived SMEFT MW
     setCommonInputs(gmuInputs);
-    for(SMEFTInput* input : {&alphaInputs,static_cast<SMEFTInput*>(&gmuInputs)})
+    for(SMEFTInput* input : {static_cast<SMEFTInput*>(&alphaInputs),
+                             static_cast<SMEFTInput*>(&gmuInputs)})
     {
       input->setLambdaGeV(1000.0);
-      input->setCphiWB(0.01); // dimensionless; C/Lambda^2 = 0.01 TeV^-2
+      input->set(SMEFTPar::CphiWB,0.01); // dimensionless; C/Lambda^2 = 0.01 TeV^-2
     }
 
-    std::cout << std::setprecision(12)
+    cout << setprecision(12)
               << "e+e- -> mu+mu-, sqrt(s) = " << energyGeV
               << " GeV, cos(theta) = " << cosine << '\n'
               << "CphiWB = 0.01, Lambda = 1000 GeV; all other coefficients zero.\n"
@@ -116,13 +120,13 @@ int main()
                  "it is not uniform NNLO off-pole accuracy.\n"
               << "In Gmu, each row also selects Delta r for its finite MW solution; "
                  "alpha keeps the supplied MW.\n";
-    printScheme(EWInputScheme::AlphaMWMZ,alphaInputs);
-    printScheme(EWInputScheme::GmuAlphaMZ,gmuInputs);
+    printScheme("{alpha, MW, MZ}",alphaInputs);
+    printScheme("{Gmu, alpha, MZ}",gmuInputs);
     return 0;
   }
-  catch(const std::exception& error)
+  catch(const exception& error)
   {
-    std::cerr << error.what() << '\n';
+    cerr << error.what() << '\n';
     return 1;
   }
 }

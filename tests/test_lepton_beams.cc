@@ -3,6 +3,7 @@
 // the existing massless external-fermion SM approximation.
 #include "griffin/SMEFT.h"
 #include "griffin/core/tools.h"
+#include "griffin/sm/ff0.h"
 #include "griffin/sm/xscaas.h"
 
 #include <algorithm>
@@ -12,27 +13,30 @@
 #include <stdexcept>
 #include <string>
 #include <type_traits>
+#include <utility>
+
+using namespace std;
 
 using namespace griffin;
 
 namespace {
 const Generation one=Generation::first, two=Generation::second,
                  three=Generation::third;
-const Current ci[]={Current::vector,Current::axial,Current::vector,Current::axial};
-const Current cf[]={Current::vector,Current::vector,Current::axial,Current::axial};
+const Current ci[]={Current::VEC,Current::AXV,Current::VEC,Current::AXV};
+const Current cf[]={Current::VEC,Current::VEC,Current::AXV,Current::AXV};
 
 void close(Cplx actual,Cplx expected,const char* message)
 {
-  if(!std::isfinite(real(actual)) || !std::isfinite(imag(actual))
-      || !std::isfinite(real(expected)) || !std::isfinite(imag(expected))
-      || std::abs(actual-expected)>2e-15+3e-11*std::max(std::abs(actual),std::abs(expected)))
-    throw std::runtime_error(message);
+  if(!isfinite(real(actual)) || !isfinite(imag(actual))
+      || !isfinite(real(expected)) || !isfinite(imag(expected))
+      || abs(actual-expected)>2e-15+3e-11*max(abs(actual),abs(expected)))
+    throw runtime_error(message);
 }
 
 template<class Call> void rejects(Call call,const char* message)
 {
-  try { call(); } catch(const std::exception&) { return; }
-  throw std::runtime_error(message);
+  try { call(); } catch(const exception&) { return; }
+  throw runtime_error(message);
 }
 
 SMEFTInput makeInput()
@@ -70,7 +74,7 @@ template<class SMMatrix> void testUniversality()
                       Fermion::UQU,Fermion::DQU,Fermion::SQU,Fermion::CQU,Fermion::BQU})
     {
       if(initial==final) continue;
-      if(std::is_base_of<mat_SMNNLO2,SMMatrix>::value && final==Fermion::BQU) continue;
+      if(is_base_of<mat_SMNNLO2,SMMatrix>::value && final==Fermion::BQU) continue;
       const Fermion referenceFinal=final==Fermion::ELE ? Fermion::MUO : final;
       const FA_smeft<> fai(initial,point),faf(final,point);
       const SW_smeft<> swi(initial,point),swf(final,point);
@@ -108,40 +112,40 @@ template<class SMMatrix> void testFlavorContacts()
   };
   for(const ContactCase& channel:channels)
   {
-    if(std::is_base_of<mat_SMNNLO2,SMMatrix>::value && channel.final==Fermion::BQU) continue;
+    if(is_base_of<mat_SMNNLO2,SMMatrix>::value && channel.final==Fermion::BQU) continue;
     SMEFTInput point=makeInput();
     // Distinct LL/LR/RL/RR strengths catch incorrect initial generation,
     // swapped currents, aliases, and the up/down triplet sign.
     double ll,lr,rl,rr;
     if(channel.quark)
     {
-      point.setClq1(channel.i,channel.i,channel.j,channel.j,.3);
-      point.setClq3(channel.i,channel.i,channel.j,channel.j,.1);
-      point.setCqe(channel.j,channel.j,channel.i,channel.i,.05);
+      point.set(Wilson4::Clq1, channel.i,channel.i,channel.j,channel.j,.3);
+      point.set(Wilson4::Clq3, channel.i,channel.i,channel.j,channel.j,.1);
+      point.set(Wilson4::Cqe, channel.j,channel.j,channel.i,channel.i,.05);
       if(channel.up)
       {
-        point.setClu(channel.i,channel.i,channel.j,channel.j,-.2);
-        point.setCeu(channel.i,channel.i,channel.j,channel.j,.08);
+        point.set(Wilson4::Clu, channel.i,channel.i,channel.j,channel.j,-.2);
+        point.set(Wilson4::Ceu, channel.i,channel.i,channel.j,channel.j,.08);
         ll=.2;
       }
       else
       {
-        point.setCld(channel.i,channel.i,channel.j,channel.j,-.2);
-        point.setCed(channel.i,channel.i,channel.j,channel.j,.08);
+        point.set(Wilson4::Cld, channel.i,channel.i,channel.j,channel.j,-.2);
+        point.set(Wilson4::Ced, channel.i,channel.i,channel.j,channel.j,.08);
         ll=.4;
       }
       lr=-.2; rl=.05; rr=.08;
     }
     else
     {
-      point.setCll(channel.i,channel.i,channel.j,channel.j,.2);
-      point.setCll(channel.i,channel.j,channel.j,channel.i,.1);
-      point.setCle(channel.i,channel.i,channel.j,channel.j,-.2);
-      point.setCle(channel.j,channel.j,channel.i,channel.i,.05);
-      point.setCee(channel.i,channel.i,channel.j,channel.j,.08);
+      point.set(Wilson4::Cll, channel.i,channel.i,channel.j,channel.j,.2);
+      point.set(Wilson4::Cll, channel.i,channel.j,channel.j,channel.i,.1);
+      point.set(Wilson4::Cle, channel.i,channel.i,channel.j,channel.j,-.2);
+      point.set(Wilson4::Cle, channel.j,channel.j,channel.i,channel.i,.05);
+      point.set(Wilson4::Cee, channel.i,channel.i,channel.j,channel.j,.08);
       ll=.3; lr=-.2; rl=.05; rr=.08;
     }
-    point.setCphil1(channel.i,channel.i,.001);
+    point.set(Wilson2::Cphil1, channel.i,channel.i,.001);
     const double chiralProjection[]={ll+lr+rl+rr,ll+lr-rl-rr,
                                      ll-lr+rl-rr,ll-lr-rl+rr};
     for(double scale:{1500.0,3000.0})
@@ -154,7 +158,7 @@ template<class SMMatrix> void testFlavorContacts()
           fai,faf,swi,swf,s,angle,point);
       SMMatrix suppliedPole(channel.initial,channel.final,ci[0],cf[0],
           fai,faf,swi,swf,s,angle,point);
-      std::array<Cplx,4> expected;
+      array<Cplx,4> expected;
       for(unsigned k=0;k<4;++k)
       {
         matrix.setform(ci[k],cf[k]);
@@ -170,8 +174,8 @@ template<class SMMatrix> void testFlavorContacts()
       const Cplx rrAmplitude=expected[0]-expected[1]-expected[2]+expected[3];
       const Cplx lrAmplitude=expected[0]+expected[1]-expected[2]-expected[3];
       const Cplx rlAmplitude=expected[0]-expected[1]+expected[2]-expected[3];
-      const double angular=.25*((1+angle)*(1+angle)*(std::norm(llAmplitude)+std::norm(rrAmplitude))
-          +(1-angle)*(1-angle)*(std::norm(lrAmplitude)+std::norm(rlAmplitude)));
+      const double angular=.25*((1+angle)*(1+angle)*(norm(llAmplitude)+norm(rrAmplitude))
+          +(1-angle)*(1-angle)*(norm(lrAmplitude)+norm(rlAmplitude)));
       const double expectedSigma=(channel.quark?3.0:1.0)*s/(32*Pi)*angular;
       close(DifferentialCrossSection<matsmeft<SMMatrix> >(matrix).result(),expectedSigma,
             "charged-lepton contact cross section and color normalization");
@@ -183,14 +187,13 @@ void testScope()
 {
   const SMEFTInput point=makeInput();
   const psobsfix fa(.034,point),sw(.23,point);
-  for(Fermion initial:{Fermion::NUE,Fermion::NUM,Fermion::NUT,
-                      Fermion::UQU,Fermion::DQU,Fermion::SQU,Fermion::CQU,Fermion::BQU})
+  for(Fermion initial:{Fermion::NUE,Fermion::NUM,Fermion::NUT})
   {
     const matsmeft<> matrix(initial,Fermion::ELE,ci[0],cf[0],
         fa,fa,sw,sw,95.0*95.0,.3,point);
     close(matrix.contactAmplitude(),0.0,"broader standalone contact unavailable");
-    // Partonic amplitudes have wider scope (tested in test_partonic_amplitudes).
-    // The charged-lepton cross-section conversion still rejects these beams.
+    // Neutrino amplitudes retain broader scope than the cross-section helper.
+    // Quark-beam cross sections are covered in test_partonic_amplitudes.
     rejects([&]{DifferentialCrossSection<matsmeft<> >(matrix).result();},
             "unsupported beam entered cross section");
   }
@@ -204,12 +207,62 @@ void testScope()
     {
       const matsmeft<> matrix(initial,final,ci[0],cf[0],fa,fa,sw,sw,95.0*95.0,.3,point);
       close(matrix.contactAmplitude(),0.0,"neutrino standalone contact unavailable");
-      rejects([&]{DifferentialCrossSection<matsmeft<> >(matrix).result();},
-              "neutrino final entered cross section");
+      const bool sameDoublet=(initial==ELE && final==NUE)
+          || (initial==MUO && final==NUM) || (initial==TAU && final==NUT);
+      if(sameDoublet)
+        rejects([&]{DifferentialCrossSection<matsmeft<> >(matrix).result();},
+                "same-generation neutrino final accepted without W exchange");
+      else
+        close(DifferentialCrossSection<matsmeft<> >(matrix).result(),
+              DifferentialCrossSection<mat_SMNNLO>(
+                  mat_SMNNLO(initial,final,ci[0],cf[0],fa,fa,sw,sw,95.0*95.0,.3,point)).result(),
+              "zero-Wilson final-neutrino cross section differs from SM");
     }
     const matsmeft<mat_SMNNLO2> bottom(initial,Fermion::BQU,ci[0],cf[0],
         fa,fa,sw,sw,95.0*95.0,.3,point);
     rejects([&]{bottom.result();},"NNLO2 bottom restriction lost for lepton beam");
+  }
+}
+
+void testNeutrinoFinals()
+{
+  SMEFTInput point=makeInput();
+  point.set(Wilson4::Cll, one,one,two,two,.3);
+  point.set(Wilson4::Cle, two,two,one,one,-.17);
+  const double mz=point.get(InputPar::MZc),gz=point.get(InputPar::GamZc);
+  for(const auto& channel : {pair<Fermion,Fermion>(ELE,NUM),{MUO,NUT},{TAU,NUE},
+                             {UQU,NUM},{DQU,NUT}})
+  {
+    const Fermion initial=channel.first,final=channel.second;
+    const FA_smeft<FA_SMLO> fai(initial,point),faf(final,point);
+    const SW_smeft<SW_SMLO> swi(initial,point),swf(final,point);
+    const double color=(initial==UQU || initial==DQU) ? 1.0/3.0 : 1.0;
+    for(double s : {2500.0,14400.0})
+      for(double angle : {-.6,0.0,.4})
+      {
+        // Independent tree-level helicity amplitudes, including a nonzero
+        // LL/RL contact in e+e- -> nu_mu nubar_mu. No final-spin average.
+        const Cplx propagator(s-mz*mz,mz*gz);
+        Cplx ll=2*az0(final,point)*(vz0(initial,point)+az0(initial,point))/propagator;
+        Cplx rl=2*az0(final,point)*(vz0(initial,point)-az0(initial,point))/propagator;
+        if(initial==ELE)
+        {
+          ll+=.3/(1500.0*1500.0);
+          rl-=.17/(1500.0*1500.0);
+        }
+        const double expected=color*s/(128.0*Pi)
+            *(sqr(1+angle)*norm(ll)+sqr(1-angle)*norm(rl));
+        const matsmeft<matel> matrix(initial,final,VEC,VEC,fai,faf,swi,swf,s,angle,point);
+        close(DifferentialCrossSection<matsmeft<matel> >(matrix).result()/expected,1.0,
+              "neutrino final: Z/contact helicity cross section");
+      }
+  }
+  const psobsfix fa(.034,point),sw(.23,point);
+  for(const auto& channel : {pair<Fermion,Fermion>(ELE,NUE),{MUO,NUM},{TAU,NUT}})
+  {
+    const matel matrix(channel.first,channel.second,VEC,VEC,fa,fa,sw,sw,14400,.3,point);
+    rejects([&]{DifferentialCrossSection<matel>(matrix).result();},
+            "SM neutrino final accepted without same-generation W exchange");
   }
 }
 } // namespace
@@ -227,12 +280,13 @@ int main()
     testFlavorContacts<mat_SMaas>();
     testFlavorContacts<mat_SMNNLO2>();
     testScope();
-    std::cout << "Charged-lepton beams: universality, contacts and scope PASS\n";
+    testNeutrinoFinals();
+    cout << "Charged-lepton beams: universality, contacts and scope PASS\n";
     return 0;
   }
-  catch(const std::exception& error)
+  catch(const exception& error)
   {
-    std::cerr << "Charged-lepton beams: FAIL: " << error.what() << '\n';
+    cerr << "Charged-lepton beams: FAIL: " << error.what() << '\n';
     return 1;
   }
 }

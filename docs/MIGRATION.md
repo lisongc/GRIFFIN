@@ -1,23 +1,30 @@
 <!--
 Purpose: list practical changes for external users of earlier merged GRIFFIN versions.
 Merged-version authors: Jackson Wallace and Lisong Chen.
-Last updated: 2026-12-01.
+Last updated: 2026-12-05.
 -->
 
 # Updating an existing program
 
 ## Older SM callers
 
-`InputPar`, `Fermion` and `Current` are aliases for ordinary `enum : int`
-types declared in `griffin::labels` in `griffin/core/classes.h`. Existing
-qualified names and `constexpr` short names both remain available:
+`InputPar`, `Fermion` and `Current` are ordinary `enum : int` types declared
+directly in `griffin` in `griffin/core/classes.h`. Qualified names and short
+names denote the same enumerators:
 
 ```cpp
 InputPar parameter = InputPar::MZ;
 Fermion particle = Fermion::ELE;
-Current current = Current::vector;
+Current current = Current::VEC;
 // MZ, ELE and VEC denote those same enum values.
 ```
+
+Current enumerators are `VEC = 0`, `AXV = 1`, `SCA = 2` and `PSC = 3`.
+Replace the previous `Current::vector`, `Current::axial`, `Current::scalar`
+and `Current::pseudoscalar` spellings with `Current::VEC`, `Current::AXV`,
+`Current::SCA` and `Current::PSC`, respectively. `Current::VEC` and
+`griffin::VEC` name the same enumerator. No `griffin::vector` is introduced,
+so importing `griffin` does not conflict with `std::vector`.
 
 Form-factor and matrix constructors accept typed labels, including the familiar
 short names. Integer constructor overloads have been removed. Change particle
@@ -41,7 +48,7 @@ and free functions retain their integer overloads. Those entry points do not
 enforce strict separation of input, fermion and current categories at compile
 time. Use the appropriate category and valid codes. This does not restore
 preprocessor macros: `#ifdef` tests for old label macros still need updating.
-`Generation` and `EWInputScheme` remain scoped `enum class` types.
+`Generation` remains a scoped `enum class` type.
 
 Use the canonical public includes and the existing target for new code:
 
@@ -72,8 +79,14 @@ verification of unmodified upstream examples used the now-removed integer
 constructors; see the [verification record](../README.md#testing) for its scope.
 
 **Perform a clean rebuild of the library and its callers.** Moving the enum
-types into `griffin::labels` changes their C++ type identities and exported
-symbol names, even though their integer values are preserved.
+types from `griffin::labels` into `griffin` changes their C++ type identities
+and exported symbol names, even though their integer values are preserved.
+
+Standard-library imports in public headers now stay inside `griffin`. If a
+caller previously relied on those headers making names such as `cout` or
+`string` available globally, add `using namespace std;` in that caller's `.cc`
+file after its includes, or qualify the individual names. Library code uses
+short standard names except for `std::move`, which remains explicit.
 
 Mass slots retain their explicit meanings: plain `inval` stores the selected
 slot without copying between running-width and pole values. Supply pole
@@ -91,7 +104,56 @@ SM parameters, Wilson coefficients and Lambda together. Replace
 is removed as described below.
 The `smeft/` header/source directories remain. Retired SMEFT namespace and
 calculator APIs have no compatibility aliases. Older SM callers use the
-label aliases and typed constructor arguments described [above](#older-sm-callers).
+enum labels and typed constructor arguments described [above](#older-sm-callers).
+
+### Wilson coefficient set/get API
+
+Replace the per-coefficient methods with `set` and `get` overloads. For example,
+the former calls were:
+
+```cpp
+input.setCphiWB(0.01);
+input.setCphil3(one, one, 0.02);
+input.setCll(one, two, two, one, 0.03);
+double cphiWB = input.CphiWB();
+double cphil3 = input.Cphil3(one, one);
+double cll = input.Cll(one, two, two, one);
+```
+
+Use the scoped coefficient identifiers instead:
+
+```cpp
+const auto one = Generation::first, two = Generation::second;
+input.set(SMEFTPar::CphiWB, 0.01);
+input.set(Wilson2::Cphil3, one, one, 0.02);
+input.set(Wilson4::Cll, one, two, two, one, 0.03);
+double cphiWB = input.get(SMEFTPar::CphiWB);
+double cphil3 = input.get(Wilson2::Cphil3, one, one);
+double cll = input.get(Wilson4::Cll, one, two, two, one);
+```
+
+`SMEFTPar` identifies the bosonic coefficients `CphiWB` and `CphiD`.
+`Wilson2` identifies the two-index current coefficients, and `Wilson4` the
+four-index contact coefficients. All three are scoped enums in `griffin`;
+they do not implicitly convert to the integer SM input slots. The overload
+requires the matching number of `Generation` indices. The
+[coefficient table](SMEFT_IMPLEMENTATION.md#input-object-and-operator-coverage)
+lists the supported identifiers, including the `Wilson4::Ceq` alias.
+
+The old methods are removed without compatibility wrappers. SM `InputPar`
+access and the Lambda methods (`setLambdaGeV()`, `lambdaGeV()` and
+`inverseLambdaSquaredGeV()`) are unchanged. Wilson values, flavor ordering,
+Cll/Cee canonicalization and the Ceq/Cqe alias are unchanged: `set` overwrites
+the canonical value and invokes `compute()` just as before. Rebuild the library
+and update its callers together.
+
+Wilson setters no longer check numerical finiteness. Scalar, two-index and
+four-index values are stored as supplied, including NaN or infinity; valid
+numerical inputs are the caller's responsibility. Positive, negative and zero
+coefficients remain allowed. Selector, generation-index, Lambda and dependent
+solver checks are unchanged, and automatic `compute()` may still fail.
+
+### Dependent masses
 
 `SMEFTvalGmu`, declared in `<griffin/smeft/SMEFTvalG.h>`, replaces
 `WMassSolution` and supplies the SMEFT analogue of `SMvalGmu`. It derives from
@@ -111,14 +173,17 @@ using namespace griffin;
 // sm is a filled SMval containing the ordinary SM inputs, including Gmu.
 SMEFTInput parameters(sm);
 parameters.setLambdaGeV(1000.0);
-parameters.setCphiWB(0.01);
+parameters.set(SMEFTPar::CphiWB, 0.01);
 SMEFTvalGmu input(parameters);
 FA_smeft<> fa(Fermion::ELE, input);
 SW_smeft<> sw(Fermion::ELE, input);
-input.setCphiWB(0.02); // subsequent results use the recomputed W mass
+input.set(SMEFTPar::CphiWB, 0.02); // subsequent results use the recomputed W mass
 Cplx value = fa.result();
 ```
 
+Use `SMEFTval` from `<griffin/smeft/SMEFTval.h>` for supplied running-width
+W/Z masses and widths. It behaves like `SMval`, converting to pole values
+after each setter, and carries the Wilson coefficients on the same object.
 Use plain `SMEFTInput` for directly supplied pole masses. `SMEFTvalGmu` accepts
 pole Z inputs when running-width Z inputs are absent; when present, the
 running-width inputs are converted as in `SMvalGmu`. For a different SM
@@ -131,7 +196,8 @@ The standalone `InputPoint.h` is removed without a forwarding header.
 `InputPoint<SMDeltaR>(input)` does the same with the selected Delta-r class.
 Explicit-scheme constructors and the separate SM/coefficient constructor
 bridges are removed from these Gmu types. To retain directly supplied MW,
-pass plain `SMEFTInput` to the form factors and matrix instead. All Gmu
+pass `SMEFTval` (running-width inputs) or plain `SMEFTInput` (pole inputs)
+to the form factors and matrix instead. All Gmu
 construction paths now convert running-width Z inputs when present, otherwise
 using supplied pole Z inputs. For an authoritative pole-Z input, construct
 an input containing the pole slots without running-width Z slots.
@@ -157,10 +223,22 @@ are const views of the same unified object. Copies own independent values.
 ## Removing the setup wrapper
 
 `ElectroweakSetup.h` and its wrapper class are removed. `EWInputScheme` and
-`ewInputSchemeName()` now live in `<griffin/smeft/SMEFTInput.h>`. The
-`derivesMWFromGmu()` query is removed from `inval` and its derived classes.
-Input classes determine the behavior; `EWInputScheme` and its name function
-are application presentation labels, not constructor controls.
+`ewInputSchemeName()` are also removed from the public API, with no replacement
+enum. Select the input class, as in the SM interface:
+
+```cpp
+SMEFTval input;       // supplied running-width MW, GamW, MZ and GamZ
+// Alternatively:
+SMEFTvalGmu gmuInput; // Gmu-derived W mass/width, including SMEFT corrections
+```
+
+`SMEFTval` converts the supplied running-width pairs to fixed-width pole
+values through `compute()`. Use plain `SMEFTInput` if the supplied values
+are already pole masses and widths. A `SMEFTInput(smval)` copy remains a
+snapshot; it does not retain `SMval` conversion behavior after setters.
+Applications can print scheme names as ordinary strings. Test scans should
+instantiate the chosen input class instead of passing a scheme enum.
+The `derivesMWFromGmu()` query is removed from `inval` and its derived classes.
 The existing copy-assignment and virtual-destructor behavior is unchanged.
 
 Replace `InputPoint(setup, coefficients)` by constructing one unified input:
@@ -172,8 +250,9 @@ InputPoint<> point(input); // finite Gmu solution
 ```
 
 `InputPoint<>(input)` uses running-width Z conversion when those inputs are
-present, otherwise supplied pole Z values. Plain `SMEFTInput` is the alpha
-workflow: it keeps supplied W masses and widths and performs no Gmu solve.
+present, otherwise supplied pole Z values. For alpha calculations,
+`SMEFTval` converts supplied running-width pairs while plain `SMEFTInput`
+retains supplied pole values. Neither performs a Gmu solve.
 There is no explicit-scheme or split-input bridge on `SMEFTvalGmu` or
 `InputPoint`.
 
@@ -254,7 +333,7 @@ must supply values for the requested input point and species.
 The SMEFT-only `validateSMEFTInputs()` and `requireFiniteSMEFTResult()` helpers
 are removed. `EWPO_smeft.cc` implements the direct `deltaFA_smeft()` and
 `deltaSW_smeft()` corrections; `EWPO_smeft.h` retains the SM precision templates.
-Construction and rebinding no longer prevalidate numerical SM inputs. Reads follow
+Construction and rebinding no longer prevalidate numerical SM inputs. SM parameter reads follow
 `inval::get()`, which throws `std::invalid_argument` for missing or nonfinite accessed values;
 SMEFT template results have no additional general finiteness guard.
 
@@ -265,22 +344,43 @@ temporary input objects remain. Raw FA and FV composed from it may return
 nonpositive formula values. `matsmeft` also drops its explicit template
 `static_assert` and base-input pointer check. Its `coeffR()` and `coeffSp()`
 are inherited without additional validation; `coeffS()` and `resoffZ()` keep
-the contact and process/kinematic checks without inspecting FA/SW.
+the contact and applicable process checks without inspecting FA/SW.
+Tree-level `coeffS()` does not check unused kinematics. The inherited NNLO2
+`coeffS()` does not apply the flavor exclusions of its off-resonance sectors.
 The complete `result()` still requires positive FA and retains its process
-and kinematic restrictions. `contactAmplitude()` now delegates directly to
+restrictions. Generic kinematic validation is left
+to the cross-section interfaces; direct matrix callers supply valid kinematics,
+as for SM matrices. `contactAmplitude()` now delegates directly to
 the standalone matching helper, independent of scattering kinematics.
 The amplitude interface now accepts distinct neutral-current species pairs
 with at least one lepton, including light-quark annihilation into charged
 leptons and supported neutrino channels. Same-generation charged-lepton–neutrino
 pairs remain contact-only because t-channel W exchange is absent; identical
 species and four-quark pairs also remain excluded. `mat_SMNNLO2` additionally
-rejects neutrinos and bottom on either side. For a neutrino matrix leg, supply
+rejects neutrinos and bottom in its complete/off-resonance result. For a neutrino matrix leg, supply
 ordinary FA/SW objects: residue evaluation skips that leg's undefined SW.
-Standalone neutrino SW calls still throw. The cross-section helpers keep their
-charged-lepton-beam scope and reject neutrino final states; see the
+Standalone neutrino SW calls still throw. Both cross-section helpers now also
+accept $q\bar q\to\ell^+\ell^-$ for $q=u,d,s,c,b$, with initial-color factor
+1/3. Final-state neutrinos are also accepted, with the same spin sum and color
+factor one (lepton beams) or 1/3 (quark beams). Neutrino beams and four-quark
+channels remain rejected; the matrix wrapper also excludes same-generation
+charged-lepton/neutrino pairs with missing W exchange. NNLO2 still excludes
+bottom and neutrinos in its complete result. See the
 [partonic amplitude workflow](USER_GUIDE.md#partonic-neutral-current-amplitudes).
-Coefficient/scale and solver checks remain, as do the nonfinite-amplitude/result
-checks in `DifferentialCrossSection`.
+Coefficient-selector, generation-index, Lambda and solver checks remain.
+Wilson-value finiteness is the caller's responsibility. `DifferentialCrossSection` rejects
+nonfinite results, including those from nonfinite amplitudes or square overflow.
+
+`matsmeft` no longer adds an exact-real-Z-pole veto to any SM selection.
+`matel` and `mat_SMNNLO` have finite expressions there; mixed
+`mat_SMaas`/`mat_SMNNLO2` backgrounds still require an analytic limit. This
+change delegates point selection to the caller and does not implement that
+limit. Tree-level distinct-species amplitudes permit angular endpoints;
+loop-box endpoints are the caller's responsibility, without a separate SMEFT
+guard. The cross-section wrapper retains the forward Bhabha singularity guard.
+`InputPoint<dr_SMLO>`
+uses the analytic mass equation with zero Delta r and no longer requires
+`MH`, `MT`, `MB` or `Delal`; higher-order mass solving is unchanged.
 
 To switch input objects, call `setinput(point)` on every form factor and
 the matrix. Matrix `setftype()` likewise requires matching form-factor
@@ -296,6 +396,18 @@ independent: use its `setkinvar()` to change energy/angle. It still borrows
 the input and external form factors through its matrix copy. Recreate it
 when rebinding the original matrix. It also accepts ordinary SM matrices.
 
+SM identical charged-lepton scattering now uses this same cross-section object:
+it evaluates SS and PP in addition to VV, AV, VA and AA. The supplied-amplitude
+function takes one six-element array in the order `VV, AV, VA, AA, SS, PP`.
+Change existing `array<Cplx,4>` callers to `array<Cplx,6>` and append two zeros
+when scalar/pseudoscalar amplitudes are absent:
+`{{mVV,mAV,mVA,mAA,0.0,0.0}}`. Bhabha requires the actual SS and PP amplitudes.
+The wrapper rejects $\cos\theta=1$ for Bhabha before evaluating the singular
+t-channel kernels; the converter itself still accepts finite supplied amplitudes
+at endpoints. Use `matel` or `mat_SMNNLO` for Bhabha; `mat_SMaas`, `mat_SMNNLO2`
+and SMEFT matrices continue to reject identical species. See
+[SM Bhabha scattering](USER_GUIDE.md#sm-bhabha-scattering).
+
 See the [public example](../examples/smeft_example.cc) and
 [precision selection example](../examples/smeft_precision_example.cc). The default
 choices are NNLO+ pole inputs, `dr_SMNNLO` and `mat_SMNNLO`. Other
@@ -307,7 +419,7 @@ their existing fixtures; they do not redefine the new default.
 
 Library errors now propagate as standard C++ exceptions without printing.
 `inval::set()` throws `std::out_of_range` for invalid parameter indices.
-`get()` throws `std::invalid_argument` for an invalid index or a missing or nonfinite value;
+`inval::get()` throws `std::invalid_argument` for an invalid index or a missing or nonfinite SM value;
 the setter can still store such values during staged initialization.
 Diagnosed unsupported SM and numerical cases throw `std::domain_error` or
 `std::invalid_argument` instead of printing an error and returning zero or
@@ -354,7 +466,7 @@ is removed rather than forwarded. For individual headers:
 | Previous include | Current include |
 |---|---|
 | Any former `SMEFTCalculator.h` path | `griffin/SMEFT.h` and the direct classes described above |
-| `griffin/sm/ElectroweakSetup.h` and earlier `ElectroweakSetup.h` / `EWInputScheme.h` paths | `griffin/smeft/SMEFTInput.h` for scheme labels; the wrapper is removed |
+| `griffin/sm/ElectroweakSetup.h` and earlier `ElectroweakSetup.h` / `EWInputScheme.h` paths | Select `griffin/smeft/SMEFTval.h` or `griffin/smeft/SMEFTvalG.h`; wrapper and scheme enum are removed |
 | Earlier `Observables.h` or calculator request-type includes | `griffin/smeft/EWPO_smeft.h` / `xsc_smeft.h` for direct templates; calculator request types are removed |
 | `smeft/NativeInputPoint.h`, `griffin/smeft/NativeInputPoint.h`, `griffin/smeft/WMassSolution.h`, `griffin/smeft/InputPoint.h` | `griffin/smeft/SMEFTvalG.h` |
 | Root SM headers such as `SMval.h`, `EWPOZ2.h`, `xscaas.h` | Same filename under `griffin/sm/` |
@@ -365,14 +477,13 @@ is removed rather than forwarded. For individual headers:
 ## Typed labels
 
 The canonical input, particle and current labels are `InputPar`, `Fermion`
-and `Current`, aliases for ordinary int-backed enum types in `griffin::labels`.
+and `Current`, ordinary int-backed enum types declared directly in `griffin`.
 For example, use `FA_SMNNLO(Fermion::ELE, input)` and
 `input.get(InputPar::MWc)`. Short names such as `ELE`, `MW` and `VEC` are
-constants of those same enum types in `core/classes.h`; no extra header is
+enumerators of those same enum types in `core/classes.h`; no extra header is
 needed. Constructors require the enum types; integer overloads remain for
 input access, setters and free functions. The enums still convert to `int`.
-Label macros remain absent. `Generation` and `EWInputScheme` retain
-scoped-enum behavior. The `inval(int)` constructor still takes an allocation size.
+Label macros remain absent. `Generation` retains scoped-enum behavior. The `inval(int)` constructor still takes an allocation size.
 
 `Fermion` uses `ELE`, `MUO`, `TAU` for charged leptons; `NUE`, `NUM`, `NUT`
 for neutrinos; and `DQU`, `UQU`, `SQU`, `CQU`, `BQU` for quarks.
@@ -391,8 +502,13 @@ Choose mass keys by convention, not by header order:
 | W width | `GamWc` (17) | `GamW` (22) |
 | Z width | `GamZc` (18) | `GamZ` (23) |
 
-These are `InputPar::` members. Fill the running-width keys in `SMval`;
-it derives the pole values. SM formulas read the pole keys explicitly.
+These are `InputPar::` members. Fill the running-width keys in `SMval` or
+`SMEFTval`; they derive the pole values. Both mass and width are divided by
+`sqrt(1 + (Gamma_run/M_run)^2)` for each boson. Missing or partial running
+pairs leave the corresponding pole pair undefined in `SMEFTval`; it does not
+fall back to copied pole slots. Use plain `SMEFTInput` for pole-only values,
+and do not put pole values in running-width slots. SM formulas read the pole
+keys explicitly.
 `SMvalGmu` derives the SM W mass and width from its Gmu inputs;
 `SMEFTvalGmu` derives them with the finite SMEFT matching term.
 The former mass-macro header-order restriction is removed.
@@ -424,7 +540,8 @@ coefficient once. See the [normalization and import rules](SMEFT_IMPLEMENTATION.
 `GRIFFIN_BUILD_EXAMPLES=ON` builds `smeft_example`, `smeft_precision_example`,
 `smeft_form_factors`, `smeft_matrix_elements`, `smeft_contact_channels`, and
 `testmatel2`. The contact-channel example also prints full reduced amplitudes
-for quark/neutrino beams without invoking cross-section helpers.
+for quark/neutrino beams, and partonic Drell–Yan cross sections for the
+quark-to-charged-lepton channels.
 The matrix-element comparison prints all four complex V/A channels at LO,
 NLO, NNLO (default), `SMaas` and `NNLO2`; with testing enabled it is registered
 as `test_smeft_matrix_elements`.

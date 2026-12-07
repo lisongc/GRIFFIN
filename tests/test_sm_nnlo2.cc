@@ -16,17 +16,19 @@
 #include <string>
 #include <type_traits>
 
+using namespace std;
+
 using namespace griffin;
 
 namespace {
 
-static_assert(std::is_constructible<mat_SMNNLO2,Fermion,Fermion,Current,Current,
+static_assert(is_constructible<mat_SMNNLO2,Fermion,Fermion,Current,Current,
     double,double,double,double,double,double,const inval&>::value,
     "mat_SMNNLO2 must inherit the typed numeric-form-factor constructor");
-static_assert(!std::is_constructible<mat_SMNNLO2,int,int,int,int,
+static_assert(!is_constructible<mat_SMNNLO2,int,int,int,int,
     double,double,double,double,double,double,const inval&>::value,
     "mat_SMNNLO2 must reject integer labels for numeric form factors");
-static_assert(!std::is_constructible<mat_SMNNLO2,int,int,int,int,
+static_assert(!is_constructible<mat_SMNNLO2,int,int,int,int,
     const psobs&,const psobs&,const psobs&,const psobs&,double,double,
     const inval&>::value,
     "mat_SMNNLO2 must reject integer labels for borrowed form factors");
@@ -43,23 +45,23 @@ const ReferencePoint reference[] = {
 #include "upstream_v12_reference/points.inc"
 };
 
-void require(bool condition, const std::string& message)
+void require(bool condition, const string& message)
 {
-  if(!condition) throw std::runtime_error(message);
+  if(!condition) throw runtime_error(message);
 }
 
-void close(Cplx actual, Cplx expected, const std::string& message,
+void close(Cplx actual, Cplx expected, const string& message,
            double relative=2e-10, double absolute=2e-17)
 {
-  if(!std::isfinite(real(actual)) || !std::isfinite(imag(actual))
-      || !std::isfinite(real(expected)) || !std::isfinite(imag(expected))
-      || std::abs(actual-expected)
-          > absolute+relative*std::max(std::abs(actual),std::abs(expected)))
+  if(!isfinite(real(actual)) || !isfinite(imag(actual))
+      || !isfinite(real(expected)) || !isfinite(imag(expected))
+      || abs(actual-expected)
+          > absolute+relative*max(abs(actual),abs(expected)))
   {
-    std::ostringstream details;
+    ostringstream details;
     details.precision(17);
     details << message << ": got " << actual << ", expected " << expected;
-    throw std::runtime_error(details.str());
+    throw runtime_error(details.str());
   }
 }
 
@@ -103,13 +105,13 @@ void checkReference(const SMval& input)
         fai,faf,swi,swf,s,point.cosine,input);
     const Cplx values[] = {upgraded.result(),previous.result(),
         upgraded.resoffZ2f(),upgraded.resoffZfb(),upgraded.resvpol()};
-    std::ostringstream label;
+    ostringstream label;
     label << "upstream v1.2 f=" << point.finalType << " currents="
           << point.initialCurrent << point.finalCurrent << " E="
           << point.energy << " cos=" << point.cosine;
     for(unsigned j=0;j<5;++j)
       close(values[j],Cplx(point.values[2*j],point.values[2*j+1]),
-            label.str()+" component "+std::to_string(j));
+            label.str()+" component "+to_string(j));
 
     close(values[0],values[1]+values[2]+values[3]+values[4],
           label.str()+" total decomposition",3e-12,2e-18);
@@ -118,7 +120,7 @@ void checkReference(const SMval& input)
     close(upgraded.coeffR(),previous.coeffR(),
           label.str()+" inherited pole residue",0.0,0.0);
     for(unsigned j=0;j<3;++j)
-      largestAddition[j]=std::max(largestAddition[j],std::abs(values[j+2]));
+      largestAddition[j]=max(largestAddition[j],abs(values[j+2]));
 
     const double t=-s/2.0*(1.0-point.cosine);
     const Cplx defaults=B1s(Fermion::ELE,final,ci,cf,s,t,input,1,1,1);
@@ -137,7 +139,7 @@ void checkBorrowedObservableUpdate(const SMval& input)
   const psobsfix finalFA(real(fa.result()),input);
   const psobsfix initialSW(real(sw.result()),input), finalSW(real(sw.result()),input);
   const mat_SMNNLO2 borrowed(Fermion::ELE,Fermion::MUO,
-      Current::vector,Current::vector,initialFA,finalFA,initialSW,finalSW,
+      Current::VEC,Current::VEC,initialFA,finalFA,initialSW,finalSW,
       90.0*90.0,0.3,input);
   const Cplx before=borrowed.result();
   const double updated=real(fa.result())*1.01;
@@ -145,10 +147,10 @@ void checkBorrowedObservableUpdate(const SMval& input)
   close(initialFA.result(),updated,"psobsfix setter",0.0,0.0);
   const psobsfix freshFA(updated,input);
   const mat_SMNNLO2 fresh(Fermion::ELE,Fermion::MUO,
-      Current::vector,Current::vector,freshFA,finalFA,initialSW,finalSW,
+      Current::VEC,Current::VEC,freshFA,finalFA,initialSW,finalSW,
       90.0*90.0,0.3,input);
   close(borrowed.result(),fresh.result(),"borrowed observable update",0.0,0.0);
-  require(std::abs(before-borrowed.result())>1e-12,
+  require(abs(before-borrowed.result())>1e-12,
           "updated borrowed form factor did not affect the amplitude");
 }
 
@@ -161,13 +163,13 @@ int main()
     const SMval input=makeInput();
     checkReference(input);
     checkBorrowedObservableUpdate(input);
-    std::cout << "SM NNLO2 upstream-reference and typed-API tests: PASS ("
+    cout << "SM NNLO2 upstream-reference and typed-API tests: PASS ("
               << sizeof(reference)/sizeof(reference[0]) << " points)\n";
     return 0;
   }
-  catch(const std::exception& error)
+  catch(const exception& error)
   {
-    std::cerr << "SM NNLO2 tests: FAIL: " << error.what() << '\n';
+    cerr << "SM NNLO2 tests: FAIL: " << error.what() << '\n';
     return 1;
   }
 }

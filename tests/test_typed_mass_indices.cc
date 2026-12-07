@@ -15,6 +15,8 @@
 #include <stdexcept>
 #include <string>
 
+using namespace std;
+
 using namespace griffin;
 
 static_assert(static_cast<int>(InputPar::MWc) == 0, "Pole MW slot changed");
@@ -35,14 +37,14 @@ namespace {
 
 void require(bool condition, const char* message)
 {
-  if(!condition) throw std::runtime_error(message);
+  if(!condition) throw runtime_error(message);
 }
 
 void close(double actual, double expected, const char* message,
            double relative=2e-12, double absolute=1e-15)
 {
-  require(std::isfinite(actual) && std::isfinite(expected)
-      && std::abs(actual-expected) <= absolute+relative*std::abs(expected), message);
+  require(isfinite(actual) && isfinite(expected)
+      && abs(actual-expected) <= absolute+relative*abs(expected), message);
 }
 
 void setCouplingsAndMasses(inval& input)
@@ -70,8 +72,8 @@ SMval makeInput(double wWidth, double zWidth)
 void checkConversionsAndPolePrefactors(double wWidth, double zWidth)
 {
   const SMval input=makeInput(wWidth,zWidth);
-  const double wPole=80.377/std::hypot(1.0,wWidth/80.377);
-  const double zPole=91.1876/std::hypot(1.0,zWidth/91.1876);
+  const double wPole=80.377/hypot(1.0,wWidth/80.377);
+  const double zPole=91.1876/hypot(1.0,zWidth/91.1876);
   close(input.get(InputPar::MWc),wPole,"SMval pole MW conversion");
   close(input.get(InputPar::MZc),zPole,"SMval pole MZ conversion");
   close(input.get(InputPar::GamWc),wWidth*wPole/80.377,"SMval pole W width");
@@ -87,7 +89,7 @@ void checkConversionsAndPolePrefactors(double wWidth, double zWidth)
   poleInput.set(InputPar::MZc,zPole);
   setCouplingsAndMasses(poleInput);
   const double rho=delrho2a2(&poleInput);
-  require(std::abs(rho)>1e-8,"The rho correction must exercise the mass prefactors");
+  require(abs(rho)>1e-8,"The rho correction must exercise the mass prefactors");
   const dr_SMNNLO deltaR(input);
   const SW_SMNNLO weakAngle(Fermion::ELE,input);
   close(deltaR.drho2a2(),rho/(1-(zPole/wPole)*(zPole/wPole)),
@@ -102,7 +104,7 @@ void checkGmuMassSlots()
   const SMvalGmu solved(running);
 
   inval poleInput;
-  poleInput.set(InputPar::MZc,91.1876/std::hypot(1.0,2.4952/91.1876));
+  poleInput.set(InputPar::MZc,91.1876/hypot(1.0,2.4952/91.1876));
   setCouplingsAndMasses(poleInput);
   const invalGmu poleSolved(poleInput);
   const double wPole=solved.get(InputPar::MWc);
@@ -116,7 +118,7 @@ void checkGmuMassSlots()
 
   const double wPoleWidth=0.3376186*solved.get(InputPar::Gmu)
       *wPole*wPole*wPole*(1+0.2122066*solved.get(InputPar::als));
-  const double conversion=std::hypot(1.0,wPoleWidth/wPole);
+  const double conversion=hypot(1.0,wPoleWidth/wPole);
   close(solved.get(InputPar::GamWc),wPoleWidth,"Gmu pole W width");
   close(solved.get(InputPar::MW),wPole*conversion,"Gmu running MW");
   close(solved.get(InputPar::GamW),wPoleWidth*conversion,"Gmu running W width");
@@ -125,7 +127,7 @@ void checkGmuMassSlots()
 
   const dr_SMNNLO deltaR(solved);
   const double rhs=Pi*solved.get(InputPar::al)
-      /(std::sqrt(2.0)*solved.get(InputPar::Gmu))*(1+real(deltaR.result()));
+      /(sqrt(2.0)*solved.get(InputPar::Gmu))*(1+real(deltaR.result()));
   close(wPole*wPole*(1-wPole*wPole/(zPole*zPole)),rhs,
         "Pole MW must satisfy the Gmu equation",0,2e-4);
 }
@@ -139,11 +141,11 @@ int main()
     checkConversionsAndPolePrefactors(0.0,0.0);
     checkConversionsAndPolePrefactors(8.0,3.0);
     checkGmuMassSlots();
-    std::cout << "Typed mass slots and header order: PASS\n";
+    cout << "Typed mass slots and header order: PASS\n";
     return 0;
   }
-  catch(const std::exception& error) {
-    std::cerr << "Typed mass slots: FAIL: " << error.what() << '\n';
+  catch(const exception& error) {
+    cerr << "Typed mass slots: FAIL: " << error.what() << '\n';
     return 1;
   }
 }

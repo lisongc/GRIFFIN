@@ -15,7 +15,7 @@ namespace griffin {
 
 Cplx mat_SMNNLO::coeffR(void) const
 {
-  if(iff > Current::axial || off > Current::axial)  // Current::scalar and Current::pseudoscalar contributions can only occur for
+  if(iff > Current::AXV || off > Current::AXV)  // Current::SCA and Current::PSC contributions can only occur for
     return 0;                 // Bhabha-like t-channel contributions, which does
                               // not have a s-channel resonance 
   
@@ -29,30 +29,30 @@ Cplx mat_SMNNLO::coeffR(void) const
   // Neutral fermions have v/a = 1; never evaluate their undefined SW.
   switch(iff)
   {
-    case Current::scalar:
-    case Current::pseudoscalar: return 0;
-    case Current::vector: QWe = isNeutrino(it) ? 1.0 : 1.-4*fabs(Qf[index(it)])*realreg(SWi->result());
-              IVe = (az0(it,*ival)*(iz1f(it,Current::vector,*ival)+iz1b(it,Current::vector,*ival))
-	             - vz0(it,*ival)*(iz1f(it,Current::axial,*ival)+iz1b(it,Current::axial,*ival)))
+    case Current::SCA:
+    case Current::PSC: return 0;
+    case Current::VEC: QWe = isNeutrino(it) ? 1.0 : 1.-4*fabs(Qf[index(it)])*realreg(SWi->result());
+              IVe = (az0(it,*ival)*(iz1f(it,Current::VEC,*ival)+iz1b(it,Current::VEC,*ival))
+	             - vz0(it,*ival)*(iz1f(it,Current::AXV,*ival)+iz1b(it,Current::AXV,*ival)))
 		    /sqr(az0(it,*ival));
               break;
-    case Current::axial: QWe = 1;  IVe = 0;
+    case Current::AXV: QWe = 1;  IVe = 0;
               break;
   }
   switch(off)
   {
-    case Current::scalar:
-    case Current::pseudoscalar: return 0;
-    case Current::vector: QWf = isNeutrino(ot) ? 1.0 : 1.-4*fabs(Qf[index(ot)])*realreg(SWo->result());
-              IVf = (az0(ot,*ival)*(iz1f(ot,Current::vector,*ival)+iz1b(ot,Current::vector,*ival))
-	             - vz0(ot,*ival)*(iz1f(ot,Current::axial,*ival)+iz1b(ot,Current::axial,*ival)))
+    case Current::SCA:
+    case Current::PSC: return 0;
+    case Current::VEC: QWf = isNeutrino(ot) ? 1.0 : 1.-4*fabs(Qf[index(ot)])*realreg(SWo->result());
+              IVf = (az0(ot,*ival)*(iz1f(ot,Current::VEC,*ival)+iz1b(ot,Current::VEC,*ival))
+	             - vz0(ot,*ival)*(iz1f(ot,Current::AXV,*ival)+iz1b(ot,Current::AXV,*ival)))
 		    /sqr(az0(ot,*ival));
               break;
-    case Current::axial: QWf = 1;  IVf = 0;
+    case Current::AXV: QWf = 1;  IVf = 0;
               break;
   }
-  rIAA = (iz1f(it,Current::axial,*ival)+iz1b(it,Current::axial,*ival))/az0(it,*ival)
-         + (iz1f(ot,Current::axial,*ival)+iz1b(ot,Current::axial,*ival))/az0(ot,*ival)
+  rIAA = (iz1f(it,Current::AXV,*ival)+iz1b(it,Current::AXV,*ival))/az0(it,*ival)
+         + (iz1f(ot,Current::AXV,*ival)+iz1b(ot,Current::AXV,*ival))/az0(ot,*ival)
 	 - iszp1;
   xI = (iz1fp(it,iff,*ival)+iz1bp(it,iff,*ival))/zie0 
        + (iz1fp(ot,off,*ival)+iz1bp(ot,off,*ival))/zjf0 - iszpp1/2;
@@ -136,18 +136,18 @@ Cplx mat_SMNNLO::resoffZ1f(void) const
   if(it==ot)
   {
     double t = -s/2*(1-cost);
-    double g0v = g0(it,Current::vector,*ival), g0a = g0(it,Current::axial,*ival),
-           z0v = z0(it,Current::vector,*ival), z0a = z0(it,Current::axial,*ival);
-    Cplx z1v = Cplx(rz1fs(it,Current::vector,t,*ival), iz1fs(it,Current::vector,t,*ival)),
-         z1a = Cplx(rz1fs(it,Current::axial,t,*ival), iz1fs(it,Current::axial,t,*ival)),
-	 g1v = Cplx(rg1fs(it,Current::vector,t,*ival), ig1fs(it,Current::vector,t,*ival)),
-         g1a = Cplx(rg1fs(it,Current::axial,t,*ival), ig1fs(it,Current::axial,t,*ival)),
+    double g0v = g0(it,Current::VEC,*ival), g0a = g0(it,Current::AXV,*ival),
+           z0v = z0(it,Current::VEC,*ival), z0a = z0(it,Current::AXV,*ival);
+    Cplx z1v = Cplx(rz1fs(it,Current::VEC,t,*ival), iz1fs(it,Current::VEC,t,*ival)),
+         z1a = Cplx(rz1fs(it,Current::AXV,t,*ival), iz1fs(it,Current::AXV,t,*ival)),
+	 g1v = Cplx(rg1fs(it,Current::VEC,t,*ival), ig1fs(it,Current::VEC,t,*ival)),
+         g1a = Cplx(rg1fs(it,Current::AXV,t,*ival), ig1fs(it,Current::AXV,t,*ival)),
 	 sz1 = Cplx(rsz1fs(t,*ival), isz1fs(t,*ival)),
 	 sa1 = Cplx(rsg1fs(t,*ival), isg1fs(t,*ival));
     Cplx mats2;
     if(iff==off)
     {
-      if(iff==Current::vector || iff==Current::axial)
+      if(iff==Current::VEC || iff==Current::AXV)
         mats2 = ((2*(z0v*z1v+z0a*z1a) - (z0v*z0v+z0a*z0a)*sz1/(t-mz*mz))/(t-mz*mz)
                 + (2*(g0v*g1v+g0a*g1a) - (g0v*g0v+g0a*g0a)*sa1/t)/t)/2;
       else
@@ -156,7 +156,7 @@ Cplx mat_SMNNLO::resoffZ1f(void) const
     }
     else
     {
-      if(iff==Current::vector || iff==Current::axial)
+      if(iff==Current::VEC || iff==Current::AXV)
         mats2 = ((2*(z0v*z1a+z1v*z0a) - 2*z0v*z0a*sz1/(t-mz*mz))/(t-mz*mz)
                 + (2*(g0v*g1a+g1v*g0a) - 2*g0v*g0a*sa1/t)/t)/2;
       else
@@ -208,46 +208,46 @@ Cplx mat_SMNNLO::resoffZ1b(void) const
   if(it==ot)
   {
     double t = -s/2*(1-cost);
-    double g0v = g0(it,Current::vector,*ival), g0a = g0(it,Current::axial,*ival),
-           z0v = z0(it,Current::vector,*ival), z0a = z0(it,Current::axial,*ival);
-    Cplx z1v = Cplx(rz1bs(it,Current::vector,t,*ival), iz1bs(it,Current::vector,t,*ival)),
-         z1a = Cplx(rz1bs(it,Current::axial,t,*ival), iz1bs(it,Current::axial,t,*ival)),
-	 g1v = Cplx(rg1bs(it,Current::vector,t,*ival), ig1bs(it,Current::vector,t,*ival)),
-         g1a = Cplx(rg1bs(it,Current::axial,t,*ival), ig1bs(it,Current::axial,t,*ival)),
+    double g0v = g0(it,Current::VEC,*ival), g0a = g0(it,Current::AXV,*ival),
+           z0v = z0(it,Current::VEC,*ival), z0a = z0(it,Current::AXV,*ival);
+    Cplx z1v = Cplx(rz1bs(it,Current::VEC,t,*ival), iz1bs(it,Current::VEC,t,*ival)),
+         z1a = Cplx(rz1bs(it,Current::AXV,t,*ival), iz1bs(it,Current::AXV,t,*ival)),
+	 g1v = Cplx(rg1bs(it,Current::VEC,t,*ival), ig1bs(it,Current::VEC,t,*ival)),
+         g1a = Cplx(rg1bs(it,Current::AXV,t,*ival), ig1bs(it,Current::AXV,t,*ival)),
 	 sz1 = Cplx(rsz1bs(t,*ival), isz1bs(t,*ival)),
 	 sa1 = Cplx(rsg1bs(t,*ival), isg1bs(t,*ival));
     Cplx mats2, box2;
     if(iff==off)
     {
-      if(iff==Current::vector || iff==Current::axial)  // iff=off=Current::vector or Current::axial
+      if(iff==Current::VEC || iff==Current::AXV)  // iff=off=Current::VEC or Current::AXV
       {
         mats2 = ((2*(z0v*z1v+z0a*z1a) - (z0v*z0v+z0a*z0a)*sz1/(t-mz*mz))/(t-mz*mz)
                 + (2*(g0v*g1v+g0a*g1a) - (g0v*g0v+g0a*g0a)*sa1/t)/t)/2;
-        box2 = (B1s(it,ot,Current::vector,Current::vector,t,s,*ival,1,1,0)
-	       +B1s(it,ot,Current::axial,Current::axial,t,s,*ival,1,1,0))/2;
+        box2 = (B1s(it,ot,Current::VEC,Current::VEC,t,s,*ival,1,1,0)
+	       +B1s(it,ot,Current::AXV,Current::AXV,t,s,*ival,1,1,0))/2;
       }
-      else  // iff=off=Current::scalar or Current::pseudoscalar
+      else  // iff=off=Current::SCA or Current::PSC
       {
         mats2 = ((2*(z0v*z1v-z0a*z1a) - (z0v*z0v-z0a*z0a)*sz1/(t-mz*mz))/(t-mz*mz)
                 + (2*(g0v*g1v-g0a*g1a) - (g0v*g0v-g0a*g0a)*sa1/t)/t);
-        box2 = (B1s(it,ot,Current::vector,Current::vector,t,s,*ival,1,1,0)
-	       -B1s(it,ot,Current::axial,Current::axial,t,s,*ival,1,1,0));
+        box2 = (B1s(it,ot,Current::VEC,Current::VEC,t,s,*ival,1,1,0)
+	       -B1s(it,ot,Current::AXV,Current::AXV,t,s,*ival,1,1,0));
       }
     }
     else
     {
-      if(iff==Current::vector || iff==Current::axial)  // iff=Current::vector and off=Current::axial, or vice versa
+      if(iff==Current::VEC || iff==Current::AXV)  // iff=Current::VEC and off=Current::AXV, or vice versa
       {
         mats2 = ((2*(z0v*z1a+z1v*z0a) - 2*z0v*z0a*sz1/(t-mz*mz))/(t-mz*mz)
                 + (2*(g0v*g1a+g1v*g0a) - 2*g0v*g0a*sa1/t)/t)/2;
-        box2 = (B1s(it,ot,Current::axial,Current::vector,t,s,*ival,1,1,0)
-	       +B1s(it,ot,Current::vector,Current::axial,t,s,*ival,1,1,0))/2;
+        box2 = (B1s(it,ot,Current::AXV,Current::VEC,t,s,*ival,1,1,0)
+	       +B1s(it,ot,Current::VEC,Current::AXV,t,s,*ival,1,1,0))/2;
       }
-      else  // iff=Current::scalar and off=Current::pseudoscalar, or vice versa
+      else  // iff=Current::SCA and off=Current::PSC, or vice versa
       {
         mats2 = 0;
-        box2 = (B1s(it,ot,Current::axial,Current::vector,t,s,*ival,1,1,0)
-	       -B1s(it,ot,Current::vector,Current::axial,t,s,*ival,1,1,0));
+        box2 = (B1s(it,ot,Current::AXV,Current::VEC,t,s,*ival,1,1,0)
+	       -B1s(it,ot,Current::VEC,Current::AXV,t,s,*ival,1,1,0));
 	       // apparently this is always 0 for massless external fermions, 
 	       // because some chirality flip is always required	       
       }

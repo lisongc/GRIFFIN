@@ -18,14 +18,16 @@
 
 namespace griffin {
 
+using namespace std;
+
 // The SMNNLO names denote cumulative NNLO+ results: the result() methods
 // below also include the listed selected three- and four-loop terms.
 
 // effective weak mixing angle predicted in the SM (at NNLO+)
 class SW_SMNNLO : public SW_SMNLO {
 protected:
-  std::unique_ptr<SW_SMLO> clone() const override
-  { return std::unique_ptr<SW_SMLO>(new SW_SMNNLO(*this)); }
+  unique_ptr<SW_SMLO> clone() const override
+  { return unique_ptr<SW_SMLO>(new SW_SMNNLO(*this)); }
 public:
   using SW_SMNLO::SW_SMNLO;
   double drho2a2(void) const   // yt^4 corrections to \Delta\rho
@@ -60,8 +62,8 @@ public:
 class FA_SMNNLO : public FA_SMNLO {
   double delrhofac(void) const;
 protected:
-  std::unique_ptr<FA_SMLO> clone() const override
-  { return std::unique_ptr<FA_SMLO>(new FA_SMNNLO(*this)); }
+  unique_ptr<FA_SMLO> clone() const override
+  { return unique_ptr<FA_SMLO>(new FA_SMNNLO(*this)); }
 public:
   using FA_SMNLO::FA_SMNLO;
   double drho2a2(void) const   // yt^4 corrections to \Delta\rho

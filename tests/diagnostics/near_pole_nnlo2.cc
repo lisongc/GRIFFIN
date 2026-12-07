@@ -8,6 +8,8 @@
 #include "griffin/sm/EWPOZ2.h"
 #include "griffin/sm/xscnnlo2.h"
 #include "griffin/sm/SMval.h"
+
+using namespace std;
 using namespace griffin;
 
 SMval inputs() {
@@ -19,34 +21,34 @@ SMval inputs() {
   p.set(InputPar::MU,.246); p.set(InputPar::MD,.246); p.set(InputPar::ME,.000511);
   p.set(InputPar::Delal,.059); p.set(InputPar::als,.1179); return p;
 }
-double xsec(const std::array<Cplx,4>& a,double s,double c,double nc) {
+double xsec(const array<Cplx,4>& a,double s,double c,double nc) {
  return nc*s/(32*Pi)*.38937966e6*real((1+c*c)*(a[0]*conj(a[0])+a[1]*conj(a[1])+a[2]*conj(a[2])+a[3]*conj(a[3]))+4*c*(a[0]*conj(a[3])+a[2]*conj(a[1])));
 }
 int main(int argc, char**) {
  auto p=inputs();
  if(argc>1) for(InputPar mass : {InputPar::ME,InputPar::MM,InputPar::MU,InputPar::MD,InputPar::MS}) p.set(mass,0.0);
  const double mz=p.get(InputPar::MZc), mz2=mz*mz, c=.5;
- std::cout<<std::setprecision(16);
- std::cout<<"MZpole "<<mz<<" MZpole2 "<<mz2<<" difference="<<(mz2-mz*mz)<<" fma_difference="<<std::fma(-mz,mz,mz2)<<'\n';
- std::cout<<"flavor ds aas_AA_re aas_AA_im nnlo2_AA_re nnlo2_AA_im aas_background_AA_re aas_background_AA_im nnlo2_background_AA_re nnlo2_background_AA_im aas_sigma_nb nnlo2_sigma_nb\n";
+ cout<<setprecision(16);
+ cout<<"MZpole "<<mz<<" MZpole2 "<<mz2<<" difference="<<(mz2-mz*mz)<<" fma_difference="<<fma(-mz,mz,mz2)<<'\n';
+ cout<<"flavor ds aas_AA_re aas_AA_im nnlo2_AA_re nnlo2_AA_im aas_background_AA_re aas_background_AA_im nnlo2_background_AA_re nnlo2_background_AA_im aas_sigma_nb nnlo2_sigma_nb\n";
  for (Fermion fin : {Fermion::MUO,Fermion::DQU}) {
   FA_SMNNLO fai(Fermion::ELE,p), faf(fin,p); SW_SMNNLO swi(Fermion::ELE,p), swf(fin,p);
-  mat_SMNNLO2 m(Fermion::ELE,fin,Current::vector,Current::vector,fai,faf,swi,swf,mz2+100,c,p);
+  mat_SMNNLO2 m(Fermion::ELE,fin,Current::VEC,Current::VEC,fai,faf,swi,swf,mz2+100,c,p);
   for (double ds : {-100.,-10.01,-10.,-9.99,-1.,-.1,-.01,0.,.01,.1,1.,9.99,10.,10.01,100.}) {
    const double s=mz2+ds; m.setkinvar(s,c);
-   std::array<Cplx,4> a,b;
-   const Current ifs[]={Current::vector,Current::axial,Current::vector,Current::axial}, ofs[]={Current::vector,Current::vector,Current::axial,Current::axial};
+   array<Cplx,4> a,b;
+   const Current ifs[]={Current::VEC,Current::AXV,Current::VEC,Current::AXV}, ofs[]={Current::VEC,Current::VEC,Current::AXV,Current::AXV};
    for(int k=0;k<4;k++) {m.setform(ifs[k],ofs[k]); a[k]=m.mat_SMaas::result(); b[k]=m.result();}
    const auto ba=m.mat_SMaas::resoffZ(),bb=m.resoffZ();
-   std::cout<<index(fin)<<' '<<ds<<' '<<real(a[3])<<' '<<imag(a[3])<<' '<<real(b[3])<<' '<<imag(b[3])<<' '<<real(ba)<<' '<<imag(ba)<<' '<<real(bb)<<' '<<imag(bb)<<' '<<xsec(a,s,c,fin==Fermion::DQU?3:1)<<' '<<xsec(b,s,c,fin==Fermion::DQU?3:1)<<'\n';
+   cout<<index(fin)<<' '<<ds<<' '<<real(a[3])<<' '<<imag(a[3])<<' '<<real(b[3])<<' '<<imag(b[3])<<' '<<real(ba)<<' '<<imag(ba)<<' '<<real(bb)<<' '<<imag(bb)<<' '<<xsec(a,s,c,fin==Fermion::DQU?3:1)<<' '<<xsec(b,s,c,fin==Fermion::DQU?3:1)<<'\n';
   }
-  std::cout<<"terms: flavor ds form 2f_re 2f_im fb_re fb_im vpol_re vpol_im\n";
+  cout<<"terms: flavor ds form 2f_re 2f_im fb_re fb_im vpol_re vpol_im\n";
   for(double ds : {-1.,-.1,-.01,0.,.01,.1,1.}) {
    m.setkinvar(mz2+ds,c);
-   for(Current form : {Current::vector,Current::axial}) {
+   for(Current form : {Current::VEC,Current::AXV}) {
     m.setform(form,form);
     const auto twof=m.resoffZ2f(), fb=m.resoffZfb(), vp=m.resvpol();
-    std::cout<<"terms "<<index(fin)<<' '<<ds<<' '<<index(form)<<' '<<real(twof)<<' '<<imag(twof)<<' '<<real(fb)<<' '<<imag(fb)<<' '<<real(vp)<<' '<<imag(vp)<<'\n';
+    cout<<"terms "<<index(fin)<<' '<<ds<<' '<<index(form)<<' '<<real(twof)<<' '<<imag(twof)<<' '<<real(fb)<<' '<<imag(fb)<<' '<<real(vp)<<' '<<imag(vp)<<'\n';
    }
   }
  }

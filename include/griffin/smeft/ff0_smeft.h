@@ -20,6 +20,19 @@
 
 namespace griffin {
 
+struct ZVertexShift {
+  double vector;
+  double axial;
+};
+
+// Compute both components together for observables that need their ratio.
+ZVertexShift directZShift(Fermion type, const inval& smInput,
+                         const SMEFTInput& eftInput);
+
+inline ZVertexShift directZShift(int type, const inval& smInput,
+                                const SMEFTInput& eftInput)
+{ return directZShift(static_cast<Fermion>(type),smInput,eftInput); }
+
 // Explicit change in the axial Zff coupling at the supplied mass point.
 double directZAxialShift(Fermion type, const inval& smInput,
                         const SMEFTInput& eftInput);

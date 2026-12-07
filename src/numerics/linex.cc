@@ -7,9 +7,10 @@ perform linear interpolation and extrapolation for 1D, 2D and 3D grids
 -----------------------------------------------------------------------------*/
 
 #include <iostream>
-using namespace std;
 
 namespace griffin {
+
+using namespace std;
 
 double linex1d(double *axis1, int len1, double x, double *data)
 {

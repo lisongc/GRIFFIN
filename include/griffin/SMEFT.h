@@ -12,6 +12,7 @@
 // InputPar names distinguish pole and running-width quantities in every header.
 #include "griffin/sm/EWPOZ2.h"
 #include "griffin/smeft/SMEFTInput.h"
+#include "griffin/smeft/SMEFTval.h"
 #include "griffin/smeft/SMEFTvalG.h"
 #include "griffin/smeft/EWPO_smeft.h"
 #include "griffin/smeft/xsc_smeft.h"

@@ -30,10 +30,10 @@ Cplx zt2f(Fermion type, Current form, double s, const inval& input)
          deltaAlpha = input.get(InputPar::Delal);
   Cplx res = 0;
   switch(form) {
-   case Current::scalar:
-   case Current::pseudoscalar:
+   case Current::SCA:
+   case Current::PSC:
     break;
-   case Current::vector:
+   case Current::VEC:
     switch(type) {
      case Fermion::ELE:
      case Fermion::MUO:
@@ -56,7 +56,7 @@ Cplx zt2f(Fermion type, Current form, double s, const inval& input)
       break;
     }
     break;
-   case Current::axial:
+   case Current::AXV:
     switch(type) {
      case Fermion::ELE:
      case Fermion::MUO:
@@ -93,10 +93,10 @@ Cplx g2f(Fermion type, Current form, double s, const inval& input)
          deltaAlpha = input.get(InputPar::Delal);
   Cplx res = 0;
   switch(form) {
-   case Current::scalar:
-   case Current::pseudoscalar:
+   case Current::SCA:
+   case Current::PSC:
     break;
-   case Current::vector:
+   case Current::VEC:
     switch(type) {
      case Fermion::ELE:
      case Fermion::MUO:
@@ -119,7 +119,7 @@ Cplx g2f(Fermion type, Current form, double s, const inval& input)
       break;
     }
     break;
-   case Current::axial:
+   case Current::AXV:
     switch(type) {
      case Fermion::ELE:
      case Fermion::MUO:

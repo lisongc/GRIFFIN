@@ -4,12 +4,13 @@
 #include<complex>
 #include<iostream>
 #include<string>
-using namespace std;
 
 namespace griffin {
 
+using namespace std;
+
 #define Double double  // for use with B0 and C0 functions from TVID
-typedef std::complex<double> Cplx;
+typedef complex<double> Cplx;
 
 inline Cplx operator + (int x, const Cplx& y)
 { return(Cplx(x)+y); }

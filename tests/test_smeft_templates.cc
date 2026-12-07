@@ -16,39 +16,40 @@
 #include <cmath>
 #include <iostream>
 #include <limits>
-#include <memory>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
 #include <utility>
+
+using namespace std;
 
 using namespace griffin;
 namespace {
 const auto one=Generation::first, two=Generation::second,
            three=Generation::third;
 const double pb=0.38937966e9;
-const Current initialCurrent[]={Current::vector,Current::axial,Current::vector,Current::axial};
-const Current finalCurrent[]={Current::vector,Current::vector,Current::axial,Current::axial};
+const Current initialCurrent[]={Current::VEC,Current::AXV,Current::VEC,Current::AXV};
+const Current finalCurrent[]={Current::VEC,Current::VEC,Current::AXV,Current::AXV};
 void require(bool condition,const char* message)
-{ if(!condition) throw std::runtime_error(message); }
+{ if(!condition) throw runtime_error(message); }
 void close(Cplx actual,Cplx expected,const char* message,
            double relative=3e-11,double absolute=2e-15)
 {
-  if(!std::isfinite(real(actual)) || !std::isfinite(imag(actual))
-      || std::abs(actual-expected)>absolute+relative*std::max(std::abs(actual),std::abs(expected)))
-    throw std::runtime_error(std::string(message)+": discrepancy "+std::to_string(std::abs(actual-expected)));
+  if(!isfinite(real(actual)) || !isfinite(imag(actual))
+      || abs(actual-expected)>absolute+relative*max(abs(actual),abs(expected)))
+    throw runtime_error(string(message)+": discrepancy "+to_string(abs(actual-expected)));
 }
 template<class Call> void rejects(Call call,const char* message)
 {
-  try { call(); } catch(const std::exception&) { return; }
-  throw std::runtime_error(message);
+  try { call(); } catch(const exception&) { return; }
+  throw runtime_error(message);
 }
 template<class Observable, class Input>
 class CanSetInput {
   template<class O, class I>
   static auto check(int) -> decltype(
-      std::declval<O&>().setinput(std::declval<I>()),std::true_type());
-  template<class, class> static std::false_type check(...);
+      declval<O&>().setinput(declval<I>()),true_type());
+  template<class, class> static false_type check(...);
 public:
   static const bool value=decltype(check<Observable,Input>(0))::value;
 };
@@ -58,16 +59,16 @@ public:
 template<class Observable, class Input>
 void checkBorrowedInputAPI()
 {
-  static_assert(std::is_constructible<Observable,Fermion,Input&>::value,
+  static_assert(is_constructible<Observable,Fermion,Input&>::value,
       "form factors must accept mutable input lvalues");
-  static_assert(std::is_constructible<Observable,Fermion,const Input&>::value,
+  static_assert(is_constructible<Observable,Fermion,const Input&>::value,
       "form factors must accept const input lvalues");
-  static_assert(!std::is_constructible<Observable,Fermion,Input&&>::value,
+  static_assert(!is_constructible<Observable,Fermion,Input&&>::value,
       "form factors must reject temporary inputs");
-  static_assert(!std::is_constructible<Observable,Fermion,const Input&&>::value,
+  static_assert(!is_constructible<Observable,Fermion,const Input&&>::value,
       "form factors must reject const temporary inputs");
-  static_assert(!std::is_constructible<Observable,int,Input&>::value
-      && !std::is_constructible<Observable,int,const Input&>::value,
+  static_assert(!is_constructible<Observable,int,Input&>::value
+      && !is_constructible<Observable,int,const Input&>::value,
       "form-factor constructors must reject integer labels");
   static_assert(CanSetInput<Observable,Input&>::value,
       "setinput must accept mutable input lvalues");
@@ -81,22 +82,22 @@ void checkBorrowedInputAPI()
 template<class Matrix, class Input>
 void checkBorrowedMatrixInputAPI()
 {
-  static_assert(std::is_constructible<Matrix,Fermion,Fermion,Current,Current,
+  static_assert(is_constructible<Matrix,Fermion,Fermion,Current,Current,
       const psobs&,const psobs&,const psobs&,const psobs&,double,double,Input&>::value,
       "matrices must accept mutable input lvalues");
-  static_assert(std::is_constructible<Matrix,Fermion,Fermion,Current,Current,
+  static_assert(is_constructible<Matrix,Fermion,Fermion,Current,Current,
       const psobs&,const psobs&,const psobs&,const psobs&,double,double,const Input&>::value,
       "matrices must accept const input lvalues");
-  static_assert(!std::is_constructible<Matrix,Fermion,Fermion,Current,Current,
+  static_assert(!is_constructible<Matrix,Fermion,Fermion,Current,Current,
       const psobs&,const psobs&,const psobs&,const psobs&,double,double,Input&&>::value,
       "matrices must reject temporary inputs");
-  static_assert(!std::is_constructible<Matrix,Fermion,Fermion,Current,Current,
+  static_assert(!is_constructible<Matrix,Fermion,Fermion,Current,Current,
       const psobs&,const psobs&,const psobs&,const psobs&,double,double,const Input&&>::value,
       "matrices must reject const temporary inputs");
-  static_assert(!std::is_constructible<Matrix,int,int,int,int,
+  static_assert(!is_constructible<Matrix,int,int,int,int,
       const psobs&,const psobs&,const psobs&,const psobs&,double,double,const Input&>::value,
       "matrix constructors must reject integer labels");
-  static_assert(!std::is_constructible<Matrix,Fermion,int,Current,int,
+  static_assert(!is_constructible<Matrix,Fermion,int,Current,int,
       const psobs&,const psobs&,const psobs&,const psobs&,double,double,const Input&>::value,
       "matrix constructors must reject mixed integer and enum labels");
   static_assert(CanSetInput<Matrix,Input&>::value,
@@ -133,8 +134,8 @@ void checkLabelAPI()
 {
   SMEFTInput input(makeSM());
   input.setLambdaGeV(1000.0);
-  input.setCphiD(.001);
-  input.setCee(one,one,two,two,.002);
+  input.set(SMEFTPar::CphiD, .001);
+  input.set(Wilson4::Cee, one,one,two,two,.002);
   const Fermion initial=ELE,final=MUO;
   const Current vectorCurrent=VEC,axialCurrent=AXV;
   const FA_smeft<> fai(initial,input),faf(final,input);
@@ -145,9 +146,9 @@ void checkLabelAPI()
   close(fv.result(),FV_smeft<>(Fermion::MUO,input).result(),"short-label SMEFT FV");
   matsmeft<> aliased(initial,final,vectorCurrent,axialCurrent,
       fai,faf,swi,swf,120.0*120.0,.2,input);
-  matsmeft<> mixed(Fermion::ELE,final,Current::vector,axialCurrent,
+  matsmeft<> mixed(Fermion::ELE,final,Current::VEC,axialCurrent,
       fai,faf,swi,swf,120.0*120.0,.2,input);
-  matsmeft<> typed(Fermion::ELE,Fermion::MUO,Current::vector,Current::axial,
+  matsmeft<> typed(Fermion::ELE,Fermion::MUO,Current::VEC,Current::AXV,
       fai,faf,swi,swf,120.0*120.0,.2,input);
   const int integerInitial=initial,integerFinal=final;
   for(unsigned k=0;k<4;++k)
@@ -169,18 +170,18 @@ SMEFTInput coefficients(unsigned kind)
 {
   SMEFTInput c; c.setLambdaGeV(246.0);
   const double value=6.0516e-5;
-  if(kind==1 || kind==3) c.setCphiD(value);
-  if(kind==2) c.setCll(one,one,two,two,value);
+  if(kind==1 || kind==3) c.set(SMEFTPar::CphiD, value);
+  if(kind==2) c.set(Wilson4::Cll, one,one,two,two,value);
   if(kind==3)
   {
-    c.setCphiWB(value);
+    c.set(SMEFTPar::CphiWB, value);
     for(auto g:{one,two})
     {
-      c.setCphil1(g,g,value); c.setCphil3(g,g,value); c.setCphie(g,g,value);
+      c.set(Wilson2::Cphil1, g,g,value); c.set(Wilson2::Cphil3, g,g,value); c.set(Wilson2::Cphie, g,g,value);
     }
-    c.setCll(one,one,two,two,2*value); c.setCll(one,two,two,one,2*value);
-    c.setCee(one,one,two,two,8.0688e-5);
-    c.setCle(one,one,two,two,3.0258e-5); c.setCle(two,two,one,one,1.5129e-5);
+    c.set(Wilson4::Cll, one,one,two,two,2*value); c.set(Wilson4::Cll, one,two,two,one,2*value);
+    c.set(Wilson4::Cee, one,one,two,two,8.0688e-5);
+    c.set(Wilson4::Cle, one,one,two,two,3.0258e-5); c.set(Wilson4::Cle, two,two,one,one,1.5129e-5);
   }
   return c;
 }
@@ -190,31 +191,31 @@ SMEFTInput scanCoefficients(unsigned kind)
   if(kind==1 || kind==3)
     for(auto g:{one,two,three})
     {
-      c.setCphil1(g,g,.00012); c.setCphil3(g,g,-.00015); c.setCphie(g,g,.00018);
-      c.setCphiq1(g,g,.00014); c.setCphiq3(g,g,-.00011);
-      c.setCphiu(g,g,.00013); c.setCphid(g,g,-.00017);
+      c.set(Wilson2::Cphil1, g,g,.00012); c.set(Wilson2::Cphil3, g,g,-.00015); c.set(Wilson2::Cphie, g,g,.00018);
+      c.set(Wilson2::Cphiq1, g,g,.00014); c.set(Wilson2::Cphiq3, g,g,-.00011);
+      c.set(Wilson2::Cphiu, g,g,.00013); c.set(Wilson2::Cphid, g,g,-.00017);
     }
   if(kind==2 || kind==3)
   {
     for(auto g:{two,three})
     {
-      c.setCll(one,one,g,g,.0004); c.setCll(one,g,g,one,.0001);
-      c.setCle(one,one,g,g,-.0002); c.setCle(g,g,one,one,.0003);
-      c.setCee(one,one,g,g,.0002);
+      c.set(Wilson4::Cll, one,one,g,g,.0004); c.set(Wilson4::Cll, one,g,g,one,.0001);
+      c.set(Wilson4::Cle, one,one,g,g,-.0002); c.set(Wilson4::Cle, g,g,one,one,.0003);
+      c.set(Wilson4::Cee, one,one,g,g,.0002);
     }
     for(auto g:{one,two,three})
     {
-      c.setClq1(one,one,g,g,.0003); c.setClq3(one,one,g,g,-.0001);
-      c.setClu(one,one,g,g,.0002); c.setCld(one,one,g,g,-.0002);
-      c.setCqe(g,g,one,one,.00015); c.setCeu(one,one,g,g,-.0001);
-      c.setCed(one,one,g,g,.0001);
+      c.set(Wilson4::Clq1, one,one,g,g,.0003); c.set(Wilson4::Clq3, one,one,g,g,-.0001);
+      c.set(Wilson4::Clu, one,one,g,g,.0002); c.set(Wilson4::Cld, one,one,g,g,-.0002);
+      c.set(Wilson4::Cqe, g,g,one,one,.00015); c.set(Wilson4::Ceu, one,one,g,g,-.0001);
+      c.set(Wilson4::Ced, one,one,g,g,.0001);
     }
   }
   return c;
 }
 struct Frozen {
   bool gmu; unsigned kind; double energy,mw,fa,sw,sigma;
-  std::array<Cplx,4> amplitude;
+  array<Cplx,4> amplitude;
 };
 // Frozen from the unmodified pre-template 8e2fddc binary on 2026-11-24.
 // Regression preservation of the mat_SMaas prescription, not independent physics.
@@ -245,9 +246,10 @@ void checkFrozen(const inval& alpha,const inval& gmu)
 {
   for(const auto& reference:frozen)
   {
-    SMEFTInput point=smeft_test::resolveInput<>(
-        SMEFTInput(reference.gmu ? gmu : alpha,coefficients(reference.kind)),
-        reference.gmu ? EWInputScheme::GmuAlphaMZ : EWInputScheme::AlphaMWMZ);
+    const SMEFTInput raw(reference.gmu ? gmu : alpha,coefficients(reference.kind));
+    SMEFTInput point;
+    if(reference.gmu) point=SMEFTvalGmu(raw);
+    else point=SMEFTval(raw);
     if(reference.gmu)
     {
       smeft_test::checkGmuEquation(point,"new seed violates frozen-point mass equation");
@@ -256,7 +258,7 @@ void checkFrozen(const inval& alpha,const inval& gmu)
       point.set(InputPar::MWc,reference.mw);
       smeft_test::checkGmuEquation(point,"archived mass violates finite equation");
       const double width=smeft_test::gmuPoleWidth(point,reference.mw);
-      const double conversion=std::sqrt(1+sqr(width/reference.mw));
+      const double conversion=sqrt(1+sqr(width/reference.mw));
       point.set(InputPar::GamWc,width);
       point.set(InputPar::MW,reference.mw*conversion);
       point.set(InputPar::GamW,width*conversion);
@@ -264,7 +266,7 @@ void checkFrozen(const inval& alpha,const inval& gmu)
     else close(point.get(InputPar::MWc),reference.mw,"frozen direct MW");
     FA_smeft<> fai(Fermion::ELE,point), faf(Fermion::MUO,point);
     SW_smeft<> swi(Fermion::ELE,point), swf(Fermion::MUO,point);
-    matsmeft<mat_SMaas> matrix(Fermion::ELE,Fermion::MUO,Current::vector,Current::vector,
+    matsmeft<mat_SMaas> matrix(Fermion::ELE,Fermion::MUO,Current::VEC,Current::VEC,
                               fai,faf,swi,swf,reference.energy*reference.energy,.5,point);
     close(fai.result(),reference.fa,"frozen FA");
     close(swi.result(),reference.sw,"frozen SW");
@@ -278,12 +280,13 @@ void checkFrozen(const inval& alpha,const inval& gmu)
   }
 }
 
-void checkAasScan(const inval& smInput, EWInputScheme scheme)
+template<class Input>
+void checkAasScan(const inval& smInput)
 {
   for(unsigned kind=0;kind<4;++kind)
   {
     const auto eft=scanCoefficients(kind);
-    const SMEFTInput resolved=smeft_test::resolveInput<>(SMEFTInput(smInput,eft),scheme);
+    const SMEFTInput resolved=Input(SMEFTInput(smInput,eft));
     for(Fermion final:{Fermion::MUO,Fermion::TAU,Fermion::UQU,Fermion::DQU,
                        Fermion::SQU,Fermion::CQU,Fermion::BQU})
     {
@@ -297,7 +300,7 @@ void checkAasScan(const inval& smInput, EWInputScheme scheme)
         const smeft_test::Kinematics request(Fermion::ELE,final,energy*energy,angle,pb);
         const auto expected=regression_reference::amplitudes(request,resolved,eft,
             regression_reference::ScatteringContent::ExtendedSMaas);
-        matsmeft<mat_SMaas> matrix(Fermion::ELE,final,Current::vector,Current::vector,
+        matsmeft<mat_SMaas> matrix(Fermion::ELE,final,Current::VEC,Current::VEC,
                                   fai,faf,swi,swf,request.s,angle,resolved);
         for(unsigned k=0;k<4;++k)
         {
@@ -316,28 +319,28 @@ void checkAasScan(const inval& smInput, EWInputScheme scheme)
   }
 }
 
-template<class FA,class SW,class Matrix,class DR>
-void checkSelection(const inval& smInput, EWInputScheme scheme)
+template<class FA,class SW,class Matrix,class DR,class Input>
+void checkSelection(const inval& smInput)
 {
   for(unsigned kind:{0u,3u})
   {
-    const SMEFTInput resolved=smeft_test::resolveInput<DR>(SMEFTInput(smInput,coefficients(kind)),scheme);
+    const SMEFTInput resolved=Input(SMEFTInput(smInput,coefficients(kind)));
     const inval& input=resolved.smInput();
     const double mw=input.get(InputPar::MWc),mz=input.get(InputPar::MZc);
-    if(scheme==EWInputScheme::GmuAlphaMZ)
+    if(is_base_of<SMEFTvalGmu,Input>::value)
     {
-      const double k=Pi*input.get(InputPar::al)/(std::sqrt(2.0)*input.get(InputPar::Gmu)*mz*mz);
-      const double root=std::sqrt(1-4*k);
+      const double k=Pi*input.get(InputPar::al)/(sqrt(2.0)*input.get(InputPar::Gmu)*mz*mz);
+      const double root=sqrt(1-4*k);
       const double cw2=(1+root)/2,sw2=(1-root)/2;
       const double epsilon=resolved.inverseLambdaSquaredGeV()
-          /(std::sqrt(2.0)*input.get(InputPar::Gmu));
-      const double muonDecay=resolved.Cphil3(one,one)+resolved.Cphil3(two,two)
-          -.5*resolved.Cll(one,two,two,one);
-      const double additive=-k/root*epsilon*(2*std::sqrt(cw2/sw2)*resolved.CphiWB()
-          +cw2/(2*sw2)*resolved.CphiD()+muonDecay);
-      const double candidate=mz*mz*(.5+std::sqrt(.25-k*(1+real(DR(input).result())))
+          /(sqrt(2.0)*input.get(InputPar::Gmu));
+      const double muonDecay=resolved.get(Wilson2::Cphil3, one,one)+resolved.get(Wilson2::Cphil3, two,two)
+          -.5*resolved.get(Wilson4::Cll, one,two,two,one);
+      const double additive=-k/root*epsilon*(2*sqrt(cw2/sw2)*resolved.get(SMEFTPar::CphiWB)
+          +cw2/(2*sw2)*resolved.get(SMEFTPar::CphiD)+muonDecay);
+      const double candidate=mz*mz*(.5+sqrt(.25-k*(1+real(DR(input).result())))
                                     +additive);
-      require(std::abs(candidate-mw*mw)<=1.01e-4,"selected Delta-r equation residual");
+      require(abs(candidate-mw*mw)<=1.01e-4,"selected Delta-r equation residual");
     }
     for(Fermion final:{Fermion::MUO,Fermion::BQU})
     {
@@ -347,11 +350,11 @@ void checkSelection(const inval& smInput, EWInputScheme scheme)
       const double da=directZAxialShift(final,input,resolved.coefficients());
       const double dv=directZVectorShift(final,input,resolved.coefficients());
       close(faf.result(),FA(final,input).result()+2*a*da,"selected SM axial class");
-      close(swf.result(),SW(final,input).result()-(dv/a-v*da/(a*a))/(4*std::abs(Qf[index(final)])),
+      close(swf.result(),SW(final,input).result()-(dv/a-v*da/(a*a))/(4*abs(Qf[index(final)])),
             "selected SM weak-angle class");
-      matsmeft<Matrix> matrix(Fermion::ELE,final,Current::vector,Current::vector,
+      matsmeft<Matrix> matrix(Fermion::ELE,final,Current::VEC,Current::VEC,
                              fai,faf,swi,swf,10000,.2,resolved);
-      std::array<Cplx,4> amplitudes;
+      array<Cplx,6> amplitudes = {};
       for(unsigned k=0;k<4;++k)
       {
         matrix.setform(initialCurrent[k],finalCurrent[k]);
@@ -376,19 +379,18 @@ void checkSelection(const inval& smInput, EWInputScheme scheme)
   }
 }
 
-template<class SMFA, class SMSW, class SMFV>
-void checkVectorSelection(const inval& smInput, EWInputScheme scheme)
+template<class SMFA, class SMSW, class SMFV, class Input>
+void checkVectorSelection(const inval& smInput)
 {
-  static_assert(std::is_base_of<SMFV,FV_smeft<SMFV> >::value,
+  static_assert(is_base_of<SMFV,FV_smeft<SMFV> >::value,
                 "FV must inherit its selected SM implementation");
   checkBorrowedInputAPI<FV_smeft<SMFV>,SMEFTInput>();
+  checkBorrowedInputAPI<FV_smeft<SMFV>,SMEFTval>();
   checkBorrowedInputAPI<FV_smeft<SMFV>,SMEFTvalGmu>();
   for(unsigned kind:{0u,3u})
   {
     const SMEFTInput raw(smInput,scanCoefficients(kind));
-    std::unique_ptr<SMEFTInput> storage(scheme==EWInputScheme::GmuAlphaMZ
-        ? new InputPoint<>(raw) : new SMEFTInput(raw));
-    SMEFTInput& point=*storage; // Keep Gmu recomputation active during mutation.
+    Input point(raw); // Keep the selected input computation active during mutation.
     FA_smeft<SMFA> fa(Fermion::ELE,point);
     FV_smeft<SMFV> fv(Fermion::ELE,point);
     SMFA smfa(Fermion::ELE,point);
@@ -405,26 +407,26 @@ void checkVectorSelection(const inval& smInput, EWInputScheme scheme)
         const double mz=point.get(InputPar::MZc);
         const double width=mz*real(fa.result())/(6*Pi);
         close(partzwidth(fa,fv,f,point),width,"neutrino pole width");
-        const double conversion=std::sqrt(1+std::pow(point.get(InputPar::GamZc)/mz,2));
+        const double conversion=sqrt(1+pow(point.get(InputPar::GamZc)/mz,2));
         close(partzwidth(fa,fv,f,point,RUNWIDTHSCHEME),width*conversion,
               "neutrino running width");
       }
       else
       {
         const SW_smeft<SMSW> sw(f,point);
-        const double ratio=1-4*std::fabs(Qf[index(f)])*real(sw.result());
+        const double ratio=1-4*fabs(Qf[index(f)])*real(sw.result());
         double imaginary=0;
-        if(std::is_base_of<FV_SMNNLO,SMFV>::value)
+        if(is_base_of<FV_SMNNLO,SMFV>::value)
         {
           const double a=az0(f,point),v=vz0(f,point);
-          imaginary=(a*(iz1f(f,Current::vector,point)+iz1b(f,Current::vector,point))
-                    -v*(iz1f(f,Current::axial,point)+iz1b(f,Current::axial,point)))/(a*a);
+          imaginary=(a*(iz1f(f,Current::VEC,point)+iz1b(f,Current::VEC,point))
+                    -v*(iz1f(f,Current::AXV,point)+iz1b(f,Current::AXV,point)))/(a*a);
         }
         close(fv.result(),fa.result()*(ratio*ratio+imaginary*imaginary),
               "FV matching FA/SW precision and imaginary contribution");
       }
       const double width=partzwidth(fa,fv,f,point);
-      require(std::isfinite(width) && width>0,"SMEFT partial width failed");
+      require(isfinite(width) && width>0,"SMEFT partial width failed");
       if(kind==0)
         close(width,partzwidth(smfa,smfv,f,point),"partial width SM limit");
     }
@@ -432,9 +434,9 @@ void checkVectorSelection(const inval& smInput, EWInputScheme scheme)
     {
       const double total=zwidth(fa,fv,point,widthScheme);
       const double smTotal=zwidth(smfa,smfv,point,widthScheme);
-      require(std::isfinite(total) && total>0,"SMEFT total Z width failed");
+      require(isfinite(total) && total>0,"SMEFT total Z width failed");
       if(kind==0) close(total,smTotal,"total Z width SM limit");
-      else require(std::abs(total-smTotal)>1e-8,"total Z width omitted SMEFT shifts");
+      else require(abs(total-smTotal)>1e-8,"total Z width omitted SMEFT shifts");
     }
     fv.setftype(Fermion::MUO);
     FV_smeft<SMFV> copied(fv);
@@ -445,16 +447,17 @@ void checkVectorSelection(const inval& smInput, EWInputScheme scheme)
     close(copied.result(),fv.result(),"FV copy assignment lost helpers");
     FV_smeft<SMFV> moved(std::move(copied));
     close(moved.result(),fv.result(),"FV move lost helpers");
-    point.setCphiWB(point.CphiWB()+0.0001);
+    point.set(SMEFTPar::CphiWB, point.get(SMEFTPar::CphiWB)+0.0001);
     close(fv.result(),FV_smeft<SMFV>(Fermion::MUO,point).result(),
           "FV did not observe input mutation");
     close(moved.result(),fv.result(),"FV copy stopped borrowing the input");
   }
 }
 
-void checkBindings(const inval& smInput, EWInputScheme scheme)
+template<class Input>
+void checkBindings(const inval& smInput)
 {
-  const SMEFTInput first=smeft_test::resolveInput<>(SMEFTInput(smInput,scanCoefficients(3)),scheme), second=smeft_test::resolveInput<>(SMEFTInput(smInput,coefficients(0)),scheme);
+  const SMEFTInput first=Input(SMEFTInput(smInput,scanCoefficients(3))), second=Input(SMEFTInput(smInput,coefficients(0)));
   FA_smeft<> fai(Fermion::ELE,first),faf(Fermion::MUO,first);
   SW_smeft<> swi(Fermion::ELE,first),swf(Fermion::MUO,first);
   const auto axialBefore=faf.result();
@@ -507,7 +510,7 @@ void checkBindings(const inval& smInput, EWInputScheme scheme)
   const auto fv=original.result();
   FV_smeft<> copied(original);
   close(copied.result(),fv,"FV copy sliced SMEFT FA/SW helpers");
-  require(std::abs(fv-FV_SMNNLO(Fermion::ELE,first.smInput()).result())>1e-9,
+  require(abs(fv-FV_SMNNLO(Fermion::ELE,first.smInput()).result())>1e-9,
           "FV copy test needs a nonzero SMEFT signal");
   psobs& erasedFV=copied;
   erasedFV.setinput(second);
@@ -524,7 +527,7 @@ void checkBindings(const inval& smInput, EWInputScheme scheme)
   close(reboundCopy.result(),FV_smeft<>(Fermion::ELE,second).result(),
         "FV copy after rebinding shared mutable helpers");
 
-  matsmeft<> matrix(Fermion::ELE,Fermion::MUO,Current::axial,Current::vector,
+  matsmeft<> matrix(Fermion::ELE,Fermion::MUO,Current::AXV,Current::VEC,
                     fai,faf,swi,swf,10000,.2,first);
   const auto selected=matrix.result();
   const auto detached=[&]() {
@@ -544,14 +547,15 @@ void checkBindings(const inval& smInput, EWInputScheme scheme)
   copiedSigma.setkinvar(8100,.5);
   close(sigma.result(),DifferentialCrossSection<matsmeft<> >(matrix,pb).result(),"cross section copy shared mutable state");
   close(sigma.matrix().result(),matrix.result(),"cross section changed stored current channel");
-  for(double bad:{0.0,-1.0,std::numeric_limits<double>::quiet_NaN()})
+  for(double bad:{0.0,-1.0,numeric_limits<double>::quiet_NaN()})
     rejects([&]{ DifferentialCrossSection<matsmeft<> > invalid(matrix,bad); invalid.result(); },"bad cross section units accepted");
   rejects([&]{ sigma.setkinvar(-1,.2); sigma.result(); },"bad energy accepted");
   sigma.setkinvar(10000,.2);
   rejects([&]{ sigma.setkinvar(10000,1.1); sigma.result(); },"bad angle accepted");
-  rejects([&]{ sigma.setkinvar(10000,1.0); sigma.result(); },"SMEFT collinear endpoint accepted");
   const double mz=first.smInput().get(InputPar::MZc);
-  rejects([&]{ sigma.setkinvar(mz*mz,.2); sigma.result(); },"exact real Z pole accepted");
+  sigma.setkinvar(mz*mz,.2);
+  require(isfinite(sigma.result()) && sigma.result()>0,
+          "default NNLO cross section rejected the finite real Z pole");
 
   matrix.setkinvar(10000,.2);
   const SMEFTInput equivalent(first);
@@ -561,7 +565,7 @@ void checkBindings(const inval& smInput, EWInputScheme scheme)
   psobs& erasedMatrix=matrix;
   erasedMatrix.setinput(second);
   fai.setinput(second); faf.setinput(second); swi.setinput(second); swf.setinput(second);
-  const matsmeft<> rebound(Fermion::ELE,Fermion::MUO,Current::axial,Current::vector,
+  const matsmeft<> rebound(Fermion::ELE,Fermion::MUO,Current::AXV,Current::VEC,
                           fai,faf,swi,swf,10000,.2,second);
   const auto reboundResult=rebound.result();
   close(matrix.result(),reboundResult,"virtual matrix rebinding lost SMEFT input");
@@ -575,12 +579,12 @@ void checkBindings(const inval& smInput, EWInputScheme scheme)
   fai.setinput(first); faf.setinput(first); swi.setinput(first); swf.setinput(first);
   close(matrix.result(),selected,"typed matrix rebinding did not restore SMEFT amplitude");
   close(matrix.contactAmplitude(),fourFermionContactAmplitude(Fermion::ELE,Fermion::MUO,
-      Current::axial,Current::vector,first),"typed matrix rebinding did not restore coefficients");
+      Current::AXV,Current::VEC,first),"typed matrix rebinding did not restore coefficients");
   matrix.setinput(second);
   fai.setinput(second); faf.setinput(second); swi.setinput(second); swf.setinput(second);
   matrix.setftype(Fermion::ELE,Fermion::BQU);
   faf.setftype(Fermion::BQU); swf.setftype(Fermion::BQU);
-  const matsmeft<> bottom(Fermion::ELE,Fermion::BQU,Current::axial,Current::vector,
+  const matsmeft<> bottom(Fermion::ELE,Fermion::BQU,Current::AXV,Current::VEC,
                          fai,faf,swi,swf,10000,.2,second);
   close(matrix.result(),bottom.result(),"matrix flavor setter after rebinding factors");
 }
@@ -594,11 +598,11 @@ void checkOrdinaryPoleBindings(const inval& smInput)
   FA_SMNNLO faf(Fermion::MUO,point);
   SW_SMNNLO swi(Fermion::ELE,point);
   SW_SMNLO swf(Fermion::MUO,point);
-  const matel sm(Fermion::ELE,Fermion::MUO,Current::axial,Current::vector,
+  const matel sm(Fermion::ELE,Fermion::MUO,Current::AXV,Current::VEC,
                  fai,faf,swi,swf,10000,.2,point);
   const auto expected=sm.result();
   const matsmeft<matel> matrix(Fermion::ELE,Fermion::MUO,
-      Current::axial,Current::vector,fai,faf,swi,swf,10000,.2,point);
+      Current::AXV,Current::VEC,fai,faf,swi,swf,10000,.2,point);
   close(matrix.result(),expected,"matching ordinary SM form factors rejected");
   faf.setinput(other);
   close(matrix.result(),expected,"equivalent copied FA input changed amplitude");
@@ -612,23 +616,23 @@ void checkOrdinaryPoleBindings(const inval& smInput)
   const psobsfix fixedFAi(real(fai.result()),other),fixedFAf(real(faf.result()),other),
                  fixedSWi(real(swi.result()),other),fixedSWf(real(swf.result()),other);
   const matsmeft<matel> fixed(Fermion::ELE,Fermion::MUO,
-      Current::axial,Current::vector,fixedFAi,fixedFAf,fixedSWi,fixedSWf,10000,.2,point);
+      Current::AXV,Current::VEC,fixedFAi,fixedFAf,fixedSWi,fixedSWf,10000,.2,point);
   close(fixed.result(),expected,"fixed psobs values no longer accepted");
 }
 
 void checkContactWithoutScatteringInputs()
 {
   const SMEFTInput input=coefficients(2);
-  const double nan=std::numeric_limits<double>::quiet_NaN();
+  const double nan=numeric_limits<double>::quiet_NaN();
   const psobsfix unused(nan,input);
-  matsmeft<> matrix(Fermion::ELE,Fermion::MUO,Current::vector,Current::axial,
+  matsmeft<> matrix(Fermion::ELE,Fermion::MUO,Current::VEC,Current::AXV,
                     unused,unused,unused,unused,nan,nan,input);
   close(matrix.contactAmplitude(),fourFermionContactAmplitude(Fermion::ELE,Fermion::MUO,
-      Current::vector,Current::axial,input),"local contact depended on scattering inputs");
+      Current::VEC,Current::AXV,input),"local contact depended on scattering inputs");
   rejects([&]{ matrix.result(); },"full matrix accepted undefined scattering inputs");
   matrix.setftype(Fermion::ELE,Fermion::NUM);
   close(matrix.contactAmplitude(),fourFermionContactAmplitude(Fermion::ELE,Fermion::NUM,
-      Current::vector,Current::axial,input),"standalone neutrino contact was unavailable");
+      Current::VEC,Current::AXV,input),"standalone neutrino contact was unavailable");
 }
 
 void checkNNLO2Selection()
@@ -642,9 +646,9 @@ void checkNNLO2Selection()
   const SMEFTInput point(smInput,coefficients(3));
   const FA_smeft<> fai(Fermion::ELE,point),faf(Fermion::MUO,point);
   const SW_smeft<> swi(Fermion::ELE,point),swf(Fermion::MUO,point);
-  matsmeft<mat_SMNNLO2> matrix(Fermion::ELE,Fermion::MUO,Current::vector,Current::vector,
+  matsmeft<mat_SMNNLO2> matrix(Fermion::ELE,Fermion::MUO,Current::VEC,Current::VEC,
                              fai,faf,swi,swf,10000,.2,point);
-  mat_SMNNLO2 sm(Fermion::ELE,Fermion::MUO,Current::vector,Current::vector,
+  mat_SMNNLO2 sm(Fermion::ELE,Fermion::MUO,Current::VEC,Current::VEC,
                 fai,faf,swi,swf,10000,.2,point);
   for(unsigned k=0;k<4;++k)
   {
@@ -657,14 +661,15 @@ void checkNNLO2Selection()
   }
 }
 
-void checkPointSnapshots(const inval& smInput, EWInputScheme scheme)
+template<class Input>
+void checkPointSnapshots(const inval& smInput)
 {
   auto eft=coefficients(3);
-  const SMEFTInput original=smeft_test::resolveInput<>(SMEFTInput(smInput,eft),scheme);
+  const SMEFTInput original=Input(SMEFTInput(smInput,eft));
   SMEFTInput copy(original);
   SMEFTInput moved(std::move(copy));
   eft.clearWilsonCoefficients();
-  close(moved.coefficients().CphiD(),6.0516e-5,"resolved point aliases caller coefficients");
+  close(moved.coefficients().get(SMEFTPar::CphiD),6.0516e-5,"resolved point aliases caller coefficients");
   close(moved.smInput().get(InputPar::MWc),original.smInput().get(InputPar::MWc),"resolved point move changed mass");
   const auto detached=[]() {
     const SMval local=makeSM(); const SMvalGmu gmu(local);
@@ -672,50 +677,59 @@ void checkPointSnapshots(const inval& smInput, EWInputScheme scheme)
   }();
   require(detached.smInput().get(InputPar::MWc)>80,"resolved point borrows destroyed input");
 }
+template<class Input>
+void checkInputClass(const inval& smInput)
+{
+  using LOInput = typename conditional<is_base_of<SMEFTvalGmu,Input>::value,
+                                      InputPoint<dr_SMLO>,Input>::type;
+  using NLOInput = typename conditional<is_base_of<SMEFTvalGmu,Input>::value,
+                                       InputPoint<dr_SMNLO>,Input>::type;
+  checkAasScan<Input>(smInput);
+  checkSelection<FA_SMLO,SW_SMLO,matel,dr_SMLO,LOInput>(smInput);
+  checkSelection<FA_SMNLO,SW_SMNLO,mat_SMNLO,dr_SMNLO,NLOInput>(smInput);
+  checkSelection<FA_SMNNLO,SW_SMNNLO,mat_SMNNLO,dr_SMNNLO,Input>(smInput);
+  checkSelection<FA_SMNNLO,SW_SMNNLO,mat_SMaas,dr_SMNNLO,Input>(smInput);
+  checkVectorSelection<FA_SMLO,SW_SMLO,FV_SMLO,Input>(smInput);
+  checkVectorSelection<FA_SMNLO,SW_SMNLO,FV_SMNLO,Input>(smInput);
+  checkVectorSelection<FA_SMNNLO,SW_SMNNLO,FV_SMNNLO,Input>(smInput);
+  checkBindings<Input>(smInput);
+  checkOrdinaryPoleBindings(smInput);
+  checkPointSnapshots<Input>(smInput);
+}
 } // namespace
 
 int main()
 {
   try {
-    static_assert(std::is_base_of<psobs,FA_smeft<> >::value,"FA remains a psobs");
-    static_assert(std::is_base_of<psobs,SW_smeft<> >::value,"SW remains a psobs");
+    static_assert(is_base_of<psobs,FA_smeft<> >::value,"FA remains a psobs");
+    static_assert(is_base_of<psobs,SW_smeft<> >::value,"SW remains a psobs");
     checkBorrowedInputAPI<FA_smeft<>,SMEFTInput>();
     checkBorrowedInputAPI<SW_smeft<>,SMEFTInput>();
+    checkBorrowedInputAPI<FA_smeft<>,SMEFTval>();
+    checkBorrowedInputAPI<SW_smeft<>,SMEFTval>();
     checkBorrowedInputAPI<FA_smeft<>,SMEFTvalGmu>();
     checkBorrowedInputAPI<SW_smeft<>,SMEFTvalGmu>();
     checkBorrowedMatrixInputAPI<matsmeft<>,SMEFTInput>();
+    checkBorrowedMatrixInputAPI<matsmeft<>,SMEFTval>();
     checkBorrowedMatrixInputAPI<matsmeft<>,SMEFTvalGmu>();
     checkLabelAPI();
     checkContactWithoutScatteringInputs();
     checkNNLO2Selection();
     const SMval direct=makeSM(); const SMvalGmu derived(direct);
     checkFrozen(direct,derived);
-    for(EWInputScheme scheme : {EWInputScheme::AlphaMWMZ,EWInputScheme::GmuAlphaMZ})
-    {
-      const inval& smInput=scheme==EWInputScheme::AlphaMWMZ
-          ? static_cast<const inval&>(direct) : derived;
-      checkAasScan(smInput,scheme);
-      checkSelection<FA_SMLO,SW_SMLO,matel,dr_SMLO>(smInput,scheme);
-      checkSelection<FA_SMNLO,SW_SMNLO,mat_SMNLO,dr_SMNLO>(smInput,scheme);
-      checkSelection<FA_SMNNLO,SW_SMNNLO,mat_SMNNLO,dr_SMNNLO>(smInput,scheme);
-      checkSelection<FA_SMNNLO,SW_SMNNLO,mat_SMaas,dr_SMNNLO>(smInput,scheme);
-      checkVectorSelection<FA_SMLO,SW_SMLO,FV_SMLO>(smInput,scheme);
-      checkVectorSelection<FA_SMNLO,SW_SMNLO,FV_SMNLO>(smInput,scheme);
-      checkVectorSelection<FA_SMNNLO,SW_SMNNLO,FV_SMNNLO>(smInput,scheme);
-      checkBindings(smInput,scheme); checkOrdinaryPoleBindings(smInput);
-      checkPointSnapshots(smInput,scheme);
-    }
+    checkInputClass<SMEFTval>(direct);
+    checkInputClass<SMEFTvalGmu>(derived);
     const auto zero=coefficients(0);
     const InputPoint<dr_SMLO> lo(SMEFTInput(derived,zero));
     const InputPoint<dr_SMNLO> nlo(SMEFTInput(derived,zero));
     const InputPoint<> nnlo(SMEFTInput(derived,zero));
-    require(std::abs(lo.smInput().get(InputPar::MWc)-nlo.smInput().get(InputPar::MWc))>.001,
+    require(abs(lo.smInput().get(InputPar::MWc)-nlo.smInput().get(InputPar::MWc))>.001,
             "LO and NLO solver selections did not change mass");
-    require(std::abs(nlo.smInput().get(InputPar::MWc)-nnlo.smInput().get(InputPar::MWc))>.001,
+    require(abs(nlo.smInput().get(InputPar::MWc)-nnlo.smInput().get(InputPar::MWc))>.001,
             "NLO and NNLO solver selections did not change mass");
-    std::cout<<"Public SMEFT templates, frozen NNLO+ predictions and object bindings: PASS\n";
-  } catch(const std::exception& error) {
-    std::cerr<<"SMEFT templates: FAIL: "<<error.what()<<'\n';return 1;
+    cout<<"Public SMEFT templates, frozen NNLO+ predictions and object bindings: PASS\n";
+  } catch(const exception& error) {
+    cerr<<"SMEFT templates: FAIL: "<<error.what()<<'\n';return 1;
   }
   return 0;
 }

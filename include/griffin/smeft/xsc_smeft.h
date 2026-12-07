@@ -4,21 +4,21 @@
            and local dimension-six four-fermion contact amplitudes.
            matsmeft adds the contact once before the amplitude is squared.
   Authors: Jackson Wallace and Lisong Chen
-  Last updated: 2026-12-01
+  Last updated: 2026-12-07
 */
 
 #ifndef GRIFFIN_SMEFT_XSC_H
 #define GRIFFIN_SMEFT_XSC_H
 
-#include <cmath>
 #include <stdexcept>
-#include <type_traits>
 
 #include "griffin/core/classes.h"
 #include "griffin/sm/xscnnlo2.h"
 #include "griffin/smeft/SMEFTInput.h"
 
 namespace griffin {
+
+using namespace std;
 
 /*
   Massless vector/axial matching documented in docs/SMEFT_IMPLEMENTATION.md.
@@ -47,10 +47,12 @@ inline Cplx fourFermionContactAmplitude(int intype, int outtype,
 //
 // As in the SM, callers supply consistent FA/SW for the input and species,
 // and rebind them when either changes. No W-mass or vertex shift is added here.
+// Callers also respect the selected SM implementation's kinematic domain,
+// including angular endpoints and the exact real pole of mixed backgrounds.
 // Neutral-current amplitudes include quark and neutrino legs. A neutrino's
 // vector/axial pole ratio is one, so its supplied SW object is not evaluated.
 // Same-generation charged-lepton/neutrino pairs require missing W exchange;
-// NNLO2 additionally excludes neutrinos and bottom on either leg. Cross-section
+// NNLO2's off-resonance sectors exclude neutrinos and bottom on either leg. Cross-section
 // helpers have their own narrower process and spin/color-normalization scope.
 template<typename SMMatrix = mat_SMNNLO>
 class matsmeft : public SMMatrix {
@@ -77,11 +79,11 @@ public:
   Cplx result() const override
   {
     const Cplx contact = contactAmplitude();
-    validateScattering(true);
+    validateScattering();
     if(!this->FAi || !this->FAo || !this->SWi || !this->SWo)
-      throw std::logic_error("reassign a moved-from matsmeft before evaluation");
+      throw logic_error("reassign a moved-from matsmeft before evaluation");
     if(real(this->FAi->result()) <= 0.0 || real(this->FAo->result()) <= 0.0)
-      throw std::domain_error("SMEFT FA must be positive for the pole construction");
+      throw domain_error("SMEFT FA must be positive for the pole construction");
     // The parent's internal coefficients are nonvirtual. Calling its complete
     // result explicitly retains its precision prescription without adding our
     // resoffZ()/coeffS() contact a second time.
@@ -101,14 +103,14 @@ public:
   Cplx coeffS() const
   {
     const Cplx contact = contactAmplitude();
-    validateScattering(false);
+    validateScattering();
     return SMMatrix::coeffS()+contact;
   }
 
   Cplx resoffZ() const
   {
     const Cplx contact = contactAmplitude();
-    validateScattering(true);
+    validateScattering();
     return SMMatrix::resoffZ()+contact;
   }
 
@@ -116,7 +118,7 @@ public:
   {
     const SMEFTInput* point = dynamic_cast<const SMEFTInput*>(&input);
     if(!point)
-      throw std::invalid_argument("matsmeft requires SMEFTInput when changing input");
+      throw invalid_argument("matsmeft requires SMEFTInput when changing input");
     setinput(*point);
   }
 
@@ -130,9 +132,9 @@ public:
   void setinput(const SMEFTInput&&) = delete;
 
 private:
-  // Each caller matches the contact first, rejecting unsupported labels before
-  // entering SM kernels. Only full-scattering restrictions remain here.
-  void validateScattering(bool excludeRealPole) const
+  // Contact matching has already checked currents/species.
+  // Restrictions of additional NNLO2 sectors are checked by those SM sectors.
+  void validateScattering() const
   {
     const bool sameLeptonDoublet =
         (this->it == Fermion::ELE && this->ot == Fermion::NUE)
@@ -142,21 +144,8 @@ private:
         || (this->it == Fermion::TAU && this->ot == Fermion::NUT)
         || (this->it == Fermion::NUT && this->ot == Fermion::TAU);
     if(sameLeptonDoublet)
-      throw std::domain_error(
+      throw domain_error(
           "same-generation charged-lepton/neutrino scattering requires t-channel W exchange");
-    if(!std::isfinite(this->s) || !std::isfinite(this->cost))
-      throw std::invalid_argument("SMEFT scattering kinematics must be finite");
-    if(this->s <= 0.0 || std::fabs(this->cost) >= 1.0)
-      throw std::domain_error("SMEFT scattering requires s > 0 and -1 < cos(theta) < 1");
-    const bool nnlo2 = std::is_base_of<mat_SMNNLO2,SMMatrix>::value;
-    if(nnlo2 && (this->it == Fermion::BQU || this->ot == Fermion::BQU
-                  || isNeutrino(this->it) || isNeutrino(this->ot)))
-      throw std::domain_error(
-          "mat_SMNNLO2 does not implement neutrino or bottom-quark box sectors");
-    const double mz = this->ival->get(InputPar::MZc);
-    if(excludeRealPole && this->s == mz*mz)
-      throw std::domain_error(
-          "exact-real-Z-pole evaluation is unsupported; see docs/KNOWN_ISSUES.md");
   }
 };
 

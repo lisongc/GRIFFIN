@@ -117,7 +117,7 @@ fixtures also contain `t=+/-0.0001,+/-0.00001`.
 
 ## Explicit contact convention mapping
 
-The merged evaluator keeps the named input API. Cll current-exchange aliases
+The merged evaluator uses typed coefficient selectors with `set()`/`get()`. Cll current-exchange aliases
 and Cee current-exchange/Fierz aliases share one total unique-operator
 strength. The fixtures already translate Jackson's independently populated
 raw slots to these canonical strengths:
@@ -150,7 +150,7 @@ import. Do not set all 81 raw tuples including zeros; initialize with a new
 unique operator. There is no new public importer API.
 
 For example, old independent `Cll1221=a`, `Cll2112=b` must be imported with
-one `setCll(first,second,second,first,a+b)` call, not two alias assignments.
+one `set(Wilson4::Cll,first,second,second,first,a+b)` call, not two alias assignments.
 Cll `1122`/`2211` and `1221`/`2112` form separate groups; Cee
 `1122`/`2211`/`1221`/`2112` form one group. More generally the supported
 orbits are `{prst,stpr}` for Cll and `{prst,stpr,ptsr,srpt}` for Cee, for all

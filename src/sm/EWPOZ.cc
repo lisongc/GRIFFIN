@@ -15,15 +15,15 @@ namespace griffin {
 
 double SW_SMNLO::res1f(void) const
 {
-  return(-(az0(ftyp,*ival)*rz1f(ftyp,Current::vector,*ival)
-          - vz0(ftyp,*ival)*rz1f(ftyp,Current::axial,*ival))/sqr(az0(ftyp,*ival))
+  return(-(az0(ftyp,*ival)*rz1f(ftyp,Current::VEC,*ival)
+          - vz0(ftyp,*ival)*rz1f(ftyp,Current::AXV,*ival))/sqr(az0(ftyp,*ival))
          /(4*fabs(Qf[index(ftyp)])));
 }
 
 double SW_SMNLO::res1b(void) const
 {
-  return(-(az0(ftyp,*ival)*rz1b(ftyp,Current::vector,*ival)
-          - vz0(ftyp,*ival)*rz1b(ftyp,Current::axial,*ival))/sqr(az0(ftyp,*ival))
+  return(-(az0(ftyp,*ival)*rz1b(ftyp,Current::VEC,*ival)
+          - vz0(ftyp,*ival)*rz1b(ftyp,Current::AXV,*ival))/sqr(az0(ftyp,*ival))
          /(4*fabs(Qf[index(ftyp)])));
 }
 
@@ -38,13 +38,13 @@ Cplx SW_SMNLO::errest(void) const
 
 double FA_SMNLO::res1f(void) const
 {
-  return(2*az0(ftyp,*ival)*rz1f(ftyp,Current::axial,*ival)
+  return(2*az0(ftyp,*ival)*rz1f(ftyp,Current::AXV,*ival)
          - sqr(az0(ftyp,*ival))*rsz1fp(*ival));
 }
 
 double FA_SMNLO::res1b(void) const
 {
-  return(2*az0(ftyp,*ival)*rz1b(ftyp,Current::axial,*ival)
+  return(2*az0(ftyp,*ival)*rz1b(ftyp,Current::AXV,*ival)
          - sqr(az0(ftyp,*ival))*rsz1bp(*ival));
 }
 

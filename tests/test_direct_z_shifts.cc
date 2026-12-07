@@ -8,19 +8,21 @@
 #include "griffin/sm/SMvalG.h"
 #include "griffin/smeft/ff0_smeft.h"
 
+using namespace std;
+
 using namespace griffin;
 using griffin::Generation;
 using griffin::SMEFTInput;
 
 namespace {
-void require(bool condition, const std::string& message)
+void require(bool condition, const string& message)
 {
-  if(!condition) throw std::runtime_error(message);
+  if(!condition) throw runtime_error(message);
 }
-void close(double actual, double expected, const std::string& message)
+void close(double actual, double expected, const string& message)
 {
-  require(std::isfinite(actual) && std::isfinite(expected)
-      && std::fabs(actual-expected) <= 1e-15+2e-12*std::fabs(expected),message);
+  require(isfinite(actual) && isfinite(expected)
+      && fabs(actual-expected) <= 1e-15+2e-12*fabs(expected),message);
 }
 SMval makeSM()
 {
@@ -65,19 +67,22 @@ void setCurrents(SMEFTInput& input, const Flavor& f, double singlet,
   const Generation g=f.generation;
   if(f.family==charged || f.family==neutrino)
   {
-    input.setCphil1(g,g,singlet); input.setCphil3(g,g,triplet);
-    input.setCphie(g,g,right);
+    input.set(Wilson2::Cphil1, g,g,singlet); input.set(Wilson2::Cphil3, g,g,triplet);
+    input.set(Wilson2::Cphie, g,g,right);
   }
   else
   {
-    input.setCphiq1(g,g,singlet); input.setCphiq3(g,g,triplet);
-    if(f.family==up) input.setCphiu(g,g,right);
-    else input.setCphid(g,g,right);
+    input.set(Wilson2::Cphiq1, g,g,singlet); input.set(Wilson2::Cphiq3, g,g,triplet);
+    if(f.family==up) input.set(Wilson2::Cphiu, g,g,right);
+    else input.set(Wilson2::Cphid, g,g,right);
   }
 }
 void check(const Flavor& f, const inval& sm, const SMEFTInput& eft,
-           double axial, double vector, const std::string& label)
+           double axial, double vector, const string& label)
 {
+  const ZVertexShift shift=directZShift(f.fermion,sm,eft);
+  close(shift.axial,axial,label+" combined axial");
+  close(shift.vector,vector,label+" combined vector");
   close(directZAxialShift(f.fermion,sm,eft),axial,label+" axial");
   close(directZVectorShift(f.fermion,sm,eft),vector,label+" vector");
 }
@@ -85,8 +90,8 @@ void testDirectFormulas(const inval& sm)
 {
   const double mw=sm.get(InputPar::MWc);
   const double mz=sm.get(InputPar::MZc);
-  const double e=std::sqrt(4.0*Pi*sm.get(InputPar::al));
-  const double cw=mw/mz, sw=std::sqrt(1.0-cw*cw);
+  const double e=sqrt(4.0*Pi*sm.get(InputPar::al));
+  const double cw=mw/mz, sw=sqrt(1.0-cw*cw);
   const double unit=-mw*mw*sw/(e*cw*1000.0*1000.0);
   for(const Flavor& f:flavors)
   {
@@ -103,21 +108,21 @@ void testDirectFormulas(const inval& sm)
     check(f,sm,right,-rightValue,rightValue,"right current");
 
     // Direct coupling formulas at this mass, not a mass response.
-    SMEFTInput wb=empty(); wb.setCphiWB(.012);
+    SMEFTInput wb=empty(); wb.set(SMEFTPar::CphiWB, .012);
     const double wbValue=2.0*f.t3*.012*mw*mw/(e*1.0e6);
     check(f,sm,wb,wbValue,wbValue,"universal phiWB");
-    SMEFTInput d=empty(); d.setCphiD(-.018);
+    SMEFTInput d=empty(); d.set(SMEFTPar::CphiD, -.018);
     const double dAxial=f.t3*(-.018)*mw*mw*(2.0*cw*cw-1.0)
         /(2.0*e*sw*cw*1.0e6);
     const double dVector=dAxial+(-.018)*mw*mw*f.charge*sw/(e*cw*1.0e6);
     check(f,sm,d,dAxial,dVector,"universal phiD");
 
-    SMEFTInput mixed=empty(); mixed.setCphiWB(.012); mixed.setCphiD(-.018);
+    SMEFTInput mixed=empty(); mixed.set(SMEFTPar::CphiWB, .012); mixed.set(SMEFTPar::CphiD, -.018);
     setCurrents(mixed,f,.017,-.013,.011);
     const double a=wbValue+dAxial+unit*.017+tripletValue-rightValue;
     const double v=wbValue+dVector+unit*.017+tripletValue+rightValue;
     check(f,sm,mixed,a,v,"sum of direct corrections");
-    SMEFTInput opposite=empty(); opposite.setCphiWB(-.012); opposite.setCphiD(.018);
+    SMEFTInput opposite=empty(); opposite.set(SMEFTPar::CphiWB, -.012); opposite.set(SMEFTPar::CphiD, .018);
     setCurrents(opposite,f,-.017,.013,-.011);
     check(f,sm,opposite,-a,-v,"direct sign reversal");
     SMEFTInput scale=mixed; scale.setLambdaGeV(2000.0);
@@ -130,14 +135,14 @@ void testIsolation(const inval& sm)
   const double mz=sm.get(InputPar::MZc);
   const double gw=sm.get(InputPar::GamWc);
   SMEFTInput contacts=empty();
-  contacts.setCll(Generation::first,Generation::second,
+  contacts.set(Wilson4::Cll, Generation::first,Generation::second,
                   Generation::second,Generation::first,.15);
-  contacts.setCll(Generation::second,Generation::first,
+  contacts.set(Wilson4::Cll, Generation::second,Generation::first,
                   Generation::first,Generation::second,-.07);
   for(const Flavor& f:flavors)
     check(f,sm,contacts,0.0,0.0,"contact-only input has no direct Z correction");
   SMEFTInput electron=empty();
-  electron.setCphil1(Generation::first,Generation::first,.1);
+  electron.set(Wilson2::Cphil1, Generation::first,Generation::first,.1);
   require(directZAxialShift(Fermion::ELE,sm,electron)!=0.0,
           "electron current isolation test is degenerate");
   for(const Flavor& f:flavors)
@@ -162,12 +167,12 @@ int main()
     inval changed(direct);
     changed.set(InputPar::MWc,79.9);
     testDirectFormulas(changed); testIsolation(changed);
-    std::cout << "Direct fixed-mass Z shifts: formulas, flavors, scaling, isolation PASS\n";
+    cout << "Direct fixed-mass Z shifts: formulas, flavors, scaling, isolation PASS\n";
     return 0;
   }
-  catch(const std::exception& error)
+  catch(const exception& error)
   {
-    std::cerr << "Direct Z-shift test failed: " << error.what() << '\n';
+    cerr << "Direct Z-shift test failed: " << error.what() << '\n';
     return 1;
   }
 }

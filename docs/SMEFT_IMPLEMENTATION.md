@@ -2,7 +2,7 @@
 File: SMEFT_IMPLEMENTATION.md
 Purpose: Document Wilson-coefficient conventions, matching and the finite SMEFT calculation.
 Authors (merged-version documentation): Jackson Wallace and Lisong Chen
-Last updated: 2026-12-01
+Last updated: 2026-12-05
 -->
 
 # SMEFT implementation and input conventions
@@ -46,29 +46,47 @@ every higher-power SMEFT term or a complete dimension-eight calculation.
 ## Input object and operator coverage
 
 `SMEFTInput` directly inherits `inval`. One object owns the ordinary SM
-parameters accessed through `set(InputPar, value)`/`get(InputPar)`, the named
-Wilson coefficients and Lambda. The base input does not calculate MW;
-`SMEFTvalGmu : SMEFTInput` implements the Gmu calculation through `compute()`.
+parameters accessed through `set(InputPar, value)`/`get(InputPar)`, Wilson
+coefficients accessed through rank-specific `set`/`get` overloads, and Lambda.
+The base input does not calculate MW or convert masses.
+`SMEFTval : SMEFTInput` converts supplied running-width masses and widths
+to pole values; `SMEFTvalGmu : SMEFTInput` implements the Gmu calculation.
+Both use the usual `compute()` hook after each setter.
 Coefficients start at zero, while `setLambdaGeV()` must be called explicitly
-before evaluation. The classes and `Generation` labels live in `griffin`.
+before evaluation. The classes, `Generation` labels and scoped Wilson
+identifiers live in `griffin`.
 
-| Category | Stored coefficients |
-|---|---|
-| Bosonic | `CphiWB`, `CphiD` |
-| Lepton currents | `Cphil1`, `Cphil3`, `Cphie` |
-| Quark currents | `Cphiq1`, `Cphiq3`, `Cphiu`, `Cphid` |
-| Four-fermion | `Cll`, `Clq1`, `Clq3`, `Clu`, `Cld`, `Cqe`, `Ceu`, `Ced`, `Cle`, `Cee` |
+| Category | Scoped identifier type | Stored coefficients |
+|---|---|---|
+| Bosonic | `SMEFTPar` | `CphiWB`, `CphiD` |
+| Lepton currents | `Wilson2` | `Cphil1`, `Cphil3`, `Cphie` |
+| Quark currents | `Wilson2` | `Cphiq1`, `Cphiq3`, `Cphiu`, `Cphid` |
+| Four-fermion | `Wilson4` | `Cll`, `Clq1`, `Clq3`, `Clu`, `Cld`, `Cqe`, `Ceu`, `Ced`, `Cle`, `Cee` |
+
+Use `set(SMEFTPar::CphiWB, value)` or `get(SMEFTPar::CphiWB)` for a bosonic
+coefficient, `set(Wilson2::Cphil3, i, j, value)` or
+`get(Wilson2::Cphil3, i, j)` for a two-index coefficient, and
+`set(Wilson4::Cll, p, r, s, t, value)` or `get(Wilson4::Cll, p, r, s, t)`
+for a four-index coefficient. The identifier types are scoped enums, so the
+required number of flavor indices is explicit in the overload. The old
+per-coefficient setters/getters are removed; the Lambda API is unchanged.
 
 `Generation::first`, `second` and `third` are one-based flavor labels.
 The API accepts all $3^2$ two-index and $3^4$ four-index label tuples, with
 equivalent Cll/Cee labels sharing canonical storage as described below.
 Storage does not imply that every coefficient contributes to the supported
 flavor-diagonal observables. The container does not impose Hermiticity or a
-flavor ansatz. Nonfinite coefficients, invalid generation indices and
-nonpositive/nonfinite Lambda are rejected.
+flavor ansatz. Scalar, two-index and four-index Wilson values are stored as
+supplied, without a finiteness check; positive, negative and zero coefficients
+are valid. Numerical validity is the caller's responsibility, including any
+NaN or infinity supplied as a value. Invalid coefficient selectors, invalid
+generation indices and nonpositive/nonfinite Lambda remain rejected. Derived
+input classes still invoke `compute()`, so their solver checks may reject a
+calculation after the coefficient is stored.
 
 `Cqe` is the canonical spelling. `Ceq[p,r,s,t]` is an alias for
-`Cqe[s,t,p,r]`, not another coefficient. This pre-existing alias is unchanged.
+`Cqe[s,t,p,r]`, not another coefficient. Both `Wilson4::Cqe` and
+`Wilson4::Ceq` are available; this pre-existing alias is unchanged.
 
 Complex coefficients, CP-odd directions, running, matching between scales
 and RGE evolution are not implemented.
@@ -108,7 +126,7 @@ old independent `Cll1221=a` and `Cll2112=b` become
 ```cpp
 const auto one = Generation::first;
 const auto two = Generation::second;
-coefficients.setCll(one, two, two, one, a + b);
+coefficients.set(Wilson4::Cll, one, two, two, one, a + b);
 ```
 
 Two alias assignments retain only the last value. Do not import all 81 raw
@@ -165,13 +183,28 @@ otherwise supplied pole Z inputs can be used. The SM Delta-r evaluator is
 `dr_SMNNLO` by default. `InputPoint<dr_SMNLO>` and `InputPoint<dr_SMLO>`,
 declared in the same `SMEFTvalG.h` header, are thin derived adapters selecting
 the one-loop and tree-level evaluators.
-`InputPoint<>` selects `dr_SMNNLO`. This selection does not change the
-dimension-six matching term or finite equation/width conventions and is
-independent of the form-factor and matrix template choices.
+`InputPoint<>` selects `dr_SMNNLO`. For `InputPoint<dr_SMLO>`, Delta-r is
+identically zero, so the mass equation is evaluated analytically rather than
+iterated. This path does not require `MH`, `MT`, `MB` or `Delal`; `als` remains
+required for the W width. Higher-order selections keep their loop-input
+requirements and fixed-point iteration. The precision choice does not change
+the dimension-six matching term or width conventions and is independent of
+the form-factor and matrix template choices.
 
-For a directly supplied MW, pass a `SMEFTInput` containing pole parameters
-to the form factors and matrix element. It may be initialized from an
-existing `SMval` after its running-width conversion.
+For a directly supplied MW, use `SMEFTval` from
+`<griffin/smeft/SMEFTval.h>`, the counterpart of `SMval`. Supply running-width
+`MW`, `GamW`, `MZ` and `GamZ`; its `compute()` hook converts each mass/width
+pair to the fixed-width complex-pole values after every setter. The supplied
+W mass and width are independent of Wilson coefficients. A constructor from
+`SMEFTInput` or `inval` copies the inputs and recomputes the pole values from
+the running-width slots. Missing or partial running pairs leave the
+corresponding pole pair undefined, including when a source has old pole values.
+
+For already-converted pole parameters, use plain `SMEFTInput` and fill
+`MWc`, `GamWc`, `MZc` and `GamZc` directly. It performs no conversion. A copy
+from a populated `SMval` or `SMEFTval` preserves its pole values as a snapshot;
+subsequent running-width setters on that base snapshot do not update them.
+Do not put already-converted pole values in the running-width slots.
 
 `SMEFTvalGmu()` supports staged initialization, and `SMEFTvalGmu(input)`
 copies a unified `SMEFTInput` and computes its Gmu solution. Likewise,
@@ -183,14 +216,15 @@ The SM Delta-r callback is a protected implementation mechanism used by
 `InputPoint`, not a public constructor option. The internal seed is the
 analytic SM tree-level squared mass $M_Z^2(1/2+\sqrt{1/4-k})$, with
 $k=\pi\alpha/(\sqrt{2}G_\mu M_Z^2)$; callers do not supply a starting MW.
-The convergence controls remain a squared-mass residual tolerance of
+For NLO and NNLO, the convergence controls remain a squared-mass residual tolerance of
 $10^{-4}$ GeV$^2$ and 1000 iterations. Solver options and convergence diagnostics are not stored
 as public input configuration or exposed through accessors.
 
-`EWInputScheme` and `ewInputSchemeName()` remain in `SMEFTInput.h` for
-application presentation. The input class determines the calculation:
-`SMEFTvalGmu`/`InputPoint` solve Gmu, while plain `SMEFTInput` retains supplied
-MW. There is no setup wrapper or scheme marker on `inval`.
+The input class determines the calculation: `SMEFTval` converts supplied
+running-width W/Z pairs, `SMEFTvalGmu`/`InputPoint` solve Gmu, and plain
+`SMEFTInput` retains supplied pole values. `EWInputScheme` and
+`ewInputSchemeName()` are removed; applications can print their own labels.
+There is no setup wrapper or scheme marker on `inval`.
 
 A point evaluates only its requested coefficients. For a comparison, construct
 a separate zero-coefficient point with the same SM selections. In Gmu, simply
@@ -306,9 +340,11 @@ add no general check for finite results. Raw FA and the FV composition
 return their formula values, including nonpositive values. `matsmeft` retains
 the positive-FA requirement in its complete `result()`, along with its process
 and kinematic checks. Form-factor input and flavor consistency is the caller's
-responsibility. Coefficient/scale validation and mass-solver checks remain.
-Downstream `DifferentialCrossSection` still rejects nonfinite amplitudes and
-cross sections. Diagnosed library errors propagate without printing; executables
+responsibility. Coefficient-selector, generation-index, Lambda and mass-solver
+checks remain; numerical Wilson values are the caller's responsibility.
+Downstream `DifferentialCrossSection` rejects a nonfinite final cross section,
+including arithmetic propagated from nonfinite amplitudes. The low-level
+amplitude converter leaves nonfinite arithmetic results to its caller. Diagnosed library errors propagate without printing; executables
 catch `std::exception` and report `what()` once. This leaves internal NaN
 staging and silent mathematical operations unchanged.
 
@@ -368,8 +404,15 @@ independent of $s$, so no separate derivative function is needed. The
 matrix template adds it once to the selected SM amplitude before squaring.
 `matsmeft::result()` calls the selected SM class's complete `result()` and adds
 the contact. Its `coeffS()` and `resoffZ()` accessors also expose the same
-constant contribution in those decompositions and check the process and
-kinematics without inspecting FA/SW. `coeffR()` and `coeffSp()` are inherited
+constant contribution in those decompositions without inspecting FA/SW.
+`coeffS()` checks the supported process; its tree-level form is independent of
+scattering kinematics. Loop-box endpoint behavior is inherited from the SM
+kernels without an additional SMEFT check. The
+inherited `coeffS()` in the NNLO2 selection contains no additional two-loop
+off-resonance terms and therefore permits bottom and neutrino legs.
+`resoffZ()` delegates background evaluation to the selected SM class; its
+numerical limits are inherited without an additional SMEFT exact-pole check.
+`coeffR()` and `coeffSp()` are inherited
 unchanged, without additional SMEFT validation. `contactAmplitude()` delegates
 to the standalone helper, independent of scattering kinematics. Its scope
 also includes same-generation charged-lepton–neutrino contacts, although the
@@ -423,17 +466,19 @@ for the ordinary object workflow and the separate normalization boundary.
 
 `DifferentialCrossSection<Matrix>` in `<griffin/core/tools.h>` stores a matrix
 copy, evaluates its VV, AV, VA, AA channels and returns the full differential
-cross section through `result()`. It introduces no SMEFT dependency for SM-only
-users. Matrix kinematics are copied: a later change to the original matrix
+cross section through `result()`. For identical charged leptons it also evaluates
+SS and PP, as required for SM Bhabha scattering. It introduces no SMEFT
+dependency for SM-only users. Matrix kinematics are copied: a later change to the original matrix
 does not affect the cross section. Use the cross section's `setkinvar()` for
 its own energy/angle scan. Borrowed form factors and input points are still
 shared and must remain alive. Current selection during evaluation is local
 and does not mutate either stored or original matrix state.
 
 The function `differentialCrossSectionFromAmplitudes()`, declared in
-`<griffin/core/tools.h>` and implemented in `src/core/tools.cc`, accepts four
-amplitudes in the order `VV, AV, VA, AA` and applies the angular factors,
-color multiplicity and normalization. It introduces no new amplitude
+`<griffin/core/tools.h>` and implemented in `src/core/tools.cc`, accepts six
+amplitudes in the order `VV, AV, VA, AA, SS, PP` and applies the angular factors,
+color multiplicity and normalization. Set SS and PP to zero when absent;
+Bhabha uses their actual values. It introduces no new amplitude
 contributions; the selected SM matrix supplies its SM content and `matsmeft`
 adds the contact once. `mat_SMNLO` is an alias of `matel` with tree-level
 regular background; `mat_SMNNLO` provides NNLO pole construction with an NLO
@@ -453,20 +498,52 @@ See [the prediction equations](USER_GUIDE.md#exact-prescription) for the
 complete residue/background decomposition and the
 [comparison example](USER_GUIDE.md#comparing-with-zero-coefficients).
 
-The two cross-section helpers remain limited to unpolarized charged-lepton
-annihilation with $e$, $\mu$ or $\tau$ beams into a different charged-lepton
-pair or $u,d,s,c,b$. They reject identical species, neutrino final states and
-neutrino/quark beams, even where `matsmeft::result()` supplies the corresponding
-neutral-current amplitudes. Quark-beam cross sections require the appropriate
-initial-color average, and hadronic Drell–Yan predictions additionally require
-PDF convolution. No spin/color-normalization or PDF interface is added by the
-broader amplitude support.
+The two cross-section helpers support unpolarized charged-lepton annihilation
+with $e$, $\mu$ or $\tau$ beams into a different charged-lepton pair, a
+neutrino pair or $u,d,s,c,b$, and neutral-current quark–antiquark annihilation
+into charged-lepton or neutrino pairs for those quark flavors. `DifferentialCrossSection` validates the species before evaluating the
+amplitudes. The conversion function checks the channel and applies
+$N_c(f)/N_c(i)$ directly: 1 for lepton-to-lepton, 3 for lepton-to-quark and
+1/3 for quark-to-lepton channels. The Drell–Yan factor sums three matching
+color pairs and averages over nine incoming color combinations. Quark charges
+and weak couplings are already present in the amplitudes and receive no extra
+factor here. The unpolarized initial spin average and angular square are
+unchanged. For quark beams, $\theta$ is measured from the incoming quark to
+the outgoing fermion (the negative charged lepton).
+
+SM Bhabha scattering uses `matel` or `mat_SMNNLO`, with color factor one and no
+additional symmetry factor. Its t-channel contribution is already included in
+the six supplied coefficients. See the [formula and example](USER_GUIDE.md#sm-bhabha-scattering).
+Four-quark channels and neutrino beams remain rejected: neutrino beams require
+a different initial-spin average. Final-state neutrinos use the ordinary final
+spin sum without an extra factor. The matrix wrapper excludes same-generation
+charged-lepton–neutrino pairs because its SM kernels lack t-channel W exchange;
+the low-level converter accepts complete supplied amplitudes for those pairs.
+The matrix class retains its own
+limits: `mat_SMaas`, `mat_SMNNLO2` and SMEFT matrices reject identical species,
+and NNLO2 also excludes bottom. These helpers
+produce partonic cross sections; hadronic Drell–Yan predictions additionally
+require PDF convolution. No real-radiation integration or new QCD correction
+is introduced.
 
 The conversion function requires finite kinematics, $s>0$, a positive unit factor
 and $-1\leq\cos\theta\leq1$. Its default unit factor returns GeV$^{-2}$.
-`matsmeft` requires $-1<\cos\theta<1$ and rejects exact
-$s=M_Z^2$. Upstream stabilization
-changes the old v1.1 behavior but does not establish precision lineshape
+The matrix wrapper rejects $\cos\theta=1$ for identical charged leptons before
+evaluating the singular t-channel kernels. The low-level conversion can still
+square finite supplied amplitudes at either endpoint.
+`matsmeft` follows the SM matrix contract: callers provide valid kinematics,
+without extra generic finiteness, positive-$s$ or angular-range checks in the
+SMEFT layer. The cross-section interfaces retain those checks.
+`matsmeft<matel>` accepts both angular endpoints for its supported distinct
+species. For selections with SM loop boxes, callers must choose suitable
+angles: the current logarithmic/collinear expressions need an analytic endpoint
+treatment, and the SMEFT wrapper adds no endpoint check. Exact $s=M_Z^2$ is
+also passed through without a wrapper check. `matel` and `mat_SMNNLO` have
+finite expressions there; the mixed backgrounds in `mat_SMaas` and
+`mat_SMNNLO2` still need an analytic limit. Selecting suitable points is the
+caller's responsibility; no finite-limit implementation is added here.
+The tree-level `coeffS()` depends on neither $s$ nor angle and
+checks neither. Upstream stabilization does not establish precision lineshape
 accuracy; the regular background is already included.
 
 The additional SM terms are evaluated at resolved inputs, not new SMEFT

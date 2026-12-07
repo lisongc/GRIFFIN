@@ -6,10 +6,10 @@ double zaas(Fermion type, Current form, const inval& input)
          AL = input.get(InputPar::al),
          AlphaSMZ = input.get(InputPar::als),          res;
   switch(form) {
-   case Current::scalar:
-   case Current::pseudoscalar:
+   case Current::SCA:
+   case Current::PSC:
     break;
-   case Current::vector:
+   case Current::VEC:
     switch(type) {
      case Fermion::ELE:
      case Fermion::MUO:
@@ -34,7 +34,7 @@ double zaas(Fermion type, Current form, const inval& input)
       break;
     }
     break;
-   case Current::axial:
+   case Current::AXV:
     switch(type) {
      case Fermion::ELE:
      case Fermion::MUO:

@@ -14,12 +14,15 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #include "template_observables.h"
 #include "reference_scattering.h"
 #include "gmu_equation_check.h"
 #include "griffin/sm/SMvalG.h"
+
+using namespace std;
 
 using namespace griffin;
 using namespace smeft_test;
@@ -50,58 +53,59 @@ template<class T> void initialize(T& input)
   input.set(InputPar::Gmu,1.166379e-5);
 }
 
-std::vector<std::string> split(const std::string& line)
+vector<string> split(const string& line)
 {
-  std::stringstream stream(line);
-  std::string field;
-  std::vector<std::string> fields;
-  while(std::getline(stream,field,',')) fields.push_back(field);
+  stringstream stream(line);
+  string field;
+  vector<string> fields;
+  while(getline(stream,field,',')) fields.push_back(field);
   return fields;
 }
 
 void emitArray(const Amplitudes& values)
 {
-  std::cout << '[';
+  cout << '[';
   for(unsigned k=0;k<values.size();++k)
   {
-    if(k) std::cout << ',';
-    std::cout << '[' << real(values[k]) << ',' << imag(values[k]) << ']';
+    if(k) cout << ',';
+    cout << '[' << real(values[k]) << ',' << imag(values[k]) << ']';
   }
-  std::cout << ']';
+  cout << ']';
 }
 
-void evaluate(const std::vector<std::string>& row, const inval& input,
-              EWInputScheme scheme, Evaluation evaluation)
+template<class Input>
+void evaluate(const vector<string>& row, const inval& input,
+              Evaluation evaluation)
 {
-  if(row.size()!=19) throw std::invalid_argument("expected 19 CSV columns");
+  if(row.size()!=19) throw invalid_argument("expected 19 CSV columns");
   if(row[0].find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-.")
-      !=std::string::npos) throw std::invalid_argument("unsafe fixture id");
+      !=string::npos) throw invalid_argument("unsafe fixture id");
   const Generation one=Generation::first, two=Generation::second;
   SMEFTInput eft;
-  eft.setLambdaGeV(std::stod(row[4]));
-  eft.setCphiD(std::stod(row[5]));
-  eft.setCphiWB(std::stod(row[6]));
-  eft.setCphil1(one,one,std::stod(row[7]));
-  eft.setCphil1(two,two,std::stod(row[8]));
-  eft.setCphil3(one,one,std::stod(row[9]));
-  eft.setCphil3(two,two,std::stod(row[10]));
-  eft.setCphie(one,one,std::stod(row[11]));
-  eft.setCphie(two,two,std::stod(row[12]));
-  eft.setCll(one,one,two,two,std::stod(row[13]));
-  eft.setCll(one,two,two,one,std::stod(row[14]));
-  eft.setCee(one,one,two,two,std::stod(row[15]));
-  eft.setCle(one,one,two,two,std::stod(row[16]));
-  eft.setCle(two,two,one,one,std::stod(row[17]));
-  SMEFTInput prediction=smeft_test::resolveInput<>(SMEFTInput(input,eft),scheme);
+  eft.setLambdaGeV(stod(row[4]));
+  eft.set(SMEFTPar::CphiD, stod(row[5]));
+  eft.set(SMEFTPar::CphiWB, stod(row[6]));
+  eft.set(Wilson2::Cphil1, one,one,stod(row[7]));
+  eft.set(Wilson2::Cphil1, two,two,stod(row[8]));
+  eft.set(Wilson2::Cphil3, one,one,stod(row[9]));
+  eft.set(Wilson2::Cphil3, two,two,stod(row[10]));
+  eft.set(Wilson2::Cphie, one,one,stod(row[11]));
+  eft.set(Wilson2::Cphie, two,two,stod(row[12]));
+  eft.set(Wilson4::Cll, one,one,two,two,stod(row[13]));
+  eft.set(Wilson4::Cll, one,two,two,one,stod(row[14]));
+  eft.set(Wilson4::Cee, one,one,two,two,stod(row[15]));
+  eft.set(Wilson4::Cle, one,one,two,two,stod(row[16]));
+  eft.set(Wilson4::Cle, two,two,one,one,stod(row[17]));
+  SMEFTInput prediction=Input(SMEFTInput(input,eft));
   const double solvedMW=prediction.get(InputPar::MWc);
-  if(scheme==EWInputScheme::GmuAlphaMZ)
+  if(is_base_of<SMEFTvalGmu,Input>::value)
   {
     checkGmuEquation(prediction,"current Gmu point violates the mass equation");
     // Freeze the archived scattering point; check the current solver mass
     // separately so its changed seed does not weaken observable tolerances.
-    const double mass=std::stod(row[18]);
+    const double mass=stod(row[18]);
     const double width=gmuPoleWidth(prediction,mass);
-    const double conversion=std::sqrt(1.0+sqr(width/mass));
+    const double conversion=sqrt(1.0+sqr(width/mass));
     prediction.set(InputPar::MWc,mass);
     prediction.set(InputPar::GamWc,width);
     prediction.set(InputPar::MW,mass*conversion);
@@ -111,9 +115,9 @@ void evaluate(const std::vector<std::string>& row, const inval& input,
   SMEFTInput zero=eft;
   zero.clearWilsonCoefficients();
   const SMEFTInput smPrediction(input,zero); // Historical SMvalGmu baseline.
-  const double energy=std::stod(row[2]);
+  const double energy=stod(row[2]);
   const Kinematics point(Fermion::ELE,Fermion::MUO,
-      energy*energy,std::stod(row[3]),0.38937966e9);
+      energy*energy,stod(row[3]),0.38937966e9);
   const inval& resolved=prediction.smInput();
   Amplitudes fullAmplitude,contactAmplitude;
   double fullSigma,smSigma;
@@ -136,7 +140,7 @@ void evaluate(const std::vector<std::string>& row, const inval& input,
     smSigma=regression_reference::crossSection(point,smAmplitude);
     contactAmplitude=regression_reference::contacts(point,eft);
   }
-  std::cout << "{\"id\":\"" << row[0] << "\",\"sigma_pb\":" << fullSigma
+  cout << "{\"id\":\"" << row[0] << "\",\"sigma_pb\":" << fullSigma
             << ",\"sm_baseline_pb\":" << smSigma
             << ",\"delta_sigma_pb\":" << fullSigma-smSigma
             << ",\"solved_MW_pole_GeV\":" << solvedMW
@@ -155,13 +159,13 @@ void evaluate(const std::vector<std::string>& row, const inval& input,
       const Cplx value=evaluation==Evaluation::Public
           ? observable(observables[k],flavor,prediction)
           : regression_reference::observable(observables[k],flavor,resolved,eft);
-      std::cout << ",\"" << names[k] << (f==0?"_e":"_mu") << "\":" << real(value);
+      cout << ",\"" << names[k] << (f==0?"_e":"_mu") << "\":" << real(value);
     }
-  std::cout << ",\"amplitudes\":";
+  cout << ",\"amplitudes\":";
   emitArray(fullAmplitude);
-  std::cout << ",\"contact_amplitudes\":";
+  cout << ",\"contact_amplitudes\":";
   emitArray(contactAmplitude);
-  std::cout << "}\n";
+  cout << "}\n";
 }
 } // namespace
 
@@ -169,30 +173,30 @@ int main(int argc,char** argv)
 {
   try {
     Evaluation evaluation=Evaluation::Public;
-    if(argc==2 && std::string(argv[1])=="--reference-smnnlo")
+    if(argc==2 && string(argv[1])=="--reference-smnnlo")
       evaluation=Evaluation::ReferenceSMNNLO;
-    else if(argc==2 && std::string(argv[1])=="--reference-aas")
+    else if(argc==2 && string(argv[1])=="--reference-aas")
       evaluation=Evaluation::ReferenceSMaas;
     else if(argc!=1)
-      throw std::invalid_argument("usage: native_fixture_runner [--reference-smnnlo|--reference-aas]");
+      throw invalid_argument("usage: native_fixture_runner [--reference-smnnlo|--reference-aas]");
     SMval alpha; initialize(alpha);
     SMvalGmu gmu; initialize(gmu);
-    std::cout << std::setprecision(17);
-    std::string line;
-    const std::string header="id,scheme,energy_GeV,cos_theta,Lambda_GeV,CphiD,CphiWB,Cphil1_11,Cphil1_22,Cphil3_11,Cphil3_22,Cphie_11,Cphie_22,Cll1122,Cll1221,Cee1122,Cle1122,Cle2211,archived_MW_pole_GeV";
-    if(!std::getline(std::cin,line) || line!=header)
-      throw std::invalid_argument("unexpected fixture CSV header");
-    while(std::getline(std::cin,line)) {
+    cout << setprecision(17);
+    string line;
+    const string header="id,scheme,energy_GeV,cos_theta,Lambda_GeV,CphiD,CphiWB,Cphil1_11,Cphil1_22,Cphil3_11,Cphil3_22,Cphie_11,Cphie_22,Cll1122,Cll1221,Cee1122,Cle1122,Cle2211,archived_MW_pole_GeV";
+    if(!getline(cin,line) || line!=header)
+      throw invalid_argument("unexpected fixture CSV header");
+    while(getline(cin,line)) {
       if(line.empty()) continue;
       const auto row=split(line);
-      if(row.size()!=19) throw std::invalid_argument("wrong fixture column count");
-      if(row[1]=="alpha") evaluate(row,alpha,EWInputScheme::AlphaMWMZ,evaluation);
-      else if(row[1]=="gmu") evaluate(row,gmu,EWInputScheme::GmuAlphaMZ,evaluation);
-      else throw std::invalid_argument("unknown fixture input scheme");
+      if(row.size()!=19) throw invalid_argument("wrong fixture column count");
+      if(row[1]=="alpha") evaluate<SMEFTval>(row,alpha,evaluation);
+      else if(row[1]=="gmu") evaluate<SMEFTvalGmu>(row,gmu,evaluation);
+      else throw invalid_argument("unknown fixture input scheme");
     }
     return 0;
-  } catch(const std::exception& error) {
-    std::cerr << "native fixture runner: " << error.what() << '\n';
+  } catch(const exception& error) {
+    cerr << "native fixture runner: " << error.what() << '\n';
     return 1;
   }
 }

@@ -17,6 +17,8 @@
 
 namespace griffin {
 
+using namespace std;
+
 // Direct dimension-six corrections to FA and sin^2(theta_eff) at the supplied
 // masses. Implemented in EWPO_smeft.cc using the tree-level vertex shifts.
 double deltaFA_smeft(Fermion type, const SMEFTInput& input);
@@ -39,8 +41,8 @@ class FA_smeft : public SMFormFactor {
   const SMEFTInput* point_;
 protected:
   // FV copies must preserve the SMEFT correction and selected SM precision.
-  std::unique_ptr<FA_SMLO> clone() const override
-  { return std::unique_ptr<FA_SMLO>(new FA_smeft(*this)); }
+  unique_ptr<FA_SMLO> clone() const override
+  { return unique_ptr<FA_SMLO>(new FA_smeft(*this)); }
 public:
   FA_smeft(Fermion fermion, const SMEFTInput& point)
     : SMFormFactor(fermion,point), point_(&point) {}
@@ -64,7 +66,7 @@ public:
   {
     const SMEFTInput* point = dynamic_cast<const SMEFTInput*>(&input);
     if(!point)
-      throw std::invalid_argument("FA_smeft requires SMEFTInput when changing input");
+      throw invalid_argument("FA_smeft requires SMEFTInput when changing input");
     setinput(*point);
   }
 };
@@ -74,8 +76,8 @@ class SW_smeft : public SMFormFactor {
   const SMEFTInput* point_;
 protected:
   // FV copies must preserve the SMEFT correction and selected SM precision.
-  std::unique_ptr<SW_SMLO> clone() const override
-  { return std::unique_ptr<SW_SMLO>(new SW_smeft(*this)); }
+  unique_ptr<SW_SMLO> clone() const override
+  { return unique_ptr<SW_SMLO>(new SW_smeft(*this)); }
 public:
   SW_smeft(Fermion fermion, const SMEFTInput& point)
     : SMFormFactor(fermion,point), point_(&point) {}
@@ -99,7 +101,7 @@ public:
   {
     const SMEFTInput* point = dynamic_cast<const SMEFTInput*>(&input);
     if(!point)
-      throw std::invalid_argument("SW_smeft requires SMEFTInput when changing input");
+      throw invalid_argument("SW_smeft requires SMEFTInput when changing input");
     setinput(*point);
   }
 };
@@ -132,7 +134,7 @@ public:
   {
     const SMEFTInput* point = dynamic_cast<const SMEFTInput*>(&input);
     if(!point)
-      throw std::invalid_argument("FV_smeft requires SMEFTInput when changing input");
+      throw invalid_argument("FV_smeft requires SMEFTInput when changing input");
     setinput(*point);
   }
 };

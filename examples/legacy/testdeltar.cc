@@ -55,8 +55,8 @@ int main() try
 
   return 0;
 }
-catch(const std::exception& error)
+catch(const exception& error)
 {
-  std::cerr << error.what() << '\n';
+  cerr << error.what() << '\n';
   return 1;
 }

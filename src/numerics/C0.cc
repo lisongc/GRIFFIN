@@ -14,6 +14,8 @@
 
 namespace griffin {
 
+using namespace std;
+
 
 #ifdef QUADPRECISION
 static doubledouble ZERO_LIMIT = SDouble("1e-28");
@@ -91,7 +93,7 @@ Cplx C0(Double p10, Double p12, Double p20, Double m0, Double m1, Double m2)
       }      	
       if(m1 == Double(0))
       {
-	throw std::domain_error(
+	throw domain_error(
 	    "C0 cannot handle the infrared divergence with p10=0 and m0=m1=0");
       }
 // Regular C0 function with p10==0, p12 != p20, m0==0
@@ -168,10 +170,10 @@ Cplx C0(Double p10, Double p12, Double p20, Double m0, Double m1, Double m2)
     y0[2] = (p10*(p10-p20-p12+2*m2-m0-m1) - (p12-p20)*(m0-m1))/(2*p10);
     if(p12 <= Double(0) || p20 <= Double(0) || p10 <= Double(0))
     {
-      std::ostringstream message;
+      ostringstream message;
       message << "C0 requires positive external invariants at threshold: p10="
               << p10 << ", p12=" << p12 << ", p20=" << p20;
-      throw std::domain_error(message.str());
+      throw domain_error(message.str());
     }
     c0 = Cplx(0);
     for(i = 0; i < 3; i++)

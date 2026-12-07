@@ -2,7 +2,7 @@
 File: ARCHITECTURE.md
 Purpose: Explain calculation flow, ownership and source/build boundaries.
 Authors (merged-version documentation): Jackson Wallace and Lisong Chen
-Last updated: 2026-12-01
+Last updated: 2026-12-05
 -->
 
 # Architecture and source map
@@ -22,13 +22,13 @@ Start with `<griffin/SMEFT.h>` and [the example](../examples/smeft_example.cc).
 |---|---|
 | `SMval` / `SMvalGmu` | Ordinary SM inputs, including pole-mass conversion |
 | `SMEFTInput : inval` | Own SM parameter slots, Wilson coefficients and Lambda |
+| `SMEFTval : SMEFTInput` | Convert supplied running-width W/Z masses and widths to pole values whenever inputs change |
 | `SMEFTvalGmu : SMEFTInput` | Derive the Gmu W mass and widths whenever inputs change |
 | `InputPoint<SMDeltaR> : SMEFTvalGmu` | Select the SM Delta-r implementation for a unified input |
-| `EWInputScheme` | Gmu/alpha presentation labels for applications; input classes determine the calculation |
 | `FA_smeft<SMFA>` / `SW_smeft<SMSW>` | Public form-factor objects extending the selected SM classes |
 | `FV_smeft<SMFV>` | Selected SM FV formula with owned SMEFT FA/SW at matching precision |
 | `matsmeft<SMMatrix>` | Reduced neutral-current amplitude with shifted pole inputs and one contact insertion |
-| `DifferentialCrossSection<Matrix>` | Full angular square for supported charged-lepton annihilation |
+| `DifferentialCrossSection<Matrix>` | Full angular square for charged-lepton annihilation, SM Bhabha and partonic Drell–Yan |
 
 The SMEFT inputs, generation labels, matching helpers and observable templates
 live in `griffin`, alongside their SM counterparts. There is no nested `smeft`
@@ -43,10 +43,11 @@ input objects pass directly to the SM-style calculation classes.
                  inval
                     |
        SMEFTInput (SM inputs + coefficients + Lambda)
-                    |
-       SMEFTvalGmu (automatic finite Gmu mass solution)
-                    |
-       optional InputPoint<SMDeltaR> selection
+             /                 \
+ SMEFTval (supplied MW)     SMEFTvalGmu (finite Gmu mass solution)
+             |                 |
+             |         optional InputPoint<SMDeltaR> selection
+             \                 /
                     |
        FA_smeft<SMFA>, SW_smeft<SMSW>
                     |
@@ -84,10 +85,12 @@ excluding same-generation charged-lepton–neutrino pairs that need missing
 t-channel W exchange. This covers 84 ordered pairs, including partonic
 Drell–Yan and allowed neutrino channels. `mat_SMNNLO2` additionally excludes
 neutrinos and bottom on either side. Process coverage and normalization are
-separate: broader reduced amplitudes do not extend the cross-section helpers.
+separate: cross sections include charged-lepton annihilation, SM Bhabha and
+partonic Drell–Yan, while neutrino processes remain amplitude-only.
 
 The cross-section template lives in `core/tools.h`, with no SMEFT dependency.
-It owns a matrix copy and evaluates all four currents on a temporary copy,
+It owns a matrix copy and evaluates VV, AV, VA and AA on a temporary copy,
+plus SS and PP for identical charged leptons,
 leaving the original current and kinematics unchanged. Only explicitly
 constructing another zero-Wilson point requests an SM reference in this workflow.
 
@@ -114,22 +117,42 @@ process restrictions and retained box interpolation behavior are listed in [know
 Local SMEFT contacts are absent from all three SM classes and are added once.
 
 `differentialCrossSectionFromAmplitudes()` in `core/tools.h` converts complete
-VV, AV, VA, AA amplitudes into an unpolarized cross section, including color,
+VV, AV, VA, AA, SS, PP amplitudes into an unpolarized cross section, including color,
 angular factors, normalization and supported-process checks. It adds no
 radiative corrections. It accepts charged-lepton beams into different charged
-leptons or $u,d,s,c,b$; quark/neutrino beams and neutrino final states remain
-excluded. `DifferentialCrossSection<Matrix>::result()` uses this conversion
-after evaluating the four matrix channels. Initial-color averages and PDF
-convolution for partonic Drell–Yan are outside these helpers.
+leptons, neutrinos or $u,d,s,c,b$, and quark–antiquark beams into charged leptons
+or neutrinos. The
+color factors are respectively 1, 3 and 1/3; the last includes the initial-color
+average for neutral-current Drell–Yan. The same six-element array includes
+identical charged-lepton scattering with color factor one; callers set SS and PP
+to zero when those amplitudes are absent. Four-quark channels and neutrino
+beams remain excluded. `DifferentialCrossSection<Matrix>::result()` checks the
+species before evaluating four or six matrix channels. The wrapper and converter
+share the point/color check and angular square without repeating validation.
+The wrapper rejects same-generation charged-lepton/neutrino pairs because its
+matrix kernels lack t-channel W exchange. It also rejects the forward Bhabha point before entering the
+t-channel kernels; the low-level converter can square finite supplied
+amplitudes at either angular endpoint.
+Bhabha uses `matel` or `mat_SMNNLO`; `mat_SMaas`, `mat_SMNNLO2` and SMEFT
+matrices still reject identical species. The selected matrix retains its other
+restrictions, including NNLO2’s bottom exclusion. PDF convolution remains
+outside these partonic helpers.
 
 ## Input ownership
 
 `SMEFTInput` directly inherits `inval`, so its inherited `set(InputPar, value)`
 and `get(InputPar)` access the same SM storage consumed by the existing kernels.
-Named coefficient setters and `setLambdaGeV()` update its additional storage.
+Wilson `set`/`get` overloads use scoped `SMEFTPar`, `Wilson2` and `Wilson4`
+identifiers for zero-, two- and four-index coefficients. Their arguments
+keep the coefficient's flavor rank explicit without exposing flat storage.
+These setters and `setLambdaGeV()` update the additional storage.
 Every setter calls the virtual `compute()` hook. The base container performs
-no mass calculation; `SMEFTvalGmu` overrides that hook to derive the finite Gmu
-mass and widths. It accepts staged initialization, deferring the solve until
+no mass calculation. `SMEFTval` overrides that hook to convert running-width
+W/Z masses and widths to pole values, keeping the supplied MW independent of
+coefficients. Incomplete running pairs invalidate the corresponding pole pair;
+use the base `SMEFTInput` for direct pole inputs. `SMEFTvalGmu` overrides the
+hook to derive the finite Gmu mass and widths. It accepts staged initialization,
+deferring the solve until
 all required values and Lambda are present. Incomplete or failed calculations
 invalidate the derived W values. Its solver uses a plain local input during
 iteration, avoiding recursive setter calls or an SM-only mass replacement.
@@ -147,7 +170,8 @@ iterate. This internal mechanism selects only SM Delta r, not FA/SW or the
 matrix implementation. It is not a public callback option. The input stores
 no scheme, solver-options or convergence-diagnostic state. Internal numerical
 defaults remain $10^{-4}$ GeV$^2$ and 1000 iterations. Alpha calculations use
-plain `SMEFTInput`, which retains supplied MW and performs no Gmu solve.
+`SMEFTval` for running-width input conversion or plain `SMEFTInput` for
+already-converted pole values. Neither performs a Gmu solve.
 The template and Gmu input class share `SMEFTvalG.h`.
 
 `FA_smeft`, `SW_smeft`, `FV_smeft` and `matsmeft` accept and borrow a `const SMEFTInput&`;
@@ -165,22 +189,38 @@ Form factors and matrices also accept rebinding through
 input; plain `inval` is rejected. Constructors and typed setters reject both
 const and non-const temporary inputs.
 
-`InputPar`, `Fermion` and `Current` alias ordinary `enum : int` types in
-`griffin::labels`, declared in `core/classes.h`. Short names are `constexpr`
-values of those types: `MZ` has type `InputPar`, `ELE` has type `Fermion`, and
-`VEC` has type `Current`. Qualified spellings also remain valid and select the
-same typed constructors. Form-factor and matrix constructors have no integer
+`InputPar`, `Fermion` and `Current` are ordinary `enum : int` types declared
+directly in `griffin` in `core/classes.h`. Their enumerators supply the short
+names: `MZ` has type `InputPar`, `ELE` has type `Fermion`, and `VEC` has type
+`Current`. `Current::VEC` and `griffin::VEC` name the same enumerator; the other
+currents are `AXV`, `SCA` and `PSC`. Qualified spellings select the same typed
+constructors. Form-factor and matrix constructors have no integer
 label overloads. Input access, setters and free functions retain integer
 forwarding overloads; the enums implicitly convert to `int`, so those entry
 points have less compile-time category separation than with `enum class`.
-`Generation` and `EWInputScheme` remain scoped enums. No label macros or
-forwarding headers are introduced. Moving the types into `labels` changes
-symbol names and requires rebuilding callers.
+`Generation` remains a scoped enum. No label macros or
+forwarding headers are introduced. Moving the types from `griffin::labels`
+into `griffin` changes symbol names and requires rebuilding the library and
+callers.
+
+Standard-library names use `using namespace std;` inside `griffin` in library
+headers and implementations, and within the example and test compilation
+units. Public headers do not place this directive in the global namespace.
+`std::move` stays qualified to avoid argument-dependent lookup and the
+compiler's unqualified-cast warning. Other standard names, including `sqrt`,
+`isfinite`, `array` and `unique_ptr`, use their short spellings.
+
+A caller's `using namespace griffin;` also makes the imported standard names
+available. If a caller has its own `vector`, for example, qualify that type or
+use individual declarations such as `using griffin::inval;` instead of importing
+the whole namespace. Local members and parameters named `data`, `left` or
+`right` remain valid; qualify a standard function or manipulator if needed in
+one of those scopes.
 
 `inval` retains the shared storage, setter/compute protocol, copy assignment
-and virtual destructor. It has no electroweak-scheme query. `EWInputScheme`
-and `ewInputSchemeName()` live in `SMEFTInput.h`, alongside their current
-consumers, without adding scheme metadata to the general base class.
+and virtual destructor. It has no electroweak-scheme query or metadata.
+Scheme selection follows the input class, matching the SM interface. The
+public `EWInputScheme` enum and `ewInputSchemeName()` function are removed.
 
 SM and SMEFT use the same exception-based input handling. Invalid indices in
 `inval::set()` throw `std::out_of_range`; `get()` throws `std::invalid_argument`
@@ -189,13 +229,19 @@ nonfinite values for staged initialization. Construction and rebinding do not
 prevalidate numerical SM inputs. The templates add no general
 result-finiteness check. Raw FA, and FV composed
 from it, can return nonpositive formula values. `matsmeft` still requires
-positive FA in its complete `result()` and checks the supported process and
-kinematics. Its `coeffS()` and `resoffZ()` check the process and kinematics
-without inspecting the supplied FA/SW. `contactAmplitude()` delegates to
+positive FA in its complete `result()` and checks the supported process.
+Its `coeffS()` and `resoffZ()` retain the applicable process checks without
+inspecting the supplied FA/SW. Angular endpoints and the exact real Z pole
+are passed through to the selected SM kernels; their numerical limits remain
+the caller's responsibility. Generic finiteness,
+positive-$s$ and angular-range checks belong to the cross-section interfaces;
+direct matrix callers provide valid kinematics as in the SM. `contactAmplitude()` delegates to
 the standalone matching helper without requiring scattering kinematics.
-Wilson/Lambda validation and the finite mass solver's checks remain.
-`DifferentialCrossSection` separately checks its evaluated amplitudes and
-final result.
+Coefficient-selector, generation-index, Lambda and mass-solver checks remain.
+Wilson values of every rank are stored as supplied without a finiteness check;
+the caller is responsible for their numerical validity.
+`DifferentialCrossSection` rejects a nonfinite final result, including nonfinite
+arithmetic propagated from its amplitudes.
 
 Diagnosed unsupported cases in SM and numerical routines throw standard
 exceptions rather than printing and returning fallback values. Library code
@@ -232,7 +278,8 @@ There is no calculator facade or automatic paired-result container.
 |---|---|
 | `include/griffin/SMEFT.h` | Primary SMEFT input, form-factor, matrix and cross-section interface |
 | `include/griffin/smeft/` | Unified inputs, mass solver, form-factor/matrix templates and matching interfaces |
-| `include/griffin/smeft/SMEFTInput.h` | Unified input class directly inheriting `inval`; electroweak scheme labels |
+| `include/griffin/smeft/SMEFTInput.h` | Unified input storage directly inheriting `inval` |
+| `include/griffin/smeft/SMEFTval.h` | Supplied-MW input with running-width to pole mass/width conversion |
 | `include/griffin/smeft/SMEFTvalG.h` | Gmu-only `SMEFTvalGmu` and `InputPoint<SMDeltaR>` precision selection |
 | `include/griffin/smeft/EWPO_smeft.h` | Public FA/SW/FV precision templates and direct-shift declarations |
 | `include/griffin/smeft/xsc_smeft.h` | Public matrix template and contact declaration |
@@ -270,7 +317,7 @@ nor installed interfaces.
 Input access and particle/current implementations use `InputPar`, `Fermion`
 and `Current`. Constructors require the label types; input access, setters and
 free functions retain integer forwarding overloads. SM kernels read pole
-mass/width keys; `SMval` converts the separate running-width inputs.
+mass/width keys; `SMval` and `SMEFTval` convert the separate running-width inputs.
 Header order cannot redefine these keys.
 
 Tests distinguish historical Jackson fixtures, assembly checks sharing the

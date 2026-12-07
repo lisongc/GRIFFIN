@@ -14,22 +14,24 @@
 #include <type_traits>
 #include <utility>
 
+using namespace std;
+
 // Count only explicitly measured construction/destruction intervals. Input
 // setup, numerical evaluation and test reporting run with counting disabled.
 namespace allocation_check {
 bool enabled = false;
-std::size_t created = 0, released = 0;
+size_t created = 0, released = 0;
 int allocationsBeforeFailure = -1;
 void start() { created = released = 0; enabled = true; }
 void stop() { enabled = false; allocationsBeforeFailure = -1; }
 }
 
-void* operator new(std::size_t size)
+void* operator new(size_t size)
 {
   if(allocation_check::enabled && allocation_check::allocationsBeforeFailure == 0)
-    throw std::bad_alloc();
-  void* pointer = std::malloc(size ? size : 1);
-  if(!pointer) throw std::bad_alloc();
+    throw bad_alloc();
+  void* pointer = malloc(size ? size : 1);
+  if(!pointer) throw bad_alloc();
   if(allocation_check::enabled)
   {
     ++allocation_check::created;
@@ -42,11 +44,11 @@ void* operator new(std::size_t size)
 void operator delete(void* pointer) noexcept
 {
   if(pointer && allocation_check::enabled) ++allocation_check::released;
-  std::free(pointer);
+  free(pointer);
 }
 
 #if defined(__cpp_sized_deallocation)
-void operator delete(void* pointer, std::size_t) noexcept
+void operator delete(void* pointer, size_t) noexcept
 {
   ::operator delete(pointer);
 }
@@ -56,18 +58,18 @@ using namespace griffin;
 
 namespace {
 
-static_assert(std::has_virtual_destructor<psobs>::value,
+static_assert(has_virtual_destructor<psobs>::value,
               "Owned form factors need polymorphic destruction");
 
 void require(bool condition, const char* message)
 {
-  if(!condition) throw std::runtime_error(message);
+  if(!condition) throw runtime_error(message);
 }
 
 void close(Cplx actual, Cplx expected, const char* message)
 {
-  require(std::isfinite(real(actual)) && std::isfinite(imag(actual))
-      && std::abs(actual-expected) <= 2e-16+2e-11*std::abs(expected), message);
+  require(isfinite(real(actual)) && isfinite(imag(actual))
+      && abs(actual-expected) <= 2e-16+2e-11*abs(expected), message);
 }
 
 SMval makeInput()
@@ -173,7 +175,7 @@ void checkValuesAndCopies(const SMval& input, unsigned order)
     borrowedInput.set(InputPar::MW,79.9);
     close(borrowing.result(),FV(Fermion::ELE,borrowedInput).result(),
           "FV no longer observes changes to its borrowed input");
-    require(std::abs(borrowing.result()-originalValue)>1e-12,
+    require(abs(borrowing.result()-originalValue)>1e-12,
             "Borrowed-input check must change the numerical result");
   }
   require(borrowedInput.get(InputPar::MWc)>0.0,
@@ -189,7 +191,7 @@ void checkAllocations(const SMval& input)
     {
       FV value(Fermion::ELE,input);
       allocation_check::stop();
-      require(std::isfinite(real(value.result())),"FV construction produced a nonfinite result");
+      require(isfinite(real(value.result())),"FV construction produced a nonfinite result");
       allocation_check::enabled = true;
     }
     allocation_check::stop();
@@ -201,14 +203,14 @@ void checkAllocations(const SMval& input)
   allocation_check::start();
   allocation_check::allocationsBeforeFailure = 1;
   try { FV value(Fermion::ELE,input); }
-  catch(const std::bad_alloc&) { threw = true; }
+  catch(const bad_alloc&) { threw = true; }
   allocation_check::stop();
   require(threw,"FV construction did not exercise the second-allocation failure");
   require(allocation_check::created == 1 && allocation_check::released == 1,
           "Failure to allocate the second form factor leaked the first");
 
   psobs* erased = new FV(Fermion::ELE,input);
-  require(std::isfinite(real(erased->result())),"Polymorphic FV result is nonfinite");
+  require(isfinite(real(erased->result())),"Polymorphic FV result is nonfinite");
   allocation_check::start();
   delete erased;
   allocation_check::stop();
@@ -224,8 +226,8 @@ struct Lifetimes {
 class CountedFA : public FA_SMLO {
   Lifetimes& counts_;
 protected:
-  std::unique_ptr<FA_SMLO> clone() const override
-  { return std::unique_ptr<FA_SMLO>(new CountedFA(*this)); }
+  unique_ptr<FA_SMLO> clone() const override
+  { return unique_ptr<FA_SMLO>(new CountedFA(*this)); }
 public:
   CountedFA(Fermion type, const inval& input, Lifetimes& counts)
     : FA_SMLO(type,input), counts_(counts) { ++counts_.axial; }
@@ -237,10 +239,10 @@ public:
 class CountedSW : public SW_SMLO {
   Lifetimes& counts_;
 protected:
-  std::unique_ptr<SW_SMLO> clone() const override
+  unique_ptr<SW_SMLO> clone() const override
   {
-    if(counts_.failWeakClone) throw std::runtime_error("requested clone failure");
-    return std::unique_ptr<SW_SMLO>(new CountedSW(*this));
+    if(counts_.failWeakClone) throw runtime_error("requested clone failure");
+    return unique_ptr<SW_SMLO>(new CountedSW(*this));
   }
 public:
   CountedSW(Fermion type, const inval& input, Lifetimes& counts)
@@ -253,12 +255,12 @@ public:
 class CountedFV : public FV_SMLO {
   // Finish ownership within each call before evaluating another constructor
   // argument, including under C++11's unspecified argument evaluation order.
-  static std::unique_ptr<FA_SMLO> makeAxial(Fermion type, const inval& input,
+  static unique_ptr<FA_SMLO> makeAxial(Fermion type, const inval& input,
                                            Lifetimes& counts)
-  { return std::unique_ptr<FA_SMLO>(new CountedFA(type,input,counts)); }
-  static std::unique_ptr<SW_SMLO> makeWeak(Fermion type, const inval& input,
+  { return unique_ptr<FA_SMLO>(new CountedFA(type,input,counts)); }
+  static unique_ptr<SW_SMLO> makeWeak(Fermion type, const inval& input,
                                          Lifetimes& counts)
-  { return std::unique_ptr<SW_SMLO>(new CountedSW(type,input,counts)); }
+  { return unique_ptr<SW_SMLO>(new CountedSW(type,input,counts)); }
 public:
   CountedFV(Fermion type, const inval& input, Lifetimes& counts)
     : FV_SMLO(type,input,
@@ -274,7 +276,7 @@ void checkExceptionSafetyAndDestruction(const SMval& input)
     sourceCounts.failWeakClone = true;
     bool threw = false;
     try { target = source; }
-    catch(const std::runtime_error&) { threw = true; }
+    catch(const runtime_error&) { threw = true; }
     require(threw,"Assignment did not attempt to clone the actual SW type");
     close(target.result(),before,"A failed clone partially changed the target");
     require(sourceCounts.axial == 1 && sourceCounts.weak == 1
@@ -304,13 +306,13 @@ int main()
     checkAllocations<FV_SMNLO>(input);
     checkAllocations<FV_SMNNLO>(input);
     checkExceptionSafetyAndDestruction(input);
-    std::cout << "FV ownership, copy/move and numerical regression checks passed\n";
+    cout << "FV ownership, copy/move and numerical regression checks passed\n";
     return 0;
   }
-  catch(const std::exception& error)
+  catch(const exception& error)
   {
     allocation_check::stop();
-    std::cerr << error.what() << '\n';
+    cerr << error.what() << '\n';
     return 1;
   }
 }
