@@ -107,26 +107,7 @@ If GRIFFIN is a subdirectory of your project, use
 `add_subdirectory(path/to/griffin)` in place of `find_package` and link the
 same target.
 
-## Choosing a calculation
 
-- **Mass inputs.** `SMEFTval` converts supplied running-width W and Z masses
-  and widths to pole values. `SMEFTvalGmu` predicts the W mass and width from
-  inputs including $G_\mu$. Use `SMEFTInput` for already resolved pole values.
-  Set a positive $\Lambda$ explicitly. Wilson coefficients are dimensionless
-  and default to zero.
-- **Precision.** The SMEFT defaults use NNLO+ SM form factors,
-  `dr_SMNNLO` and `mat_SMNNLO`. The direct SMEFT vertex and contact terms
-  are tree-level dimension six. The finite mass solution and full amplitude
-  square retain higher powers of the coefficients. See the
-  [prediction prescription](docs/USER_GUIDE.md#exact-prescription).
-- **Bhabha scattering.** Use `matel` or `mat_SMNNLO` and the corresponding
-  `matsmeft` templates. Include all six amplitudes in the order
-  `VV, AV, VA, AA, SS, PP`. Avoid the forward pole at $\cos\theta=1$.
-- **Near the Z pole.** The additional mixed corrections in `mat_SMaas` and
-  `mat_SMNNLO2` require an analytic limit at exactly $s=M_Z^2$, where $M_Z$
-  is the pole mass. Avoid this point with either class, including their
-  SMEFT wrappers. Precision lineshape accuracy remains unverified. See
-  [scope and limitations](docs/USER_GUIDE.md#scope-and-limitations).
 
 ## References, license and contacts
 
