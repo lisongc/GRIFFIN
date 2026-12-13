@@ -359,40 +359,42 @@ The first current labels the initial state. For distinct species the full
 
 For `ELE,ELE`, `matsmeft<matel>` and `matsmeft<mat_SMNNLO>` implement
 the six currents for massless $e^-(p_1)e^+(p_2)\to e^-(p_3)e^+(p_4)$.
-Measure $\theta$ from the incoming to the outgoing electron and define
+Measure $\theta$ from the incoming to the outgoing electron. The invariants are
 
 $$
-s=(p_1+p_2)^2,\qquad t=-\frac{s}{2}(1-\cos\theta),\qquad
-D_s=s-M_Z^2+iM_Z\Gamma_Z,\qquad D_t=t-M_Z^2.
+s=(p_1+p_2)^2,\qquad t=(p_1-p_3)^2=-\frac{s}{2}(1-\cos\theta).
 $$
 
-The timelike Z uses its pole width. The spacelike propagator is real.
-The forward photon pole at $\cos\theta=1$ requires an angular cut.
+The timelike Z propagator includes the pole width $\Gamma_Z$. The spacelike
+Z propagator is real. The forward photon pole at $\cos\theta=1$ requires
+an angular cut.
 
 ### Tree amplitudes and current convention
 
-For zero Wilson coefficients, `matel` with `FA_SMLO` and `SW_SMLO`
-uses the electron couplings
+For an electron, $T=-1/2$ and $Q=-1$. The [tree couplings](#direct-z-fermion-shifts)
+therefore reduce to
 
 $$
-z_V=v_0=\frac{e(4s_W^2-1)}{4s_Wc_W},\qquad
-z_A=a_0=-\frac{e}{4s_Wc_W}.
+v_0=\frac{e(4s_W^2-1)}{4s_Wc_W},\qquad
+a_0=-\frac{e}{4s_Wc_W}.
 $$
 
-Combining the photon, Z pole and crossed terms in
-[`matel::result()`](../src/core/classes.cc) gives
+With zero Wilson coefficients and the tree-level form factors
+`FA_SMLO` and `SW_SMLO`, [`matel::result()`](../src/core/classes.cc)
+combines photon and Z exchange in both channels.
 
 $$
 \begin{aligned}
 \mathcal M^{\mathrm{SM}}_{VV}
-&=\frac{e^2}{s}+\frac{z_V^2}{D_s}
-+\frac{e^2}{2t}+\frac{z_V^2+z_A^2}{2D_t},\\
+&=\frac{e^2}{s}+\frac{v_0^2}{s-M_Z^2+iM_Z\Gamma_Z}
++\frac{e^2}{2t}+\frac{v_0^2+a_0^2}{2(t-M_Z^2)},\\[4pt]
 \mathcal M^{\mathrm{SM}}_{AV}=\mathcal M^{\mathrm{SM}}_{VA}
-&=z_Vz_A\left(\frac{1}{D_s}+\frac{1}{D_t}\right),\\
+&=v_0 a_0\left(\frac{1}{s-M_Z^2+iM_Z\Gamma_Z}+\frac{1}{t-M_Z^2}\right),\\[4pt]
 \mathcal M^{\mathrm{SM}}_{AA}
-&=\frac{z_A^2}{D_s}+\frac{e^2}{2t}+\frac{z_V^2+z_A^2}{2D_t},\\
+&=\frac{a_0^2}{s-M_Z^2+iM_Z\Gamma_Z}
++\frac{e^2}{2t}+\frac{v_0^2+a_0^2}{2(t-M_Z^2)},\\[4pt]
 \mathcal M^{\mathrm{SM}}_{SS}=\mathcal M^{\mathrm{SM}}_{PP}
-&=\frac{e^2}{t}+\frac{z_V^2-z_A^2}{D_t}.
+&=\frac{e^2}{t}+\frac{v_0^2-a_0^2}{t-M_Z^2}.
 \end{aligned}
 $$
 
@@ -424,44 +426,44 @@ B_{6,XY}&=\mathcal M^{4e}_{XY}+\delta\mathcal M^{t,Z}_{XY}.
 \end{aligned}
 $$
 
-Write $L=C_{ll}^{1111}$, $R=C_{ee}^{1111}$ and $X=C_{le}^{1111}$.
-These are the three local directions. The five direct Z directions
-follow from the [vertex formulas](#direct-z-fermion-shifts) for an
-electron with $T=-1/2$ and $Q=-1$.
+For an electron, the [vertex formulas](#direct-z-fermion-shifts) give
 
 $$
 \begin{aligned}
 H_L^e &= C_{\phi l,11}^{(1)}+C_{\phi l,11}^{(3)}
 +\frac{C_{\phi D}}{4s_W^2}+\frac{c_W}{s_W}C_{\phi WB},\\
 H_R^e &= C_{\phi e,11}+\frac12 C_{\phi D},\\
-\delta z_V &= -\frac{ev^2}{4s_Wc_W\Lambda^2}(H_L^e+H_R^e),\\
-\delta z_A &= -\frac{ev^2}{4s_Wc_W\Lambda^2}(H_L^e-H_R^e).
+\delta v &= -\frac{ev^2}{4s_Wc_W\Lambda^2}(H_L^e+H_R^e),\\
+\delta a &= -\frac{ev^2}{4s_Wc_W\Lambda^2}(H_L^e-H_R^e).
 \end{aligned}
 $$
 
-The code reads these shifts from `directZShift(ELE, point, point)`.
-Varying one Z vertex at a time in the crossed tree amplitudes gives
-the last column. Divide the two columns by their indicated factors
-before adding them. The photon term is unchanged.
+The contact terms use the four-electron coefficients $C_{ll}^{1111}$,
+$C_{ee}^{1111}$ and $C_{le}^{1111}$, stored as `Cll[1111]`, `Cee[1111]`
+and `Cle[1111]`, respectively. The t-channel correction comes from varying
+one Z vertex at a time using $\delta v$ and $\delta a$ from
+`directZShift(ELE, point, point)`. The photon term is unchanged.
 
-| Currents | $\Lambda^2\mathcal M^{4e}$ from `coeff4f()` | $D_t\,\delta\mathcal M^{t,Z}$ |
+Add the two entries in each row to obtain `resoffZ6()` for that current
+pair. Both columns include their full normalization.
+
+| Currents | Contact $\mathcal M^{4e}$ from `coeff4f()` | t-channel Z shift $\delta\mathcal M^{t,Z}$ |
 |---|---|---|
-| VV | $L+R+X/2$ | $z_V\delta z_V+z_A\delta z_A$ |
-| AV, VA | $L-R$ | $z_A\delta z_V+z_V\delta z_A$ |
-| AA | $L+R-X/2$ | $z_V\delta z_V+z_A\delta z_A$ |
-| SS, PP | $X$ | $2(z_V\delta z_V-z_A\delta z_A)$ |
+| VV | $\dfrac{C_{ll}^{1111}+C_{ee}^{1111}+\tfrac12 C_{le}^{1111}}{\Lambda^2}$ | $\dfrac{v_0\,\delta v+a_0\,\delta a}{t-M_Z^2}$ |
+| AV, VA | $\dfrac{C_{ll}^{1111}-C_{ee}^{1111}}{\Lambda^2}$ | $\dfrac{a_0\,\delta v+v_0\,\delta a}{t-M_Z^2}$ |
+| AA | $\dfrac{C_{ll}^{1111}+C_{ee}^{1111}-\tfrac12 C_{le}^{1111}}{\Lambda^2}$ | $\dfrac{v_0\,\delta v+a_0\,\delta a}{t-M_Z^2}$ |
+| SS, PP | $\dfrac{C_{le}^{1111}}{\Lambda^2}$ | $\dfrac{2(v_0\,\delta v-a_0\,\delta a)}{t-M_Z^2}$ |
 
 The contact terms include both direct and exchanged contractions. For
-`Cee[1111]`, two assignments of identical bilinears and the sum of direct
-and exchanged same-chirality contractions give $4R/\Lambda^2$ multiplying
-the right-handed current product. The two chiral projectors supply the
-factor $1/4$. The stored VV and AA coefficients thus contain $+R/\Lambda^2$,
-and AV and VA contain $-R/\Lambda^2$. No additional division by four
-applies to the table.
+`Cee[1111]`, the two assignments of identical bilinears and the sum of
+direct and exchanged contractions give $4C_{ee}^{1111}/\Lambda^2$
+multiplying the right-handed current product. The two chiral projectors
+supply a factor of $1/4$. This leaves $+C_{ee}^{1111}/\Lambda^2$ in
+VV and AA and $-C_{ee}^{1111}/\Lambda^2$ in AV and VA.
 
-The two direct `Cle[1111]` assignments give opposite signs in VV and AA.
-The crossed terms give **equal positive stored coefficients** in SS and
-PP for positive $X$. To reconstruct the spinor amplitude, use
+The direct `Cle[1111]` terms have opposite signs in VV and AA. The
+crossed terms give the same stored coefficient $+C_{le}^{1111}/\Lambda^2$
+in SS and PP. To reconstruct the spinor amplitude, use
 $V=\gamma^\mu$, $A=\gamma^\mu\gamma^5$, $S=1$, $P=\gamma^5$ in the
 initial and final bilinears. With Lorentz contractions implicit, the
 sign convention is
@@ -473,33 +475,6 @@ $$
 &-\mathcal M_{SS} S_i S_f+\mathcal M_{PP} P_i P_f.
 \end{aligned}
 $$
-
-### Checking the Bhabha terms
-
-The [scattering example](../examples/smeft_xsc.cc) uses
-`Cle[1111] = 0.02` and $\Lambda=1000\,\mathrm{GeV}$. Its local
-`coeff4f()` values in array order are
-$(1,0,0,-1,2,2)\times10^{-8}\,\mathrm{GeV}^{-2}$.
-The printed amplitudes also include the parent and crossed Z terms.
-See the [Bhabha example in the guide](USER_GUIDE.md#smeft-bhabha-scattering)
-for the full cross section.
-
-To isolate the explicit background while varying the $G_\mu$ solution,
-scale all coefficients by $\eta$ and use the **same shifted** FA, SW and
-mass point for the SMEFT and parent matrices at each $\eta$. Then
-
-$$
-\left.\frac{d}{d\eta}\left[
-\mathcal M_{XY}(\eta C)-\mathcal M^{\mathrm{parent}}_{XY}(\eta C)
-\right]\right|_{\eta=0}
-=B_{6,XY}\bigl(C,M_W(0)\bigr).
-$$
-
-The shared s-channel and mass responses cancel. This check isolates the
-linear matching at the reference masses. For a tree-level comparison use
-`GmuInput<dr_SMLO>`, `FA_smeft<FA_SMLO>`, `SW_smeft<SW_SMLO>` and
-`matsmeft<matel>`. Muon decay depends on `Cll[1221]`, independently of
-the local `Cll[1111]` coefficient.
 
 ## Matrix assembly
 
@@ -605,10 +580,6 @@ require PDF convolution. Neither helper integrates real radiation.
 - Raw `matsmeft` objects rely on callers to supply valid kinematics.
   `matel` supports either angular endpoint for distinct species. Avoid both
   endpoints for loop boxes with logarithmic or collinear singularities.
-- For `mat_SMaas` and `mat_SMNNLO2` avoid the exact real pole $s=M_Z^2$.
-  The mixed background requires a separate analytic limit there.
-  Near-pole interpolation alone does not establish precision lineshape
-  accuracy.
 - External kinematics are massless, but SM loop functions can require
   nonzero masses. Supply positive charged-fermion masses for `mat_SMNNLO2`.
   Its box interpolation uses the matrix's stored `s` in parts of
