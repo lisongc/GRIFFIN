@@ -7,7 +7,7 @@
 /* discontinuity, for use with the package s2lse                 */
 /* ------------------------------------------------------------- */
 
-#include "griffin/numerics/oneloop.h"
+#include "numerics/oneloop.h"
 
 #include <sstream>
 #include <stdexcept>

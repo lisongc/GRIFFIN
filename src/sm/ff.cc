@@ -7,9 +7,9 @@ one-loop self-energy, vertex and box form factors
 -----------------------------------------------------------------------------*/
 
 #include <math.h>
-#include "griffin/sm/ff.h"
-#include "griffin/numerics/oneloop.h"
-#include "griffin/numerics/li.h"
+#include "sm/ff.h"
+#include "numerics/oneloop.h"
+#include "numerics/li.h"
 
 namespace griffin {
 

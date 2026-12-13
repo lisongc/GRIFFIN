@@ -1,7 +1,7 @@
 # File: CMakeLists.txt
-# Purpose: Build and install GRIFFIN, export its CMake package, and enable tests/examples.
+# Purpose: Build and install GRIFFIN, export its CMake package, and optionally build examples.
 # Authors: Jackson Wallace and Lisong Chen
-# Last updated: 2026-11-17
+# Last updated: 2026-12-13
 
 cmake_minimum_required(VERSION 3.20)
 
@@ -44,7 +44,7 @@ set_target_properties(griffin PROPERTIES CXX_EXTENSIONS OFF)
 # installed consumers need only the public headers and the archive.
 install(TARGETS griffin EXPORT GRIFFINTargets
   ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
-install(DIRECTORY include/griffin DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
   FILES_MATCHING PATTERN "*.h")
 set(GRIFFIN_INSTALL_CMAKEDIR "${CMAKE_INSTALL_LIBDIR}/cmake/GRIFFIN")
 configure_package_config_file(cmake/GRIFFINConfig.cmake.in
@@ -60,13 +60,7 @@ install(FILES
   ${CMAKE_CURRENT_BINARY_DIR}/GRIFFINConfigVersion.cmake
   DESTINATION ${GRIFFIN_INSTALL_CMAKEDIR})
 
-include(CTest)
-if(BUILD_TESTING)
-  add_subdirectory(tests)
-endif()
-
-option(GRIFFIN_BUILD_EXAMPLES "Build the main SMEFT and v1.2 SM examples" OFF)
-option(GRIFFIN_BUILD_LEGACY_EXAMPLES "Build the legacy SM demonstration programs" OFF)
-if(GRIFFIN_BUILD_EXAMPLES OR GRIFFIN_BUILD_LEGACY_EXAMPLES)
+option(GRIFFIN_BUILD_EXAMPLES "Build the SM and SMEFT examples" OFF)
+if(GRIFFIN_BUILD_EXAMPLES)
   add_subdirectory(examples)
 endif()

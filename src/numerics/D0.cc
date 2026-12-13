@@ -7,8 +7,8 @@ scalar one-loop box integral in terms of dilogs, based on
 A. Denner, U. Nierste, R. Scharf, Nucl.Phys.B 367 (1991) 637-656
 -----------------------------------------------------------------------------*/
 
-#include "griffin/numerics/oneloop.h"
-#include "griffin/numerics/li.h"
+#include "numerics/oneloop.h"
+#include "numerics/li.h"
 //#include "real.h"
 
 #include <sstream>

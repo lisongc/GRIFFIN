@@ -7,9 +7,9 @@ matrix element class needed for description of cross-section at NNLO
 precision near Z pole and NLO away from Z pole
 -----------------------------------------------------------------------------*/
 
-#include "griffin/sm/xscnnlo.h"
-#include "griffin/sm/ff0.h"
-#include "griffin/sm/ff.h"
+#include "sm/xscnnlo.h"
+#include "sm/ff0.h"
+#include "sm/ff.h"
 
 namespace griffin {
 

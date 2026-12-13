@@ -6,8 +6,8 @@
 /* scalar one-loop function C0                     	         */
 /* ------------------------------------------------------------- */
 
-#include "griffin/numerics/oneloop.h"
-#include "griffin/numerics/li.h"
+#include "numerics/oneloop.h"
+#include "numerics/li.h"
 
 #include <sstream>
 #include <stdexcept>

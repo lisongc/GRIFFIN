@@ -6,9 +6,9 @@
   Last updated: 2026-11-30
 */
 
-#include "griffin/smeft/EWPO_smeft.h"
-#include "griffin/sm/ff0.h"
-#include "griffin/smeft/ff0_smeft.h"
+#include "smeft/EWPO_smeft.h"
+#include "sm/ff0.h"
+#include "smeft/ff0_smeft.h"
 
 #include <cmath>
 #include <stdexcept>

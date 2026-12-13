@@ -7,9 +7,9 @@ classes for the correction (\Delta r) to the Fermi constant in the SM;
 as well as input class that computes M_W from G_Fermi
 -----------------------------------------------------------------------------*/
 
-#include "griffin/numerics/oneloop.h"
-#include "griffin/numerics/linex.h"
-#include "griffin/sm/deltar.h"
+#include "numerics/oneloop.h"
+#include "numerics/linex.h"
+#include "sm/deltar.h"
 
 namespace griffin {
 

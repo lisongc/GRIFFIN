@@ -4,7 +4,7 @@
            supplied amplitudes into a differential cross section.
   Original authors: Lisong Chen and Ayres Freitas
   Integration contributors: Jackson Wallace and Lisong Chen
-  Last updated: 2026-12-05
+  Last updated: 2026-12-13
   The original author/revision record is preserved below.
 */
 
@@ -16,8 +16,8 @@ last revision: 19 Sep 2022
 some useful functions for computing decay widths and cross-sections
 -----------------------------------------------------------------------------*/
 
-#include "griffin/core/tools.h"
-#include "griffin/sm/ff0.h"
+#include "core/tools.h"
+#include "sm/ff0.h"
 
 #include <cmath>
 #include <stdexcept>
@@ -40,7 +40,7 @@ static int numberOfColors(Fermion particle)
   }
 }
 
-double detail::validateCrossSectionPoint(
+double validateCrossSectionPoint(
     Fermion initial, Fermion final, double invariantMassSquared, double cosTheta)
 {
   if(isNeutrino(initial))
@@ -60,7 +60,7 @@ double detail::validateCrossSectionPoint(
   return static_cast<double>(finalColors)/initialColors;
 }
 
-void detail::validateCrossSectionConversion(double conversion)
+void validateCrossSectionConversion(double conversion)
 {
   if(!isfinite(conversion))
     throw invalid_argument("cross-section unit conversion must be finite");
@@ -68,7 +68,7 @@ void detail::validateCrossSectionConversion(double conversion)
     throw domain_error("cross-section unit conversion must be positive");
 }
 
-double detail::squareCrossSectionAmplitudes(
+double squareCrossSectionAmplitudes(
     const array<Cplx,6>& amplitudes, double invariantMassSquared, double cosTheta,
     double unitConversion, double color)
 {
@@ -93,10 +93,10 @@ double differentialCrossSectionFromAmplitudes(
     const array<Cplx,6>& amplitudes, Fermion initial, Fermion final,
     double invariantMassSquared, double cosTheta, double unitConversion)
 {
-  const double color = detail::validateCrossSectionPoint(
+  const double color = validateCrossSectionPoint(
       initial,final,invariantMassSquared,cosTheta);
-  detail::validateCrossSectionConversion(unitConversion);
-  return detail::squareCrossSectionAmplitudes(
+  validateCrossSectionConversion(unitConversion);
+  return squareCrossSectionAmplitudes(
       amplitudes,invariantMassSquared,cosTheta,unitConversion,color);
 }
 
@@ -105,28 +105,28 @@ double differentialCrossSectionFromAmplitudes(
 double partzwidth(FA_SMLO& fa, FV_SMLO& fv, const Fermion type,
                   const inval& input, int scheme)
 {
-  double alp = input.get(InputPar::al)/Pi * (1+ input.get(InputPar::Delal)),
-         alsp = input.get(InputPar::als)/Pi;
-  double x = sqr(input.get(InputPar::MZc)/input.get(InputPar::MT));
+  double alp = input.get(al)/Pi * (1+ input.get(Delal)),
+         alsp = input.get(als)/Pi;
+  double x = sqr(input.get(MZc)/input.get(MT));
   double mf, fac, y, RV, RA;
   switch(type)
   {
-    case Fermion::ELE: mf = input.get(InputPar::ME);  alsp = 0;  fac = 1;  break;
-    case Fermion::MUO: mf = input.get(InputPar::MM);  alsp = 0;  fac = 1;  break;
-    case Fermion::TAU: mf = input.get(InputPar::ML);  alsp = 0;  fac = 1;  break;
-    case Fermion::NUE:
-    case Fermion::NUM:
-    case Fermion::NUT: mf = 0;  alsp = 0;  fac = 1;  break;
-    case Fermion::UQU: mf = input.get(InputPar::MU);  fac = 3;  break;
-    case Fermion::CQU: mf = input.get(InputPar::MC);  fac = 3;  break;
-    case Fermion::DQU: mf = input.get(InputPar::MD);  fac = 3;  break;
-    case Fermion::SQU: mf = input.get(InputPar::MS);  fac = 3;  break;
-    case Fermion::BQU: mf = input.get(InputPar::MB);  fac = 3;  break;
+    case ELE: mf = input.get(ME);  alsp = 0;  fac = 1;  break;
+    case MUO: mf = input.get(MM);  alsp = 0;  fac = 1;  break;
+    case TAU: mf = input.get(ML);  alsp = 0;  fac = 1;  break;
+    case NUE:
+    case NUM:
+    case NUT: mf = 0;  alsp = 0;  fac = 1;  break;
+    case UQU: mf = input.get(MU);  fac = 3;  break;
+    case CQU: mf = input.get(MC);  fac = 3;  break;
+    case DQU: mf = input.get(MD);  fac = 3;  break;
+    case SQU: mf = input.get(MS);  fac = 3;  break;
+    case BQU: mf = input.get(MB);  fac = 3;  break;
     default: return(0);
   }
   // QCD+QED corrections from Phys.Rep.277,189; PRL 101,012002; PRL 108,222003;
   //  PLB 287,209
-  y = sqr(mf/input.get(InputPar::MZc));
+  y = sqr(mf/input.get(MZc));
   RV = 1+ 0.75*sqr(Qf[index(type)])*alp + alsp
        + (-1.1529539789360381 + x*(0.13037037037037036
            - 0.02962962962962963*log(x)))*sqr(Qf[index(type)])*sqr(alp)
@@ -146,8 +146,8 @@ double partzwidth(FA_SMLO& fa, FV_SMLO& fv, const Fermion type,
   fv.setftype(type);
   fv.setinput(input);
   if(scheme == RUNWIDTHSCHEME)
-    fac *= sqrt(1+sqr(input.get(InputPar::GZc)/input.get(InputPar::MZc)));
-  return(input.get(InputPar::MZc)*fac/(12*Pi)
+    fac *= sqrt(1+sqr(input.get(GZc)/input.get(MZc)));
+  return(input.get(MZc)*fac/(12*Pi)
   	 * (RA*real(fa.result()) + RV*real(fv.result())));
 }
 
@@ -155,10 +155,10 @@ double partzwidth(FA_SMLO& fa, FV_SMLO& fv, const Fermion type,
 // by setting the fermion type and input
 double zwidth(FA_SMLO& fa, FV_SMLO& fv, const inval& input, int scheme)
 {
-  const Fermion leptons[] = {Fermion::ELE, Fermion::MUO, Fermion::TAU};
-  const Fermion neutrinos[] = {Fermion::NUE, Fermion::NUM, Fermion::NUT};
-  const Fermion upQuarks[] = {Fermion::UQU, Fermion::CQU};
-  const Fermion downQuarks[] = {Fermion::DQU, Fermion::SQU, Fermion::BQU};
+  const Fermion leptons[] = {ELE, MUO, TAU};
+  const Fermion neutrinos[] = {NUE, NUM, NUT};
+  const Fermion upQuarks[] = {UQU, CQU};
+  const Fermion downQuarks[] = {DQU, SQU, BQU};
   double res=0;
   for(int gen=0; gen<=2; gen++)
     res += partzwidth(fa, fv, leptons[gen], input, scheme)

@@ -7,11 +7,11 @@ matrix element class needed for description of cross-section at O(Nf al als)
 precision away from Z pole
 -----------------------------------------------------------------------------*/
 
-#include "griffin/sm/xscaas.h"
-#include "griffin/sm/ff0.h"
-#include "griffin/sm/ff.h"
-#include "griffin/numerics/linex.h"
-#include "griffin/sm/delrho.h"
+#include "sm/xscaas.h"
+#include "sm/ff0.h"
+#include "sm/ff.h"
+#include "numerics/linex.h"
+#include "sm/delrho.h"
 
 #include <stdexcept>
 

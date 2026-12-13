@@ -6,8 +6,8 @@ last revision: 15 Aug 2024
 basic classes for form factors and matrix elements, including SM LO predictions
 -----------------------------------------------------------------------------*/
 
-#include "griffin/core/classes.h"
-#include "griffin/sm/ff0.h"
+#include "core/classes.h"
+#include "sm/ff0.h"
 
 namespace griffin {
 

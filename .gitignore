@@ -3,7 +3,7 @@
 # Local editor configuration.
 /.vscode/
 
-# Local upstream reference checkouts, not part of the merged library.
+# Local upstream reference checkouts
 /upstream/
 
 # CMake build trees and generated files
@@ -12,51 +12,23 @@
 /CMakeFiles/
 /Makefile
 /cmake_install.cmake
-/CTestTestfile.cmake
-/Testing/
+/install_manifest.txt
+/GRIFFINConfig.cmake
+/GRIFFINConfigVersion.cmake
 /libgriffin.a
 
 /examples/CMakeCache.txt
 /examples/CMakeFiles/
 /examples/Makefile
 /examples/cmake_install.cmake
-/examples/CTestTestfile.cmake
 /examples/build*/
 
 # Locally compiled example executables
-/smeft_example
-/smeft_precision_example
-/smeft_form_factors
-/smeft_matrix_elements
-/smeft_contact_channels
-/examples/testaas
-/examples/testbhabha
-/examples/testdeltar
-/examples/testdeltar_smeft
-/examples/testEWPOZ_smeft
-/examples/testmatel
-/examples/testmatel2
-/examples/smeft_example
-/examples/smeft_precision_example
-/examples/smeft_form_factors
-/examples/smeft_matrix_elements
-/examples/smeft_contact_channels
-/examples/testtools
-/examples/__test*
-/examples/test_scattering_equivalence
-/tests/test_scattering_equivalence
-
-# Optional legacy example builds.
-/examples/legacy/CMakeCache.txt
-/examples/legacy/CMakeFiles/
-/examples/legacy/Makefile
-/examples/legacy/cmake_install.cmake
-/examples/legacy/testmatel
-/examples/legacy/testaas
-/examples/legacy/testbhabha
-/examples/legacy/testdeltar
-/examples/legacy/testtools
-
-# Python regression-harness caches
-__pycache__/
-*.pyc
+/sm_ewpo
+/smeft_ewpo
+/sm_xsc
+/smeft_xsc
+/examples/sm_ewpo
+/examples/smeft_ewpo
+/examples/sm_xsc
+/examples/smeft_xsc

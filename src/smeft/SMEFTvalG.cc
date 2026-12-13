@@ -5,7 +5,7 @@
   SMEFTvalG.h, jackson_smeft revision a25076d; typed-input implementation 2026.
 */
 
-#include "griffin/smeft/SMEFTvalG.h"
+#include "smeft/SMEFTvalG.h"
 
 #include <cmath>
 #include <stdexcept>

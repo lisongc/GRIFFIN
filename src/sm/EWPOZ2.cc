@@ -6,11 +6,11 @@ last revision: 19 Sep 2022
 classes for F_A and sw_eff form factors with SM NNLO+ corrections;
 -----------------------------------------------------------------------------*/
 
-#include "griffin/sm/EWPOZ2.h"
-#include "griffin/sm/ff0.h"
-#include "griffin/sm/ff.h"
-#include "griffin/numerics/oneloop.h"
-#include "griffin/numerics/linex.h"
+#include "sm/EWPOZ2.h"
+#include "sm/ff0.h"
+#include "sm/ff.h"
+#include "numerics/oneloop.h"
+#include "numerics/linex.h"
 
 namespace griffin {
 

@@ -7,7 +7,7 @@ Calculation of di-logarithm Li_2 using series in terms of logarithms,
 see e.g. arXiv:2201.01678 eq.(9)
 -----------------------------------------------------------------------------*/
 
-#include "griffin/numerics/li.h"
+#include "numerics/li.h"
 
 namespace griffin {
 

@@ -3,13 +3,13 @@
   Purpose: Implement coefficient storage, validation, equivalent-label handling
            and the private particle-to-generation lookup.
   Authors: Jackson Wallace and Lisong Chen
-  Last updated: 2026-12-07
+  Last updated: 2026-12-13
 */
 
 /* SMEFTInput.cc: scheme-independent SMEFT input parameters */
 
-#include "griffin/smeft/SMEFTInput.h"
-#include "griffin/core/classes.h"
+#include "smeft/SMEFTInput.h"
+#include "core/classes.h"
 
 #include <algorithm>
 #include <cmath>
@@ -27,19 +27,20 @@ static size_t tensorOffset(size_t p, size_t r, size_t s, size_t t)
 
 SMEFTInput::FermionInfo SMEFTInput::lookupFermion(Fermion type)
 {
+  using Category = FermionCategory;
   switch(type)
   {
-    case Fermion::NUE: return {Generation::first,FermionCategory::neutrino};
-    case Fermion::NUM: return {Generation::second,FermionCategory::neutrino};
-    case Fermion::NUT: return {Generation::third,FermionCategory::neutrino};
-    case Fermion::ELE: return {Generation::first,FermionCategory::chargedLepton};
-    case Fermion::MUO: return {Generation::second,FermionCategory::chargedLepton};
-    case Fermion::TAU: return {Generation::third,FermionCategory::chargedLepton};
-    case Fermion::UQU: return {Generation::first,FermionCategory::upQuark};
-    case Fermion::CQU: return {Generation::second,FermionCategory::upQuark};
-    case Fermion::DQU: return {Generation::first,FermionCategory::downQuark};
-    case Fermion::SQU: return {Generation::second,FermionCategory::downQuark};
-    case Fermion::BQU: return {Generation::third,FermionCategory::downQuark};
+    case NUE: return {Generation::first, Category::neutrino};
+    case NUM: return {Generation::second, Category::neutrino};
+    case NUT: return {Generation::third, Category::neutrino};
+    case ELE: return {Generation::first, Category::chargedLepton};
+    case MUO: return {Generation::second, Category::chargedLepton};
+    case TAU: return {Generation::third, Category::chargedLepton};
+    case UQU: return {Generation::first, Category::upQuark};
+    case CQU: return {Generation::second, Category::upQuark};
+    case DQU: return {Generation::first, Category::downQuark};
+    case SQU: return {Generation::second, Category::downQuark};
+    case BQU: return {Generation::third, Category::downQuark};
     default:
       throw invalid_argument("unsupported fermion type in SMEFT calculation");
   }
@@ -134,16 +135,16 @@ pair<size_t,size_t> SMEFTInput::tensorIndices(Wilson4 coefficient,
   size_t flavor = direct;
   switch(coefficient)
   {
-    case Wilson4::Cll:
+    case Cll:
       // Exchange currents, but retain the independent weak contractions.
       flavor = min(direct,reverse);
       break;
-    case Wilson4::Cee:
+    case Cee:
       flavor = min({direct,reverse,tensorOffset(pi,ti,si,ri),
                     tensorOffset(si,ri,pi,ti)});
       break;
-    case Wilson4::Ceq:
-      coefficient = Wilson4::Cqe;
+    case Ceq:
+      coefficient = Cqe;
       flavor = reverse;
       break;
     default:

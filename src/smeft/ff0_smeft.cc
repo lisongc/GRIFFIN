@@ -3,7 +3,7 @@
   Purpose: Match fermion-specific Wilson coefficients to direct vector and
            axial Z-coupling shifts at the supplied electroweak input point.
   Authors: Jackson Wallace and Lisong Chen
-  Last updated: 2026-11-16
+  Last updated: 2026-12-13
 */
 
 /*
@@ -16,12 +16,12 @@
   here. FA_smeft and SW_smeft use these shifts at their supplied input point.
 */
 
-#include "griffin/smeft/ff0_smeft.h"
+#include "smeft/ff0_smeft.h"
 
 #include <cmath>
 #include <stdexcept>
 
-#include "griffin/sm/ff0.h"
+#include "sm/ff0.h"
 
 namespace griffin {
 
@@ -37,30 +37,31 @@ struct ChiralWilsonCoefficients {
 ChiralWilsonCoefficients ChiralWilsonCoefficients::forFermion(
     Fermion type, const SMEFTInput& input)
 {
-  const SMEFTInput::FermionInfo info = SMEFTInput::lookupFermion(type);
+  using Category = SMEFTInput::FermionCategory;
+  const auto info = SMEFTInput::lookupFermion(type);
   const Generation i = info.generation;
   ChiralWilsonCoefficients coefficients;
   switch(info.category)
   {
-    case SMEFTInput::FermionCategory::neutrino:
+    case Category::neutrino:
       coefficients.right = 0.0;
-      coefficients.leftSinglet = input.get(Wilson2::Cphil1,i,i);
-      coefficients.leftTriplet = input.get(Wilson2::Cphil3,i,i);
+      coefficients.leftSinglet = input.get(Cphil1,i,i);
+      coefficients.leftTriplet = input.get(Cphil3,i,i);
       return coefficients;
-    case SMEFTInput::FermionCategory::chargedLepton:
-      coefficients.right = input.get(Wilson2::Cphie,i,i);
-      coefficients.leftSinglet = input.get(Wilson2::Cphil1,i,i);
-      coefficients.leftTriplet = input.get(Wilson2::Cphil3,i,i);
+    case Category::chargedLepton:
+      coefficients.right = input.get(Cphie,i,i);
+      coefficients.leftSinglet = input.get(Cphil1,i,i);
+      coefficients.leftTriplet = input.get(Cphil3,i,i);
       return coefficients;
-    case SMEFTInput::FermionCategory::upQuark:
-      coefficients.right = input.get(Wilson2::Cphiu,i,i);
-      coefficients.leftSinglet = input.get(Wilson2::Cphiq1,i,i);
-      coefficients.leftTriplet = input.get(Wilson2::Cphiq3,i,i);
+    case Category::upQuark:
+      coefficients.right = input.get(Cphiu,i,i);
+      coefficients.leftSinglet = input.get(Cphiq1,i,i);
+      coefficients.leftTriplet = input.get(Cphiq3,i,i);
       return coefficients;
-    case SMEFTInput::FermionCategory::downQuark:
-      coefficients.right = input.get(Wilson2::Cphid,i,i);
-      coefficients.leftSinglet = input.get(Wilson2::Cphiq1,i,i);
-      coefficients.leftTriplet = input.get(Wilson2::Cphiq3,i,i);
+    case Category::downQuark:
+      coefficients.right = input.get(Cphid,i,i);
+      coefficients.leftSinglet = input.get(Cphiq1,i,i);
+      coefficients.leftTriplet = input.get(Cphiq3,i,i);
       return coefficients;
   }
   throw logic_error("unreachable fermion category");
@@ -77,9 +78,9 @@ ZVertexShift directZShift(Fermion type, const inval& smInput,
   const ChiralWilsonCoefficients coefficients =
       ChiralWilsonCoefficients::forFermion(type,eftInput);
 
-  const double alpha = smInput.get(InputPar::al);
-  const double mw = smInput.get(InputPar::MWc);
-  const double mz = smInput.get(InputPar::MZc);
+  const double alpha = smInput.get(al);
+  const double mw = smInput.get(MWc);
+  const double mz = smInput.get(MZc);
   if(alpha <= 0.0 || mw <= 0.0 || mz <= 0.0)
     throw domain_error("electroweak vertex inputs must be positive");
 
@@ -98,15 +99,15 @@ ZVertexShift directZShift(Fermion type, const inval& smInput,
   const double charge = Qf[index(type)];
 
   const double deltaLeft =
-      eftInput.get(SMEFTPar::CphiD)*invLambda2*mw2/(8.0*Pi*alpha)
+      eftInput.get(CphiD)*invLambda2*mw2/(8.0*Pi*alpha)
           *(2.0*(t3-charge)-2.0*(2.0*t3-charge)*x)
       + coefficients.leftSinglet*invLambda2*sw2*mw2/(2.0*Pi*alpha)
       - t3*coefficients.leftTriplet*invLambda2*sw2*mw2/(Pi*alpha)
-      - t3*eftInput.get(SMEFTPar::CphiWB)*invLambda2*mw2*mw
+      - t3*eftInput.get(CphiWB)*invLambda2*mw2*mw
           *sqrt(mz2-mw2)/(Pi*alpha*mz2);
   const double deltaRight =
       coefficients.right*invLambda2*sw2*mw2/(2.0*Pi*alpha)
-      - charge*eftInput.get(SMEFTPar::CphiD)*invLambda2*sw2*mw2/(4.0*Pi*alpha);
+      - charge*eftInput.get(CphiD)*invLambda2*sw2*mw2/(4.0*Pi*alpha);
 
   const double normalization = -e/(2.0*sw*cw);
   ZVertexShift shift;

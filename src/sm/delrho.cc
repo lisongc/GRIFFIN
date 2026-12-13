@@ -6,8 +6,8 @@ last revision: 9 Nov 2021
 higher-order corrections to the rho parameter
 -----------------------------------------------------------------------------*/
 
-#include "griffin/numerics/li.h"
-#include "griffin/sm/delrho.h"
+#include "numerics/li.h"
+#include "sm/delrho.h"
 
 namespace griffin {
 

@@ -7,11 +7,11 @@ matrix element class needed for description of cross-section at O(Nf^2 al^2)
 and O(Nf al^2) precision away from Z pole
 -----------------------------------------------------------------------------*/
 
-#include "griffin/sm/xscnnlo2.h"
-#include "griffin/sm/ff0.h"
-#include "griffin/sm/ff.h"
-#include "griffin/numerics/oneloop.h"
-#include "griffin/numerics/linex.h"
+#include "sm/xscnnlo2.h"
+#include "sm/ff0.h"
+#include "sm/ff.h"
+#include "numerics/oneloop.h"
+#include "numerics/linex.h"
 
 #include <stdexcept>
 
