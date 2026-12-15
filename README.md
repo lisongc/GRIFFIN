@@ -106,4 +106,4 @@ distributing this repository's content with appropriate citation.
 
 - Jackson Wallace: ejw108@pitt.edu
 - Ayres Freitas: afreitas@pitt.edu
-- Lisong Chen: lichen@uni-minz.de
+- Lisong Chen: lichen@uni-mainz.de
