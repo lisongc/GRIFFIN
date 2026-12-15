@@ -2,7 +2,7 @@
 File: README.md
 Purpose: Introduce GRIFFIN, its build and its documentation.
 Authors (merged-version documentation): Jackson Wallace and Lisong Chen
-Last updated: 2026-12-13
+Last updated: 2026-12-15
 -->
 
 # GRIFFIN
@@ -21,24 +21,21 @@ SM precision, construct the observable, then call `result()`.
   precision choices and the supported processes.
 - The [SMEFT implementation](docs/SMEFT_IMPLEMENTATION.md) gives the Wilson
   coefficient conventions, mass equation, vertex shifts, four-fermion matching
-  and [Bhabha amplitudes](docs/SMEFT_IMPLEMENTATION.md#electron-bhabha-matching).
+  and [Bhabha amplitudes](docs/SMEFT_IMPLEMENTATION.md#charged-lepton-bhabha-matching)
+  for electrons, muons and taus.
 
-## Build and run
+## Build the examples
 
-Use CMake 3.20 or newer and a C++11 or newer compiler. From the repository
-root, build the static library and the four optional examples.
+With CMake 3.20 or later and a C++11 compiler, start at the repository root.
 
 ```sh
-cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release -DGRIFFIN_BUILD_EXAMPLES=ON
-cmake --build build/release -j 4
-./build/release/examples/sm_ewpo
-./build/release/examples/smeft_ewpo
-./build/release/examples/sm_xsc
-./build/release/examples/smeft_xsc
+cd examples
+cmake .
+cmake --build .
 ```
 
-Omit `-DGRIFFIN_BUILD_EXAMPLES=ON` for a library-only build in a fresh
-directory. The library includes the numerical tables at compile time.
+This builds the library and all four examples. To build only `libgriffin.a`,
+run the two CMake commands in the repository root.
 
 | Example | What it calculates |
 |---|---|
@@ -54,13 +51,8 @@ with parton distribution functions.
 
 ## Use from another project
 
-To install the library, headers and CMake package in a local directory, run
-
-```sh
-cmake --install build/release --prefix "$PWD/build/install"
-```
-
-For example, save this program as `main.cc` in a separate project. It
+Place the GRIFFIN source tree in a subdirectory named `griffin/` in your
+project. Save this program as `main.cc` in your project root. It
 prints the real part of the electron axial form factor at tree level with
 one nonzero Wilson coefficient. Masses, widths and the EFT scale are in GeV.
 
@@ -89,25 +81,19 @@ Use the following `CMakeLists.txt` alongside `main.cc`.
 ```cmake
 cmake_minimum_required(VERSION 3.20)
 project(my_analysis LANGUAGES CXX)
-find_package(GRIFFIN CONFIG REQUIRED)
+add_subdirectory(griffin)
 add_executable(my_analysis main.cc)
 target_link_libraries(my_analysis PRIVATE GRIFFIN::griffin)
 ```
 
-From the separate project directory, set the prefix to the installation
-path above. The program should print approximately `0.0331555`.
+From your project root, build and run the program. It should print
+approximately `0.0331555`.
 
 ```sh
-cmake -S . -B build -DCMAKE_PREFIX_PATH=/absolute/path/to/griffin/build/install
-cmake --build build
-./build/my_analysis
+cmake .
+cmake --build .
+./my_analysis
 ```
-
-If GRIFFIN is a subdirectory of your project, use
-`add_subdirectory(path/to/griffin)` in place of `find_package` and link the
-same target.
-
-
 
 ## References, license and contacts
 

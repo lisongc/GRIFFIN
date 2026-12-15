@@ -4,7 +4,7 @@
            into a differential cross section.
   Original utility declarations: GRIFFIN contributors; see src/core/tools.cc.
   Integration contributors: Jackson Wallace and Lisong Chen
-  Last updated: 2026-12-05
+  Last updated: 2026-12-15
 */
 
 #ifndef GRIFFIN_CORE_TOOLS_H
@@ -44,8 +44,8 @@ using namespace std;
 // responsibility; this utility does not repair near-pole/collinear limits.
 // In particular, same-generation charged-lepton/neutrino amplitudes must
 // already contain their t-channel W contribution.
-// For Bhabha scattering the
-// coefficients must already include the rearranged t-channel contributions.
+// For identical charged leptons the coefficients must already include
+// the rearranged t-channel contributions.
 // Adds |SS|^2+|PP|^2 to the angular square, with no extra symmetry factor.
 double differentialCrossSectionFromAmplitudes(
     const array<Cplx,6>& amplitudes, Fermion initial, Fermion final,
@@ -77,9 +77,9 @@ double squareCrossSectionAmplitudes(const array<Cplx,6>& amplitudes,
 // borrowed and must outlive this object. Four currents are evaluated for
 // distinct species, six for identical charged leptons, without changing the
 // original matrix or this object's stored current selection. The chosen
-// matrix must support the process. matel and mat_SMNNLO support Bhabha,
-// as do their matsmeft wrappers for ELE,ELE. mat_SMaas and mat_SMNNLO2
-// still reject identical species.
+// matrix must support the process. matel, mat_SMNNLO and their matsmeft
+// wrappers support Bhabha scattering for all three charged leptons.
+// mat_SMaas and mat_SMNNLO2 reject identical species.
 // The forward Bhabha pole (cosTheta=1) is rejected before evaluating amplitudes.
 // Same-generation charged-lepton/neutrino pairs are rejected because the
 // available matrix classes do not include their t-channel W exchange.

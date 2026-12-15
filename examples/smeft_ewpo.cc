@@ -40,12 +40,13 @@ int main()
   eft.set(Cphil3, 2,2, 0.006);
   eft.set(Cll, 1,2, 2,1, 0.008);
 
-  // Predict MW from Gmu at three SM orders for Delta r.
-  // SMEFTvalGmu uses NNLO+ by default.
+  // Predict MW from Gmu by varying only the SM order of Delta r.
+  // The SMEFT corrections stay at tree level in all three predictions.
+  // dr_smeft<> and SMEFTvalGmu both use NNLO+ by default.
   const SMvalGmu myinput2(myinput);
-  const GmuInput<dr_SMLO>  eftLO(eft);
-  const GmuInput<dr_SMNLO> eftNLO(eft);
-  const SMEFTvalGmu eftNNLO(eft);
+  const dr_smeft<dr_SMLO>   eftWithSMDeltaR_LO(eft);
+  const dr_smeft<dr_SMNLO>  eftWithSMDeltaR_NLO(eft);
+  const dr_smeft<dr_SMNNLO> eftWithSMDeltaR_NNLO(eft);
   cout << "Wilson coefficients at Lambda = " << eft.lambdaGeV() << " GeV\n"
        << "CphiWB = " << eft.get(CphiWB)
        << "    CphiD = " << eft.get(CphiD) << '\n'
@@ -58,14 +59,17 @@ int main()
        << "SW = sin^2(theta_eff). NNLO+ includes selected higher-loop terms.\n"
        << "\nSMEFT W mass from Gmu\n"
        << "SM Delta r" << setw(17) << "MW [GeV]" << setw(17) << "pole MW [GeV]" << '\n'
-       << "LO        " << setw(17) << eftLO.get(MW) << setw(17) << eftLO.get(MWc) << '\n'
-       << "NLO       " << setw(17) << eftNLO.get(MW) << setw(17) << eftNLO.get(MWc) << '\n'
-       << "NNLO+     " << setw(17) << eftNNLO.get(MW) << setw(17) << eftNNLO.get(MWc) << '\n';
+       << "LO        " << setw(17) << eftWithSMDeltaR_LO.get(MW)
+                       << setw(17) << eftWithSMDeltaR_LO.get(MWc) << '\n'
+       << "NLO       " << setw(17) << eftWithSMDeltaR_NLO.get(MW)
+                       << setw(17) << eftWithSMDeltaR_NLO.get(MWc) << '\n'
+       << "NNLO+     " << setw(17) << eftWithSMDeltaR_NNLO.get(MW)
+                       << setw(17) << eftWithSMDeltaR_NNLO.get(MWc) << '\n';
 
   // Vary the SM form factors at a fixed mass point for each theory.
   // The direct SMEFT corrections stay at tree level throughout.
   const inval* smPoints[] = {&myinput,&myinput2};
-  const SMEFTInput* eftPoints[] = {&eft,&eftNNLO};
+  const SMEFTInput* eftPoints[] = {&eft,&eftWithSMDeltaR_NNLO};
   for(unsigned i=0;i<2;++i)
   {
     const inval& sm = *smPoints[i];

@@ -3,7 +3,7 @@
   Purpose: Compute the local four-fermion coefficient and the direct
            t-channel Z correction shared by the SMEFT matrices.
   Authors: Jackson Wallace and Lisong Chen
-  Last updated: 2026-12-12
+  Last updated: 2026-12-15
 */
 
 #include "smeft/xsc_smeft.h"
@@ -20,13 +20,16 @@ using namespace std;
 Cplx coeff4f(Fermion it, Fermion ot, Current iff, Current off,
              const SMEFTInput& input)
 {
-  if(it == ELE && ot == ELE)
+  const SMEFTInput::FermionInfo initial = SMEFTInput::lookupFermion(it);
+  const Generation i = initial.generation;
+
+  if(it == ot && (it == ELE || it == MUO || it == TAU))
   {
-    // Bhabha scattering. These projections already include both direct and
-    // exchanged contractions. Each canonical coefficient enters only once.
-    const double ll = input.get(Cll,1,1,1,1);
-    const double ee = input.get(Cee,1,1,1,1);
-    const double le = input.get(Cle,1,1,1,1);
+    // For identical charged leptons the projections include both direct and
+    // exchanged contractions. Each [iiii] coefficient enters only once.
+    const double ll = input.get(Cll,i,i,i,i);
+    const double ee = input.get(Cee,i,i,i,i);
+    const double le = input.get(Cle,i,i,i,i);
     const double invLambda2 = input.inverseLambdaSquaredGeV();
 
     if(iff == off)
@@ -47,12 +50,11 @@ Cplx coeff4f(Fermion it, Fermion ot, Current iff, Current off,
   if((iff != Current::VEC && iff != Current::AXV)
       || (off != Current::VEC && off != Current::AXV))
     throw invalid_argument(
-        "only electron Bhabha scattering supports scalar and pseudoscalar contacts");
-  const SMEFTInput::FermionInfo initial = SMEFTInput::lookupFermion(it);
-  const SMEFTInput::FermionInfo final = SMEFTInput::lookupFermion(ot);
+        "scalar and pseudoscalar contacts require identical charged leptons");
   if(it == ot)
-    throw domain_error("identical-species SMEFT contacts are implemented only for electrons");
+    throw domain_error("only charged leptons support identical-species SMEFT contacts");
 
+  const SMEFTInput::FermionInfo final = SMEFTInput::lookupFermion(ot);
   using Category = SMEFTInput::FermionCategory;
   const bool initialQuark = initial.category == Category::upQuark
       || initial.category == Category::downQuark;
@@ -64,7 +66,6 @@ Cplx coeff4f(Fermion it, Fermion ot, Current iff, Current off,
   // i and j always label the requested initial and final generations.
   // The first chirality is initial, the second is final. Coefficients without
   // a matching operator stay zero; in particular there is no RH neutrino.
-  const Generation i = initial.generation;
   const Generation j = final.generation;
   double gLL = 0.0, gLR = 0.0, gRL = 0.0, gRR = 0.0;
 
@@ -207,7 +208,7 @@ Cplx resoffZ6(Fermion it, Fermion ot, Current iff, Current off,
   Cplx res = coeff4f(it,ot,iff,off,input);
   if(it == ot)
   {
-    // coeff4f has selected the six supported electron current pairs.
+    // coeff4f has already validated the charged lepton and current pair.
     const double t = -s/2*(1-cost);
     const double mz = input.get(InputPar::MZc);
     const double z0v = vz0(it,input), z0a = az0(it,input);

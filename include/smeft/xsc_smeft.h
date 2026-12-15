@@ -3,7 +3,7 @@
   Purpose: Declare the SMEFT matrix in the SM coefficient/background/result
            order, with selectable SM precision and tree-level SMEFT corrections.
   Authors: Jackson Wallace and Lisong Chen
-  Last updated: 2026-12-12
+  Last updated: 2026-12-15
 */
 
 #ifndef GRIFFIN_SMEFT_XSC_H
@@ -28,7 +28,8 @@ Cplx resoffZ6(Fermion it, Fermion ot, Current iff, Current off,
 // One matrix element, with the same result()/setform()/setkinvar()
 // workflow as an SM matrix element. The selected SM class uses the supplied
 // shifted FA/SW for the pole. The background adds the local contact and,
-// for ELE,ELE, the direct t-channel Z shift. Use matel or mat_SMNNLO for Bhabha.
+// for identical charged leptons, the direct t-channel Z shift. Use matel or
+// mat_SMNNLO for (ELE,ELE), (MUO,MUO) or (TAU,TAU).
 // Both the point and the four form factors are borrowed and must outlive the
 // matrix. Copies retain those borrowed references, as in the SM interface.
 //
@@ -58,7 +59,8 @@ public:
 
   // Local four-fermion matrix element, independent of FA/SW and kinematics.
   // Distinct lepton pairs and lepton-quark pairs use V/A currents.
-  // ELE,ELE also accepts SS and PP. Other identical species are unsupported.
+  // Identical charged leptons also accept SS and PP, with Cll, Cee and Cle
+  // evaluated at [iiii] for generation i. Other identical species are unsupported.
   // Matching formulas are documented in docs/SMEFT_IMPLEMENTATION.md.
   Cplx coeff4f() const;
 

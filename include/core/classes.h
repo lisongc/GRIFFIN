@@ -5,7 +5,7 @@
            factors are owned and copied safely; external inputs remain borrowed.
            Familiar short names are the enum labels themselves.
   Merged-version authors: Jackson Wallace and Lisong Chen
-  Last updated: 2026-12-07
+  Last updated: 2026-12-15
 */
 
 #ifndef __classes__
@@ -180,7 +180,7 @@ inline bool isNeutrino(Fermion type)
 inline bool isNeutrino(int type)
 { return isNeutrino(static_cast<Fermion>(type)); }
 
-// Scalar and pseudoscalar currents are relevant only for Bhabha scattering.
+// Scalar and pseudoscalar currents occur only for identical charged leptons.
 
 enum Current : int {
   VEC = 0,

@@ -40,9 +40,9 @@ private:
 // Select the SM Delta r used to predict MW from Gmu. The default matches
 // SMEFTvalGmu. Copies own their inputs and observables borrow them.
 template<typename SMDeltaR = dr_SMNNLO>
-class GmuInput : public SMEFTvalGmu {
+class dr_smeft : public SMEFTvalGmu {
 public:
-  explicit GmuInput(const SMEFTInput& input)
+  explicit dr_smeft(const SMEFTInput& input)
     : SMEFTvalGmu(input,std::is_same<SMDeltaR,dr_SMLO>::value
                            ? nullptr : &evaluateDeltaR) {}
 

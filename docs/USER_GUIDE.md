@@ -2,7 +2,7 @@
 File: USER_GUIDE.md
 Purpose: Explain inputs, observables and usage of the SM and SMEFT calculations.
 Authors (merged-version documentation): Jackson Wallace and Lisong Chen
-Last updated: 2026-12-13
+Last updated: 2026-12-15
 -->
 
 # GRIFFIN user guide
@@ -25,18 +25,14 @@ The explicit SMEFT corrections are tree-level dimension-six terms. See the
 [exact prescription](#exact-prescription) for the equations and the
 [implementation notes](SMEFT_IMPLEMENTATION.md) for operator matching.
 
-## Build and run the examples
+## Build the examples
 
-Use CMake 3.20 or newer and a C++11 compiler. From the repository root,
-configure the optional examples, build them and run the four programs.
+With CMake 3.20 or later and a C++11 compiler, start at the repository root.
 
 ```bash
-cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release -DGRIFFIN_BUILD_EXAMPLES=ON
-cmake --build build/release -j 4
-./build/release/examples/sm_ewpo
-./build/release/examples/smeft_ewpo
-./build/release/examples/sm_xsc
-./build/release/examples/smeft_xsc
+cd examples
+cmake .
+cmake --build .
 ```
 
 | Example | What to look for |
@@ -46,11 +42,9 @@ cmake --build build/release -j 4
 | [sm_xsc.cc](../examples/sm_xsc.cc) | Muon pairs, [Bhabha scattering](#sm-bhabha-scattering) and partonic Drell–Yan |
 | [smeft_xsc.cc](../examples/smeft_xsc.cc) | Bottom pairs, [SMEFT Bhabha scattering](#smeft-bhabha-scattering) and [quark beams](#partonic-neutral-current-amplitudes) at several SM orders |
 
-These paths assume a single-configuration generator. With a multi-configuration
-generator, build with `--config Release` and look in `examples/Release/`
-inside the build directory. For use in another project, see the
-[README](../README.md). The C++ snippets below assume `#include <SMEFT.h>`
-and `using namespace griffin;` unless they specify other headers.
+For use in another project, see the [README](../README.md). The C++ snippets
+below assume `#include <SMEFT.h>` and `using namespace griffin;` unless they
+specify other headers.
 
 ## Inputs and mass treatment
 
@@ -61,7 +55,7 @@ widths, $\mathrm{GeV}^{-2}$ for `Gmu` and dimensionless couplings.
 | Available inputs | SM class | SMEFT class | What the class computes |
 |---|---|---|---|
 | Running-width `MW`, `GamW`, `MZ`, `GamZ` | `SMval` | `SMEFTval` | Converts both pairs to pole values |
-| `Gmu` and running-width `MZ`, `GamZ` | `SMvalGmu` | `SMEFTvalGmu` or `GmuInput<>` | Converts the Z pair and predicts the W mass and width |
+| `Gmu` and running-width `MZ`, `GamZ` | `SMvalGmu` | `SMEFTvalGmu` or `dr_smeft<>` | Converts the Z pair and predicts the W mass and width |
 | Already resolved pole values | `inval` | `SMEFTInput` | Stores the supplied parameters directly |
 
 Use the default storage size. An undersized `inval` passed to `SMval`,
@@ -130,16 +124,16 @@ parameter, Wilson or scale setter triggers recomputation. Incomplete
 inputs or solver failures invalidate the derived W values.
 
 **Construction from a supplied point requires a complete point.**
-`SMEFTvalGmu(parameters)` and `GmuInput<...>(parameters)` copy the input
+`SMEFTvalGmu(parameters)` and `dr_smeft<...>(parameters)` copy the input
 and try to resolve the mass immediately. The following requirements
 apply to the W calculation alone. Other observables can need additional
 parameters, including `GZc` for the scattering propagator.
 
 | W-mass calculation | Required inputs |
 |---|---|
-| `GmuInput<dr_SMLO>` | `al`, `Gmu`, `als`, `MZc` (or `MZ` and `GamZ`) and $\Lambda$ |
-| `GmuInput<dr_SMNLO>` | All LO inputs plus `MH`, `MT`, `MB` and `Delal` |
-| `GmuInput<dr_SMNNLO>`, `GmuInput<>` or `SMEFTvalGmu` | Same inputs as NLO |
+| `dr_smeft<dr_SMLO>` | `al`, `Gmu`, `als`, `MZc` (or `MZ` and `GamZ`) and $\Lambda$ |
+| `dr_smeft<dr_SMNLO>` | All LO inputs plus `MH`, `MT`, `MB` and `Delal` |
+| `dr_smeft<dr_SMNNLO>`, `dr_smeft<>` or `SMEFTvalGmu` | Same inputs as NLO |
 
 `als` enters the width even at LO. The solver uses the selected SM
 $\Delta r$ at the current mass, independently of the order selected for
@@ -273,7 +267,7 @@ $$
 M_0^2=M_Z^2\left[\frac12+\sqrt{\frac14-k}\right]=M_Z^2c_0^2.
 $$
 
-For `GmuInput<dr_SMLO>` the solver uses $\Delta r=0$ and evaluates
+For `dr_smeft<dr_SMLO>` the solver uses $\Delta r=0$ and evaluates
 $M_W^2=M_Z^2(c_0^2+\delta x_6)$ directly. At NLO and NNLO+ it evaluates
 $\Delta r$ at each iterate and returns $M_n$ once
 $|M_{n+1}^2-M_n^2|\leq10^{-4}\,\mathrm{GeV}^2$, with a limit of 1000
@@ -327,7 +321,7 @@ $$
 $R_{\rm NNLO}$ and $B_{\rm base}$ are `mat_SMNNLO::coeffR()` and
 `mat_SMNNLO::resoffZ()`. $B_6$ is `resoffZ6()`. For distinct species it
 equals the constant contact `coeff4f()`. For
-[electron Bhabha scattering](#smeft-bhabha-scattering) it also includes
+[elastic charged-lepton scattering](#smeft-bhabha-scattering) it also includes
 the direct t-channel Z shift.
 
 For `matsmeft<mat_SMaas>`, use the complete `mat_SMaas::coeffR()` as
@@ -385,12 +379,14 @@ complete amplitude requires t-channel W exchange, which is absent.
 
 `matsmeft` accepts $f_i\bar f_i\to f_j\bar f_j$ for distinct species with
 at least one lepton. Choose from charged leptons, neutrinos and $u,d,s,c,b$.
-Exclude a
-charged lepton paired with its same-generation neutrino in either direction.
+Exclude a charged lepton paired with its same-generation neutrino in either
+direction.
 With these restrictions, `matel` (`mat_SMNLO`), `mat_SMNNLO` and `mat_SMaas`
-cover 84 ordered species pairs. `mat_SMNNLO2` additionally excludes neutrinos
-and bottom on either side, but accepts $u,d,s,c$ annihilation into charged
-leptons. All selections retain their existing accuracy and kinematic limits.
+cover 84 ordered pairs of distinct species. `matel` and `mat_SMNNLO` also
+support the three [elastic charged-lepton channels](#smeft-bhabha-scattering).
+`mat_SMNNLO2` additionally excludes neutrinos and bottom on either side,
+but accepts $u,d,s,c$ annihilation into charged leptons. All selections
+retain their existing accuracy and kinematic limits.
 
 For example, construct a partonic $u\bar u\to\mu^+\mu^-$ amplitude from a
 fully initialized `SMEFTInput point`.
@@ -509,7 +505,7 @@ SM classes. Start from a filled `SMEFTInput parameters`.
 using namespace griffin;
 SMEFTInput zeroParameters(parameters);
 zeroParameters.clearWilsonCoefficients();
-GmuInput<dr_SMNNLO> fullInput(parameters), zeroInput(zeroParameters);
+dr_smeft<dr_SMNNLO> fullInput(parameters), zeroInput(zeroParameters);
 FA_smeft<FA_SMNNLO> fullFA(Fermion::ELE, fullInput);
 FA_smeft<FA_SMNNLO> zeroFA(Fermion::ELE, zeroInput);
 Cplx total = fullFA.result();
@@ -575,13 +571,17 @@ quarks are the incoming particles. The matrix calculation applies $1/\Lambda^2$.
 
 ### SM Bhabha scattering
 
-For $e^-e^+\to e^-e^+$, use `matel` or `mat_SMNNLO` and the same cross-section
-object. It evaluates `SCA,SCA` and `PSC,PSC` in addition to the four V/A
-channels.
+For $\ell^-\ell^+\to\ell^-\ell^+$ with $\ell=e,\mu,\tau$, use the same
+flavor for both matrix arguments and both form factors. Use `matel` for a
+tree-level background or `mat_SMNNLO` for an NLO background, including the
+t-channel corrections. `DifferentialCrossSection` evaluates `SCA,SCA` and
+`PSC,PSC` in addition to the four V/A channels. In this electron example,
+replace every `ELE` with `MUO` or `TAU` to change the lepton.
 
 ```cpp
 #include <core/tools.h>
 #include <sm/EWPOZ2.h>
+#include <sm/SMval.h>
 #include <sm/xscnnlo.h>
 
 using namespace griffin;
@@ -594,8 +594,9 @@ DifferentialCrossSection<mat_SMNNLO> bhabha(matrix,0.38937966e9);
 double dsigmaDcosThetaPb = bhabha.result();
 ```
 
-For massless external electrons and unpolarized beams, let $c=\cos\theta$,
-where $\theta$ runs from the incoming to the outgoing electron. The full square is
+For massless external leptons and unpolarized beams, let $c=\cos\theta$,
+where $\theta$ is the angle between the incoming and outgoing $\ell^-$.
+The full square is
 
 $$
 \begin{aligned}
@@ -611,7 +612,7 @@ The scalar/pseudoscalar terms have no mutual or V/A interference in this
 massless, unpolarized spin sum. The coefficients already contain the
 rearranged t-channel contributions, including those in the V/A channels.
 Do not add a separate t-channel square. The color factor is one, with no
-extra $1/2$ because the outgoing electron and positron are distinguishable.
+extra $1/2$ because the outgoing $\ell^-$ and $\ell^+$ are distinguishable.
 
 When supplying coefficients directly, fill all six entries.
 
@@ -637,10 +638,23 @@ The [SM scattering example](../examples/sm_xsc.cc) prints all six
 
 ### SMEFT Bhabha scattering
 
-Select `ELE,ELE` to include both s- and t-channel exchange automatically.
-Use `matsmeft<matel>` for tree level or `matsmeft<mat_SMNNLO>` for the
-default SM precision. The SMEFT terms are tree level in both cases.
-This tree-level example uses the same electron form factors on both legs.
+Both `matsmeft<matel>` and `matsmeft<mat_SMNNLO>` include s- and t-channel
+exchange for all three elastic charged-lepton channels. The first uses a
+tree-level SM background and the second uses an NLO SM background. Both
+use tree-level dimension-six corrections.
+
+Use the same flavor for the matrix and form factors. For generation $i$,
+the contacts use `Cll[iiii]`, `Cee[iiii]` and `Cle[iiii]`. The flavor-dependent
+Z vertex shifts use `Cphil1[ii]`, `Cphil3[ii]` and `Cphie[ii]`.
+
+| Matrix flavors | Generation $i$ | Contact indices | Vertex indices |
+|---|---:|---|---|
+| `ELE,ELE` | 1 | `1111` | `11` |
+| `MUO,MUO` | 2 | `2222` | `22` |
+| `TAU,TAU` | 3 | `3333` | `33` |
+
+This tree-level example uses electrons. To switch to muons or taus, change
+both `lepton` and `i` according to the table.
 
 ```cpp
 SMEFTval point;
@@ -650,11 +664,13 @@ point.set(GamW, 2.085);
 point.set(MZ, 91.1876);
 point.set(GamZ, 2.4952);
 point.setLambdaGeV(1000.0);
-point.set(Cle,1,1,1,1,0.020);  // local four-electron interaction
-point.set(Cphie,1,1,0.010);    // direct Zee vertex shift
-FA_smeft<FA_SMLO> fa(ELE,point);
-SW_smeft<SW_SMLO> sw(ELE,point);
-matsmeft<matel> matrix(ELE,ELE,VEC,VEC,fa,fa,sw,sw,120.0*120.0,0.2,point);
+const Fermion lepton = ELE;
+const int i = 1;
+point.set(Cle,i,i,i,i,0.020);
+point.set(Cphie,i,i,0.010);
+FA_smeft<FA_SMLO> fa(lepton,point);
+SW_smeft<SW_SMLO> sw(lepton,point);
+matsmeft<matel> matrix(lepton,lepton,VEC,VEC,fa,fa,sw,sw,120.0*120.0,0.2,point);
 DifferentialCrossSection<decltype(matrix)> sigma(matrix,0.38937966e9);
 double dsigmaDcosThetaPb = sigma.result();
 ```
@@ -671,7 +687,7 @@ For the selected current, `matrix.coeff4f()` gives the constant contact.
 `matrix.resoffZ6() - matrix.coeff4f()` isolates the direct t-channel Z
 shift. The supplied FA and SW already include the s-channel shift.
 `matrix.result()` includes all three effects. See the
-[Bhabha matching equations](SMEFT_IMPLEMENTATION.md#electron-bhabha-matching)
+[Bhabha matching equations](SMEFT_IMPLEMENTATION.md#charged-lepton-bhabha-matching)
 for the current projections.
 
 ## SM accuracy and public class names
@@ -680,7 +696,7 @@ The public template parameters select independent SM ingredients.
 
 | Object | SM choices |
 |---|---|
-| `GmuInput<SMDeltaR>` | `dr_SMLO`, `dr_SMNLO`, `dr_SMNNLO` (default) |
+| `dr_smeft<SMDeltaR>` | `dr_SMLO`, `dr_SMNLO`, `dr_SMNNLO` (default) |
 | `FA_smeft<SMFA>` | `FA_SMLO`, `FA_SMNLO`, `FA_SMNNLO` (default) |
 | `SW_smeft<SMSW>` | `SW_SMLO`, `SW_SMNLO`, `SW_SMNNLO` (default) |
 | `FV_smeft<SMFV>` | `FV_SMLO`, `FV_SMNLO`, `FV_SMNNLO` (default), with matching FA/SW |
@@ -771,8 +787,9 @@ amplitude converter for finiteness yourself.
   It calculates the W mass in the $G_\mu$ scheme without exposing a
   separate finite SMEFT $\Delta r$ observable.
 - **Channels.** Follow the [partonic restrictions](#partonic-neutral-current-amplitudes).
-  Only [electron Bhabha scattering](#smeft-bhabha-scattering) supports
-  identical species and SS/PP in SMEFT. `mat_SMaas` and `mat_SMNNLO2`
+  SMEFT supports identical species and SS/PP only for
+  [elastic charged-lepton scattering](#smeft-bhabha-scattering)
+  with `matel` or `mat_SMNNLO`. `mat_SMaas` and `mat_SMNNLO2`
   exclude identical species. `mat_SMNNLO2` additionally excludes bottom
   quarks and neutrinos in the full amplitude and off-resonance background.
   Its inherited `coeffS()` omits those additional sectors.

@@ -2,7 +2,7 @@
 File: SMEFT_IMPLEMENTATION.md
 Purpose: Document Wilson-coefficient conventions, matching and the finite SMEFT calculation.
 Authors: Jackson Wallace and Lisong Chen
-Last updated: 2026-12-13
+Last updated: 2026-12-15
 -->
 
 # SMEFT implementation and input conventions
@@ -10,8 +10,8 @@ Last updated: 2026-12-13
 GRIFFIN evaluates one set of Wilson coefficients at a time. The input
 object determines the W mass. The form factors use that mass to shift the
 Z pole residue. The matrix element adds local four-fermion terms and, for
-[electron Bhabha scattering](#electron-bhabha-matching), a crossed Z
-vertex correction. The cross section uses the full squared amplitude.
+[same-flavor charged-lepton scattering](#charged-lepton-bhabha-matching),
+a crossed Z vertex correction. The cross section uses the full squared amplitude.
 
 Use `<SMEFT.h>` and the `griffin` namespace for the public workflow.
 The [user guide](USER_GUIDE.md) contains worked examples. The defaults
@@ -19,7 +19,7 @@ for each independent choice are
 
 | Quantity | SMEFT class | Default SM calculation |
 |---|---|---|
-| W mass from $G_\mu$ | `SMEFTvalGmu` or `GmuInput<>` | `dr_SMNNLO` |
+| W mass from $G_\mu$ | `SMEFTvalGmu` or `dr_smeft<>` | `dr_SMNNLO` |
 | Axial form factor | `FA_smeft<>` | `FA_SMNNLO` |
 | Effective weak mixing angle | `SW_smeft<>` | `SW_SMNNLO` |
 | Vector form factor | `FV_smeft<>` | `FV_SMNNLO` |
@@ -141,7 +141,7 @@ data you have.
 |---|---|
 | `SMEFTInput` | Supply pole parameters directly. Copying a populated `SMval` takes a snapshot. Later changes to running-width slots leave the pole values unchanged. |
 | [`SMEFTval`](../include/smeft/SMEFTval.h) | Supply both running-width pairs. Each setter recomputes the pole values. An incomplete pair leaves the corresponding pole slots undefined. |
-| [`SMEFTvalGmu` or `GmuInput<SMDeltaR>`](../include/smeft/SMEFTvalG.h) | Supply $G_\mu$ and Z inputs. A running-width Z pair takes precedence. If either member is supplied, supply both. Otherwise provide pole Z inputs. The solver determines the W mass and width. |
+| [`SMEFTvalGmu` or `dr_smeft<SMDeltaR>`](../include/smeft/SMEFTvalG.h) | Supply $G_\mu$ and Z inputs. A running-width Z pair takes precedence. If either member is supplied, supply both. Otherwise provide pole Z inputs. The solver determines the W mass and width. |
 
 For a running-width pair $(m,\gamma)$ the conversion is
 
@@ -174,7 +174,7 @@ $$
 +\frac{c_0^2}{2s_0^2}C_{\phi D}+\Delta_\mu\right).
 $$
 
-For `GmuInput<dr_SMLO>` the solution is
+For `dr_smeft<dr_SMLO>` the solution is
 $M_W^2=M_Z^2(c_0^2+\delta x_6)$. At higher orders the iteration starts at
 $M_0^2=M_Z^2c_0^2$ and keeps the additive term **outside** the square root.
 
@@ -184,7 +184,7 @@ M_{n+1}^2=M_Z^2\left[\frac12+
 +\delta x_6\right].
 $$
 
-`GmuInput<dr_SMNLO>` selects one loop. `GmuInput<>` and `SMEFTvalGmu`
+`dr_smeft<dr_SMNLO>` selects one loop. `dr_smeft<>` and `SMEFTvalGmu`
 select `dr_SMNNLO`. These choices are independent of the form factors
 and matrix class. The solver keeps the last evaluated $M_n$ once
 $\lvert M_{n+1}^2-M_n^2\rvert\leq 10^{-4}\,\mathrm{GeV}^2$. It rejects
@@ -355,11 +355,24 @@ $$
 The first current labels the initial state. For distinct species the full
 `resoffZ6()` correction equals the local `coeff4f()`.
 
-## Electron Bhabha matching
+## Charged-lepton Bhabha matching
 
-For `ELE,ELE`, `matsmeft<matel>` and `matsmeft<mat_SMNNLO>` implement
-the six currents for massless $e^-(p_1)e^+(p_2)\to e^-(p_3)e^+(p_4)$.
-Measure $\theta$ from the incoming to the outgoing electron. The invariants are
+`matsmeft<matel>` and `matsmeft<mat_SMNNLO>` implement all six currents
+for massless $\ell_i^-(p_1)\ell_i^+(p_2)\to\ell_i^-(p_3)\ell_i^+(p_4)$.
+Choose the same charged lepton for both pairs and their form factors.
+The generation $i$ fixes the direct vertex and contact indices.
+
+| Lepton | Initial, final | $i$ | Contact indices | Vertex indices |
+|---|---|---:|---|---|
+| $e$ | `ELE,ELE` | 1 | `1111` | `11` |
+| $\mu$ | `MUO,MUO` | 2 | `2222` | `22` |
+| $\tau$ | `TAU,TAU` | 3 | `3333` | `33` |
+
+The [muon-decay input](#finite-w-mass-from-muon-decay) always uses the
+electron and muon generations.
+
+Measure $\theta$ from the incoming to the outgoing negative lepton.
+The invariants are
 
 $$
 s=(p_1+p_2)^2,\qquad t=(p_1-p_3)^2=-\frac{s}{2}(1-\cos\theta).
@@ -371,8 +384,8 @@ an angular cut.
 
 ### Tree amplitudes and current convention
 
-For an electron, $T=-1/2$ and $Q=-1$. The [tree couplings](#direct-z-fermion-shifts)
-therefore reduce to
+All three charged leptons have $T=-1/2$ and $Q=-1$. The
+[tree couplings](#direct-z-fermion-shifts) therefore reduce to
 
 $$
 v_0=\frac{e(4s_W^2-1)}{4s_Wc_W},\qquad
@@ -411,7 +424,7 @@ current. Use the following array order for
 | 4 | SS | `setform(SCA, SCA)` |
 | 5 | PP | `setform(PSC, PSC)` |
 
-### Four-electron contact and crossed Z exchange
+### Four-lepton contact and crossed Z exchange
 
 The [SMEFT matrix](../include/smeft/xsc_smeft.h) evaluates its parent
 `SMMatrix::result()` at the same resolved masses and with the supplied
@@ -422,47 +435,47 @@ exactly two terms to that result for each current pair $XY$.
 $$
 \begin{aligned}
 \mathcal M_{XY}&=\mathcal M^{\mathrm{parent}}_{XY}+B_{6,XY},\\
-B_{6,XY}&=\mathcal M^{4e}_{XY}+\delta\mathcal M^{t,Z}_{XY}.
+B_{6,XY}&=\mathcal M^{4\ell}_{XY}+\delta\mathcal M^{t,Z}_{XY}.
 \end{aligned}
 $$
 
-For an electron, the [vertex formulas](#direct-z-fermion-shifts) give
+For $\ell_i$, the [vertex formulas](#direct-z-fermion-shifts) give
 
 $$
 \begin{aligned}
-H_L^e &= C_{\phi l,11}^{(1)}+C_{\phi l,11}^{(3)}
+H_L^{\ell_i} &= C_{\phi l,ii}^{(1)}+C_{\phi l,ii}^{(3)}
 +\frac{C_{\phi D}}{4s_W^2}+\frac{c_W}{s_W}C_{\phi WB},\\
-H_R^e &= C_{\phi e,11}+\frac12 C_{\phi D},\\
-\delta v &= -\frac{ev^2}{4s_Wc_W\Lambda^2}(H_L^e+H_R^e),\\
-\delta a &= -\frac{ev^2}{4s_Wc_W\Lambda^2}(H_L^e-H_R^e).
+H_R^{\ell_i} &= C_{\phi e,ii}+\frac12 C_{\phi D},\\
+\delta v &= -\frac{ev^2}{4s_Wc_W\Lambda^2}(H_L^{\ell_i}+H_R^{\ell_i}),\\
+\delta a &= -\frac{ev^2}{4s_Wc_W\Lambda^2}(H_L^{\ell_i}-H_R^{\ell_i}).
 \end{aligned}
 $$
 
-The contact terms use the four-electron coefficients $C_{ll}^{1111}$,
-$C_{ee}^{1111}$ and $C_{le}^{1111}$, stored as `Cll[1111]`, `Cee[1111]`
-and `Cle[1111]`, respectively. The t-channel correction comes from varying
-one Z vertex at a time using $\delta v$ and $\delta a$ from
-`directZShift(ELE, point, point)`. The photon term is unchanged.
+The contact terms use `Cll`, `Cee` and `Cle` at the single index tuple
+$(i,i,i,i)$. The t-channel correction comes from varying one Z vertex
+at a time using $\delta v$ and $\delta a$ from
+`directZShift(lepton, point, point)`, where `lepton` is `ELE`, `MUO` or
+`TAU`. The photon term is unchanged.
 
 Add the two entries in each row to obtain `resoffZ6()` for that current
 pair. Both columns include their full normalization.
 
-| Currents | Contact $\mathcal M^{4e}$ from `coeff4f()` | t-channel Z shift $\delta\mathcal M^{t,Z}$ |
+| Currents | Contact $\mathcal M^{4\ell}$ from `coeff4f()` | t-channel Z shift $\delta\mathcal M^{t,Z}$ |
 |---|---|---|
-| VV | $\dfrac{C_{ll}^{1111}+C_{ee}^{1111}+\tfrac12 C_{le}^{1111}}{\Lambda^2}$ | $\dfrac{v_0\,\delta v+a_0\,\delta a}{t-M_Z^2}$ |
-| AV, VA | $\dfrac{C_{ll}^{1111}-C_{ee}^{1111}}{\Lambda^2}$ | $\dfrac{a_0\,\delta v+v_0\,\delta a}{t-M_Z^2}$ |
-| AA | $\dfrac{C_{ll}^{1111}+C_{ee}^{1111}-\tfrac12 C_{le}^{1111}}{\Lambda^2}$ | $\dfrac{v_0\,\delta v+a_0\,\delta a}{t-M_Z^2}$ |
-| SS, PP | $\dfrac{C_{le}^{1111}}{\Lambda^2}$ | $\dfrac{2(v_0\,\delta v-a_0\,\delta a)}{t-M_Z^2}$ |
+| VV | $\dfrac{C_{ll}^{iiii}+C_{ee}^{iiii}+\tfrac12 C_{le}^{iiii}}{\Lambda^2}$ | $\dfrac{v_0\,\delta v+a_0\,\delta a}{t-M_Z^2}$ |
+| AV, VA | $\dfrac{C_{ll}^{iiii}-C_{ee}^{iiii}}{\Lambda^2}$ | $\dfrac{a_0\,\delta v+v_0\,\delta a}{t-M_Z^2}$ |
+| AA | $\dfrac{C_{ll}^{iiii}+C_{ee}^{iiii}-\tfrac12 C_{le}^{iiii}}{\Lambda^2}$ | $\dfrac{v_0\,\delta v+a_0\,\delta a}{t-M_Z^2}$ |
+| SS, PP | $\dfrac{C_{le}^{iiii}}{\Lambda^2}$ | $\dfrac{2(v_0\,\delta v-a_0\,\delta a)}{t-M_Z^2}$ |
 
-The contact terms include both direct and exchanged contractions. For
-`Cee[1111]`, the two assignments of identical bilinears and the sum of
-direct and exchanged contractions give $4C_{ee}^{1111}/\Lambda^2$
+The contact terms include both direct and exchanged contractions.
+For `Cee[iiii]`, the two assignments of identical bilinears and the sum of
+direct and exchanged contractions give $4C_{ee}^{iiii}/\Lambda^2$
 multiplying the right-handed current product. The two chiral projectors
-supply a factor of $1/4$. This leaves $+C_{ee}^{1111}/\Lambda^2$ in
-VV and AA and $-C_{ee}^{1111}/\Lambda^2$ in AV and VA.
+supply a factor of $1/4$. This leaves $+C_{ee}^{iiii}/\Lambda^2$ in
+VV and AA and $-C_{ee}^{iiii}/\Lambda^2$ in AV and VA.
 
-The direct `Cle[1111]` terms have opposite signs in VV and AA. The
-crossed terms give the same stored coefficient $+C_{le}^{1111}/\Lambda^2$
+The direct `Cle[iiii]` terms have opposite signs in VV and AA. The
+crossed terms give the same stored coefficient $+C_{le}^{iiii}/\Lambda^2$
 in SS and PP. To reconstruct the spinor amplitude, use
 $V=\gamma^\mu$, $A=\gamma^\mu\gamma^5$, $S=1$, $P=\gamma^5$ in the
 initial and final bilinears. With Lorentz contractions implicit, the
@@ -526,14 +539,14 @@ but require t-channel W exchange for a complete amplitude.
 
 | SM matrix selection | SM content | Channels in `matsmeft::result()` |
 |---|---|---|
-| `matel` (also `mat_SMNLO`) | Supplied pole form factors and tree background | 84 distinct pairs and electron Bhabha |
-| `mat_SMNNLO` (default) | NNLO pole and NLO background | 84 distinct pairs and electron Bhabha |
+| `matel` (also `mat_SMNLO`) | Supplied pole form factors and tree background | 84 distinct pairs and 3 same-flavor charged-lepton channels |
+| `mat_SMNNLO` (default) | NNLO pole and NLO background | 84 distinct pairs and 3 same-flavor charged-lepton channels |
 | `mat_SMaas` | Additional mixed electroweak–QCD terms | 84 distinct pairs |
 | `mat_SMNNLO2` | Additional fermionic two-loop terms | 30 distinct pairs of charged leptons or a charged lepton and $u,d,s,c$ in either order |
 
-All distinct pairs use VV, AV, VA and AA. Electron Bhabha also uses SS
-and PP. Other identical species, four-quark processes, external top quarks
-and flavor-changing external currents are unsupported. The partonic
+All distinct pairs use VV, AV, VA and AA. The three same-flavor charged-lepton
+channels also use SS and PP. Other identical species, four-quark processes,
+external top quarks and flavor-changing external currents are unsupported. The partonic
 [usage example](USER_GUIDE.md#partonic-neutral-current-amplitudes) shows
 the distinction between matrix elements and normalized rates.
 
