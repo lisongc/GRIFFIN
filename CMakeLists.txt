@@ -4,7 +4,7 @@
 # Last updated: 2026-12-15
 
 cmake_minimum_required(VERSION 3.20)
-project(griffin VERSION 1.2.2 LANGUAGES CXX)
+project(griffin VERSION 1.2 LANGUAGES CXX)
 
 add_library(griffin STATIC
   src/core/classes.cc src/core/tools.cc
