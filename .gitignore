@@ -26,9 +26,11 @@
 # Locally compiled example executables
 /sm_ewpo
 /smeft_ewpo
+/smeft_input
 /sm_xsc
 /smeft_xsc
 /examples/sm_ewpo
 /examples/smeft_ewpo
+/examples/smeft_input
 /examples/sm_xsc
 /examples/smeft_xsc

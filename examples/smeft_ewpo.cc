@@ -36,7 +36,8 @@ int main()
   eft.set(Cphie,  1,1, -0.004);
 
   // Muon decay also enters the Gmu prediction of MW. Here 1 = e and 2 = mu.
-  // The combination is Cphil3[11] + Cphil3[22] - Cll[1221]/2.
+  // The combination is Cphil3[11] + Cphil3[22] - (Cll[1221]+Cll[2112])/2.
+  // Here Cll[2112] defaults to zero. Setting both entries to 0.004 is equivalent.
   eft.set(Cphil3, 2,2, 0.006);
   eft.set(Cll, 1,2, 2,1, 0.008);
 

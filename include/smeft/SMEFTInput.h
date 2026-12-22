@@ -3,7 +3,7 @@
   Purpose: Declare typed Wilson-coefficient inputs, scale conventions and their
            private storage and particle-to-generation lookup.
   Authors: Jackson Wallace and Lisong Chen
-  Last updated: 2026-12-11
+  Last updated: 2026-12-22
 */
 
 /*
@@ -69,9 +69,8 @@ struct ChiralWilsonCoefficients;
 /*
   Scheme-independent SMEFT input container.
 
-  All 3x3 and 3^4 flavor labels are accepted. Operator-identical Cll/Cee
-  permutations share one coefficient; setters replace rather than accumulate.
-  No extra flavor-symmetry or Hermiticity assumptions are imposed.
+  All 3x3 and 3^4 flavor labels are accepted. Ordinary set() stores ordered
+  entries. setIndependent() and getIndependent() work with operator totals.
 */
 class SMEFTInput : public inval {
 public:
@@ -109,14 +108,10 @@ public:
   double get(Wilson2 coefficient, Generation i, Generation j) const;
 
   // For (bar psi_p ... psi_r)(bar chi_s ... chi_t), p,r label the first
-  // bilinear and s,t the second. Exact aliases use one total coefficient:
-  // - Cll[p,r,s,t] = Cll[s,t,p,r] by exchange of identical currents.
-  //   Cll[1,1,2,2] and Cll[1,2,2,1] remain independent weak contractions.
-  // - Cee additionally identifies [p,t,s,r] and [s,r,p,t] by the chiral
-  //   Fierz identity. This applies to every generation combination.
-  // - Ceq[p,r,s,t] is Cqe[s,t,p,r], with Qqe = (bar q q)(bar e e).
-  // Aliases overwrite, including zero. Importers must first sum any raw
-  // redundant contributions; see docs/SMEFT_IMPLEMENTATION.md.
+  // bilinear and s,t the second. set() replaces the specified entry, and
+  // get() returns that entry. Matching sums the contributing permutations
+  // of Cll and Cee. No flavor symmetry or Hermiticity is imposed by set().
+  // Ceq[p,r,s,t] remains an alternative spelling of Cqe[s,t,p,r].
   // Generation labels follow the same 1, 2, 3 convention as Wilson2.
   void set(Wilson4 coefficient, int p, int r, int s, int t, double value);
   double get(Wilson4 coefficient, int p, int r, int s, int t) const;
@@ -124,6 +119,20 @@ public:
            Generation s, Generation t, double value);
   double get(Wilson4 coefficient, Generation p, Generation r,
              Generation s, Generation t) const;
+
+  // Replace one independent real coefficient. Split the total equally over
+  // distinct labels of the same operator and fill its Hermitian conjugate
+  // with the same normalization. Cll[1122] and Cll[1221] stay independent.
+  // getIndependent() sums the current entries for the requested operator
+  // only. A distinct Hermitian conjugate has its own total. get() continues
+  // to read one entry. See docs/SMEFT_IMPLEMENTATION.md.
+  void setIndependent(Wilson4 coefficient, int p, int r, int s, int t,
+                      double total);
+  double getIndependent(Wilson4 coefficient, int p, int r, int s, int t) const;
+  void setIndependent(Wilson4 coefficient, Generation p, Generation r,
+                      Generation s, Generation t, double total);
+  double getIndependent(Wilson4 coefficient, Generation p, Generation r,
+                        Generation s, Generation t) const;
 
   // Reset every Wilson coefficient to zero without changing Lambda.
   void clearWilsonCoefficients();
@@ -165,9 +174,10 @@ private:
 
   static size_t generationIndex(Generation generation);
   static size_t matrixIndex(Generation i, Generation j);
-  // Return the tensor slot and canonical flavor offset, including Ceq/Cqe.
+  // Return the tensor slot and ordered flavor offset, including Ceq/Cqe.
   static pair<size_t,size_t> tensorIndices(Wilson4 coefficient,
       Generation p, Generation r, Generation s, Generation t);
+  struct OperatorSlots;
 
   // lambdaIsSet_ distinguishes an omitted scale from any numerical value.
   double lambdaGeV_;

@@ -81,10 +81,11 @@ void SMEFTvalGmu::compute()
   const double sw02 = 0.5-root;
   const double epsilon = inverseLambdaSquaredGeV()/(sqrt(2.0)*gmu);
   const Generation first = Generation::first, second = Generation::second;
-  // Cll(1221) and Cll(2112) alias one total coefficient; count it only once.
+  // Both orderings of the exchanged doublet currents enter muon decay.
   const double muonDecayShift = get(Wilson2::Cphil3,first,first)
       + get(Wilson2::Cphil3,second,second)
-      - 0.5*get(Wilson4::Cll,first,second,second,first);
+      - 0.5*(get(Wilson4::Cll,first,second,second,first)
+             + get(Wilson4::Cll,second,first,first,second));
   const double bracket = 2.0*sqrt(cw02/sw02)*get(SMEFTPar::CphiWB)
       + cw02/(2.0*sw02)*get(SMEFTPar::CphiD) + muonDecayShift;
   const double matching = epsilon*bracket;

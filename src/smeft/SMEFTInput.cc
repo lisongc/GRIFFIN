@@ -1,9 +1,9 @@
 /*
   File: SMEFTInput.cc
-  Purpose: Implement coefficient storage, validation, equivalent-label handling
+  Purpose: Implement coefficient storage, validation, Ceq/Cqe translation
            and the private particle-to-generation lookup.
   Authors: Jackson Wallace and Lisong Chen
-  Last updated: 2026-12-13
+  Last updated: 2026-12-22
 */
 
 /* SMEFTInput.cc: scheme-independent SMEFT input parameters */
@@ -11,7 +11,6 @@
 #include "smeft/SMEFTInput.h"
 #include "core/classes.h"
 
-#include <algorithm>
 #include <cmath>
 #include <stdexcept>
 
@@ -130,27 +129,11 @@ pair<size_t,size_t> SMEFTInput::tensorIndices(Wilson4 coefficient,
 {
   const size_t pi = generationIndex(p), ri = generationIndex(r),
                si = generationIndex(s), ti = generationIndex(t);
-  const size_t direct = tensorOffset(pi,ri,si,ti);
-  const size_t reverse = tensorOffset(si,ti,pi,ri);
-  size_t flavor = direct;
-  switch(coefficient)
-  {
-    case Cll:
-      // Exchange currents, but retain the independent weak contractions.
-      flavor = min(direct,reverse);
-      break;
-    case Cee:
-      flavor = min({direct,reverse,tensorOffset(pi,ti,si,ri),
-                    tensorOffset(si,ri,pi,ti)});
-      break;
-    case Ceq:
-      coefficient = Cqe;
-      flavor = reverse;
-      break;
-    default:
-      break;
-  }
-  return {static_cast<size_t>(coefficient), flavor};
+  // Ceq is an alternative name for Cqe with the two currents reversed.
+  // Keep each ordered Cll and Cee entry separate until matching.
+  if(coefficient == Ceq)
+    return {static_cast<size_t>(Cqe), tensorOffset(si,ti,pi,ri)};
+  return {static_cast<size_t>(coefficient), tensorOffset(pi,ri,si,ti)};
 }
 
 void SMEFTInput::set(SMEFTPar coefficient, double value)
@@ -214,6 +197,80 @@ double SMEFTInput::get(Wilson4 coefficient, Generation p, Generation r,
 {
   const auto indices = tensorIndices(coefficient,p,r,s,t);
   return tensorCoefficients_.at(indices.first)[indices.second];
+}
+
+void SMEFTInput::setIndependent(Wilson4 coefficient, int p, int r, int s, int t,
+                                double total)
+{
+  setIndependent(coefficient,static_cast<Generation>(p),static_cast<Generation>(r),
+                 static_cast<Generation>(s),static_cast<Generation>(t),total);
+}
+
+double SMEFTInput::getIndependent(Wilson4 coefficient, int p, int r, int s, int t) const
+{
+  return getIndependent(coefficient,static_cast<Generation>(p),static_cast<Generation>(r),
+                        static_cast<Generation>(s),static_cast<Generation>(t));
+}
+
+// Both independent accessors use the same distinct orderings. Keep conjugate
+// slots separate because only a write needs to update the partner operator.
+struct SMEFTInput::OperatorSlots {
+  struct Entry { size_t slot, conjugate; };
+  size_t tensor;
+  array<Entry,4> entries;
+  size_t count = 0;
+
+  OperatorSlots(Wilson4 coefficient, Generation p, Generation r,
+                Generation s, Generation t)
+    : tensor(tensorIndices(coefficient,p,r,s,t).first)
+  {
+    const auto add = [&](Generation a, Generation b, Generation c, Generation d) {
+      const size_t slot = tensorIndices(coefficient,a,b,c,d).second;
+      for(size_t n = 0; n < count; ++n)
+        if(entries[n].slot == slot) return;
+      entries[count++] = {slot,tensorIndices(coefficient,b,a,d,c).second};
+    };
+    add(p,r,s,t);
+    if(coefficient == Cll || coefficient == Cee)
+      add(s,t,p,r);
+    // Applying these Fierz permutations to Cll would mix independent
+    // weak-doublet contractions.
+    if(coefficient == Cee)
+    {
+      add(p,t,s,r);
+      add(s,r,p,t);
+    }
+  }
+};
+
+void SMEFTInput::setIndependent(Wilson4 coefficient, Generation p, Generation r,
+                                Generation s, Generation t, double total)
+{
+  const OperatorSlots group(coefficient,p,r,s,t);
+  Tensor4& tensor = tensorCoefficients_.at(group.tensor);
+
+  // A distinct Hermitian conjugate receives the full real coefficient too.
+  // For a self-adjoint operator the same slots are simply overwritten.
+  const double share = total/group.count;
+  for(size_t n = 0; n < group.count; ++n)
+  {
+    tensor[group.entries[n].slot] = share;
+    tensor[group.entries[n].conjugate] = share;
+  }
+  compute();
+}
+
+double SMEFTInput::getIndependent(Wilson4 coefficient, Generation p, Generation r,
+                                  Generation s, Generation t) const
+{
+  const OperatorSlots group(coefficient,p,r,s,t);
+  const Tensor4& tensor = tensorCoefficients_.at(group.tensor);
+  // Sum each current-exchange pair first, as in the contact calculation.
+  // Equivalent Cee labels then give the same result even for unequal inputs.
+  array<double,4> values{};
+  for(size_t n = 0; n < group.count; ++n)
+    values[n] = tensor[group.entries[n].slot];
+  return (values[0]+values[1])+(values[2]+values[3]);
 }
 
 void SMEFTInput::clearWilsonCoefficients()

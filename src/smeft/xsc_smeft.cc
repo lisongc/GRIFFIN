@@ -3,7 +3,7 @@
   Purpose: Compute the local four-fermion coefficient and the direct
            t-channel Z correction shared by the SMEFT matrices.
   Authors: Jackson Wallace and Lisong Chen
-  Last updated: 2026-12-15
+  Last updated: 2026-12-21
 */
 
 #include "smeft/xsc_smeft.h"
@@ -69,23 +69,30 @@ Cplx coeff4f(Fermion it, Fermion ot, Current iff, Current off,
   const Generation j = final.generation;
   double gLL = 0.0, gLR = 0.0, gRL = 0.0, gRR = 0.0;
 
+  // Sum both current orderings. For a charged lepton and its own neutrino
+  // the two terms count the two components of Qll[iiii].
+  const auto direct = [&](Wilson4 op) {
+    return input.get(op,i,i,j,j)+input.get(op,j,j,i,i);
+  };
+  // Two charged-lepton pairs or two neutrino pairs of distinct generations
+  // also receive the exchanged contraction after Fierz rearrangement.
+  const auto directAndExchanged = [&](Wilson4 op) {
+    return direct(op)+(input.get(op,i,j,j,i)+input.get(op,j,i,i,j));
+  };
+
   switch(initial.category)
   {
     case Category::chargedLepton:
       switch(final.category)
       {
         case Category::chargedLepton:
-          // Distinct charged leptons: the two Cll contractions are independent.
-          // Each getter is a canonical total strength; do not add its aliases.
-          gLL = input.get(Cll,i,i,j,j)+input.get(Cll,i,j,j,i);
+          gLL = directAndExchanged(Cll);
           gLR = input.get(Cle,i,i,j,j);
           gRL = input.get(Cle,j,j,i,i);
-          gRR = input.get(Cee,i,i,j,j);
+          gRR = directAndExchanged(Cee);
           break;
         case Category::neutrino:
-          // Charged lepton -> neutrino. Qll[iiii] has two such components;
-          // for different generations only the direct Cll contraction enters.
-          gLL = (i == j ? 2.0 : 1.0)*input.get(Cll,i,i,j,j);
+          gLL = direct(Cll);
           gRL = input.get(Cle,j,j,i,i);
           break;
         case Category::upQuark:
@@ -110,13 +117,11 @@ Cplx coeff4f(Fermion it, Fermion ot, Current iff, Current off,
       switch(final.category)
       {
         case Category::chargedLepton:
-          // Neutrino -> charged lepton, including the same-generation factor two.
-          gLL = (i == j ? 2.0 : 1.0)*input.get(Cll,j,j,i,i);
+          gLL = direct(Cll);
           gLR = input.get(Cle,i,i,j,j);
           break;
         case Category::neutrino:
-          // Distinct neutrinos: both doublet contractions contribute.
-          gLL = input.get(Cll,i,i,j,j)+input.get(Cll,i,j,j,i);
+          gLL = directAndExchanged(Cll);
           break;
         case Category::upQuark:
           // Neutrino -> up quark.

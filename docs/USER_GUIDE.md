@@ -2,7 +2,7 @@
 File: USER_GUIDE.md
 Purpose: Explain inputs, observables and usage of the SM and SMEFT calculations.
 Authors (merged-version documentation): Jackson Wallace and Lisong Chen
-Last updated: 2026-12-15
+Last updated: 2026-12-22
 -->
 
 # GRIFFIN user guide
@@ -25,20 +25,36 @@ The explicit SMEFT corrections are tree-level dimension-six terms. See the
 [exact prescription](#exact-prescription) for the equations and the
 [implementation notes](SMEFT_IMPLEMENTATION.md) for operator matching.
 
-## Build the examples
+## Build the library
 
-With CMake 3.20 or later and a C++11 compiler, start at the repository root.
+With CMake 3.20 or later and a C++11 compiler, build `libgriffin.a`
+in the repository root.
 
-```bash
-cd examples
+```sh
 cmake .
 cmake --build .
 ```
+
+## Build the examples
+
+From the repository root, build the examples and run `smeft_input`.
+
+```sh
+cd examples
+cmake .
+cmake --build .
+./smeft_input
+```
+
+The examples build the library automatically if the root `libgriffin.a`
+is missing. If it exists, the examples reuse it. After changing library
+sources or headers, run `cmake --build .` in the root first.
 
 | Example | What to look for |
 |---|---|
 | [sm_ewpo.cc](../examples/sm_ewpo.cc) | SM $\Delta r$, electron form factors, 11 partial Z widths and their total |
 | [smeft_ewpo.cc](../examples/smeft_ewpo.cc) | [SM and SMEFT form factors](#selecting-sm-form-factors) with supplied and predicted W masses |
+| [smeft_input.cc](../examples/smeft_input.cc) | [Contact inputs](#contact-inputs) using independent `Cll` and `Cee` totals or ordered tensor entries |
 | [sm_xsc.cc](../examples/sm_xsc.cc) | Muon pairs, [Bhabha scattering](#sm-bhabha-scattering) and partonic Drell–Yan |
 | [smeft_xsc.cc](../examples/smeft_xsc.cc) | Bottom pairs, [SMEFT Bhabha scattering](#smeft-bhabha-scattering) and [quark beams](#partonic-neutral-current-amplitudes) at several SM orders |
 
@@ -112,9 +128,9 @@ are typed constants. Both forms work with either setter or getter.
 `SMEFTPar` takes no flavor indices, `Wilson2` takes two and `Wilson4`
 takes four. The coefficient value comes last. Use generation indices
 `1`, `2`, `3` or the corresponding labels `Generation::first`,
-`Generation::second`, `Generation::third`. The library stores Wilson
-values as supplied, including negative values. Check that they are finite.
-For equivalent operator labels, see [contact inputs](#contact-inputs).
+`Generation::second`, `Generation::third`. Supply finite values.
+For `Wilson4`, use `set` and `get` for a tensor entry or `setIndependent`
+and `getIndependent` for a total per operator. See [contact inputs](#contact-inputs).
 
 ### Predicting the W mass
 
@@ -207,7 +223,8 @@ nonzero dimensionless coefficients at $\Lambda=1000$ GeV.
 | Electron currents | `Cphil1[11] = 0.002`, `Cphil3[11] = 0.003`, `Cphie[11] = -0.004` |
 | Additional muon-decay terms | `Cphil3[22] = 0.006`, `Cll[1221] = 0.008` |
 
-The muon-decay combination is `Cphil3[11] + Cphil3[22] - Cll[1221]/2`.
+The example leaves `Cll[2112]` at zero, so the muon-decay combination is
+$\Delta_\mu=0.003+0.006-(0.008+0)/2=0.005$.
 The program first varies the SM order of $\Delta r$ to show its effect
 on the W mass. It then compares form factors at a supplied W mass and at
 a $G_\mu$-derived mass. In the latter comparison each theory uses its own
@@ -239,10 +256,10 @@ $$
 
 $$
 \Delta_\mu=C_{\phi l,11}^{(3)}+C_{\phi l,22}^{(3)}
--\frac12C_{ll}^{1221},
+-\frac12\left(C_{ll}^{1221}+C_{ll}^{2112}\right).
 $$
 
-The labels $1221$ and $2112$ denote the same coefficient. Count it once.
+The solver adds the two independently stored entries $1221$ and $2112$.
 
 $$
 \delta x_6=-\frac{k}{2\sqrt{1/4-k}}
@@ -343,19 +360,49 @@ higher-order SMEFT expansion.
 
 ## Contact inputs
 
-For $e^+e^-\to\mu^+\mu^-$, the canonical-strength convention gives
+Use `setIndependent(coefficient, p, r, s, t, total)` when fitting one
+real coefficient per four-fermion operator. It accepts a `Wilson4` and
+four `int` or four `Generation` indices. To supply a full tensor, use
+`set` for each ordered entry. These two inputs give identical tensors.
+
+```cpp
+SMEFTInput fit, tensor;
+fit.setLambdaGeV(1000.0);
+tensor.setLambdaGeV(1000.0);
+fit.setIndependent(Cll, 1, 2, 2, 1, 0.008);
+tensor.set(Cll, 1, 2, 2, 1, 0.004);
+tensor.set(Cll, 2, 1, 1, 2, 0.004);
+double entry = fit.get(Cll, 1, 2, 2, 1);               // 0.004
+double total = fit.getIndependent(Cll, 1, 2, 2, 1);    // 0.008
+double sum = tensor.getIndependent(Cll, 1, 2, 2, 1);   // 0.008
+```
+
+`setIndependent` splits the total equally among distinct equivalent
+entries and enforces Hermiticity. Fit only one representative, since
+repeating the call through any equivalent or conjugate label replaces
+the previous values. `set` changes only the specified entry, and `get`
+reads that entry. `Ceq[p,r,s,t]` and `Cqe[s,t,p,r]` name the same entry.
+See the [normalization rules](SMEFT_IMPLEMENTATION.md#independent-four-fermion-coefficients).
+
+The [`smeft_input.cc` example](../examples/smeft_input.cc) compares three
+independent `Cll` and `Cee` totals with eight ordered entries. It prints
+the stored entries, totals and VV contacts for muon and neutrino final
+states side by side for both input methods.
+
+For $e^+e^-\to\mu^+\mu^-$ the stored entries give
 
 $$
-g_{LL}=C_{ll}^{1122}+C_{ll}^{1221},\quad
-g_{RR}=C_{ee}^{1122},\quad
-g_{LR}=C_{le}^{1122},\quad g_{RL}=C_{le}^{2211}.
+\begin{aligned}
+g_{LL}&=C_{ll}^{1122}+C_{ll}^{2211}+C_{ll}^{1221}+C_{ll}^{2112},\\
+g_{RR}&=C_{ee}^{1122}+C_{ee}^{2211}+C_{ee}^{1221}+C_{ee}^{2112},\\
+g_{LR}&=C_{le}^{1122},\qquad g_{RL}=C_{le}^{2211}.
+\end{aligned}
 $$
 
-For `Cll`, $1122$ and $2211$ denote one value, while $1221$ and $2112$
-denote another. For `Cee` all four labels denote a single value.
-`Ceq` is an alias of reordered `Cqe`. **Each setter overwrites the
-previous value.** Sum independent raw contributions before assigning a
-canonical strength. See the [alias rules](SMEFT_IMPLEMENTATION.md#contact-aliases-and-canonical-strengths).
+The `Cll` totals represented by `1122` and `1221` are independent even
+though this contact probes their sum. The $e^+e^-\to\nu_\mu\bar\nu_\mu$
+contact probes the `1122` + `2211` sum. Muon decay probes `1221` + `2112`.
+See the [flavor conventions](SMEFT_IMPLEMENTATION.md#four-lepton-flavor-indices).
 
 The free function `coeff4f` evaluates a local contact using only the
 coefficients and scale. For example, the following point gives
@@ -760,7 +807,7 @@ independent of header order.
 ## Error handling
 
 Catch `std::exception` at the application boundary and report `what()`.
-The four examples omit exception handlers for brevity.
+The examples omit exception handlers for brevity.
 
 | Operation | Exception |
 |---|---|

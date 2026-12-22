@@ -2,7 +2,7 @@
 File: SMEFT_IMPLEMENTATION.md
 Purpose: Document Wilson-coefficient conventions, matching and the finite SMEFT calculation.
 Authors: Jackson Wallace and Lisong Chen
-Last updated: 2026-12-15
+Last updated: 2026-12-22
 -->
 
 # SMEFT implementation and input conventions
@@ -70,7 +70,8 @@ point.setLambdaGeV(1000.0);
 point.set(SMEFTPar::CphiWB, 0.010);
 point.set(Wilson2::Cphil3, 1, 1, 0.003);
 point.set(Wilson4::Cll, 1, 2, 2, 1, 0.008);
-double c = point.get(Cll, 2, 1, 1, 2);  // 0.008 through an alias
+double c = point.get(Cll, 1, 2, 2, 1);  // 0.008
+double reverse = point.get(Cll, 2, 1, 1, 2);  // 0.0 until set
 ```
 
 Short names such as `Cphil3` have the same selector type as
@@ -78,19 +79,21 @@ Short names such as `Cphil3` have the same selector type as
 corresponding `Generation::first`, `Generation::second`, `Generation::third`.
 For a tensor $C^{prst}$, $p,r$ label the first bilinear and $s,t$ the second.
 The API accepts all $3^2$ and $3^4$ tuples. Only the combinations below
-contribute to the implemented flavor-diagonal processes. The input imposes
-no additional Hermiticity or flavor ansatz.
+contribute to the implemented flavor-diagonal processes. The raw `set`
+overloads impose no Hermiticity or flavor ansatz. For independent real
+four-fermion coefficients use [`setIndependent` and `getIndependent`](#independent-four-fermion-coefficients).
 
 Coefficients default to zero. `clearWilsonCoefficients()` resets them
 and preserves $\Lambda$. The scale has no default, even at the SM point.
 `setLambdaGeV()` requires a finite positive value. Invalid flavor labels or
-selectors throw `std::out_of_range`. Coefficient values are stored as given,
-so callers must supply finite numbers.
+selectors throw `std::out_of_range`. Supply finite coefficient values.
 
-## Contact aliases and canonical strengths
+## Four-lepton flavor indices
 
-[Coefficient storage](../src/smeft/SMEFTInput.cc) identifies equivalent
-operator labels for every generation tuple using
+[Coefficient storage](../src/smeft/SMEFTInput.cc) keeps a separate value
+for every ordered flavor tuple of `Cll` and `Cee`. Each `set` replaces only
+the specified entry. The [contact calculation](#local-four-fermion-matching)
+adds the contributions of equivalent operators using the identities
 
 $$
 Q_{ll}^{prst}=Q_{ll}^{stpr},
@@ -102,33 +105,64 @@ The first identity exchanges two currents. For `Cee` a same-chirality Fierz
 identity gives two additional permutations. The weak-doublet contractions
 of `Cll` remain independent. See the [Warsaw-basis operator definitions](https://arxiv.org/abs/1008.4884).
 
-| Independent electron–muon operator | Equivalent index labels |
+| Electron–muon operator | Entries added in matching |
 |---|---|
 | `Cll`, direct contraction | `1122`, `2211` |
 | `Cll`, exchanged contraction | `1221`, `2112` |
 | `Cee` | `1122`, `2211`, `1221`, `2112` |
 
-Each row stores one **total strength**. Every setter replaces the value,
-including a write of zero through another alias. `Ceq[p,r,s,t]` is also
-an alternative spelling of `Cqe[s,t,p,r]`, with the quark current first
-in `Cqe`. The two orientations of `Cle` have independent values.
+For a full tensor, use `set` for each entry as given. If
+$C_{ll}^{1122}=C_{ll}^{2211}=x$, the direct contraction contributes $2x$.
+If all four listed $C_{ee}$ entries equal $y$, they contribute $4y$.
+The two `Cll` rows enter the $e^+e^-\to\mu^+\mu^-$ contact through their
+sum. Only the direct row enters $e^+e^-\to\nu_\mu\bar\nu_\mu$, and only
+the exchanged row enters [muon decay](#finite-w-mass-from-muon-decay).
+For $i=j$ there is only one tuple $iiii$. The
+[Bhabha formulas](#four-lepton-contact-and-crossed-z-exchange) already
+include its contraction factors.
 
-When importing a raw tensor with independently populated redundant entries,
-sum each group before assignment. For example, denoting raw entries by
-$\widetilde C$, use
+For distinct charged leptons, `Cle[iijj]` and `Cle[jjii]` select different
+chiralities. The calculation omits the crossed `Cle[ijji]` and `Cle[jiij]`
+terms for $i\ne j$.
 
-$$
-\begin{aligned}
-C_{ll}^{1122}&=\widetilde C_{ll}^{1122}+\widetilde C_{ll}^{2211},\\
-C_{ll}^{1221}&=\widetilde C_{ll}^{1221}+\widetilde C_{ll}^{2112},\\
-C_{ee}^{1122}&=\widetilde C_{ee}^{1122}+\widetilde C_{ee}^{2211}
-+\widetilde C_{ee}^{1221}+\widetilde C_{ee}^{2112}.
-\end{aligned}
-$$
+### Independent four-fermion coefficients
 
-Start from zero and set each sum once. For an input that already stores
-canonical strengths, read one representative per group. Summing its alias
-getters would count the same value multiple times.
+Use `setIndependent(coefficient, p, r, s, t, total)` for one real `Wilson4`
+coefficient. The four indices can be all `int` or all `Generation`.
+The setter divides `total` equally among the **distinct** index tuples
+representing the same operator. For the three rows above the divisors are
+2, 2 and 4. The divisor is 1 for `iiii`, for `Cle` and for all
+semileptonic operators. `Ceq[p,r,s,t]` always denotes `Cqe[s,t,p,r]`.
+
+For real coefficients, Hermiticity requires $C^{rpts}=C^{prst}$. If the
+conjugate operator belongs to a different equivalence class, it receives
+the same full total, split among its own equivalent tuples. For example,
+`setIndependent(Cll, 1, 1, 1, 2, x)` writes $x/2$ to each of `1112` and
+`1211` and $x/2$ to each of `1121` and `2111`. If the conjugate is already
+in the original class, as for `Cll[1221]`, the class receives the total
+only once.
+
+Fit a single representative for each operator–conjugate pair. A later
+`setIndependent` through any representative replaces all those entries.
+`get` always reads one stored value. A subsequent raw `set` changes only
+the specified entry and can break the symmetry.
+
+The `const` method `getIndependent(coefficient, p, r, s, t)` accepts a
+`Wilson4` and four `int` or four `Generation` indices. It returns a `double`
+by summing each distinct ordering of that operator once. It uses the
+current entries as stored, without inferring or repairing missing values.
+A distinct Hermitian conjugate is excluded from the sum and no averaging
+is applied. For `Cll`, querying `1221` sums `1221` and `2112`. Querying
+`1122` sums `1122` and `2211` separately. See
+[`smeft_input.cc`](../examples/smeft_input.cc) for a comparison of both
+input methods.
+
+**Migrating from shared entries.** If your previous code treated the labels
+in each row as aliases, retain only the last value written per row to
+reproduce the old prediction. For example, writing `Cll[1221] = 0.003`
+and then `Cll[2112] = 0.008` used to leave a total of 0.008. The two
+raw `set` calls now give 0.011. To keep the total at 0.008, use
+`setIndependent(Cll, 1, 2, 2, 1, 0.008)`.
 
 ## Input scheme and mass treatment
 
@@ -161,11 +195,11 @@ $$
 
 $$
 \Delta_\mu=C_{\phi l,11}^{(3)}+C_{\phi l,22}^{(3)}
--\frac12 C_{ll}^{1221}.
+-\frac12\left(C_{ll}^{1221}+C_{ll}^{2112}\right).
 $$
 
-The last term counts the canonical `Cll[1221]` strength once. Its alias
-`2112` contributes through the same value. The dimension-six shift is
+The two entries contribute $-x$ if both equal $x$ and $-x/2$ if only
+one equals $x$ and the other is zero. The dimension-six shift is
 
 $$
 \delta x_6=-\frac{k}{2\sqrt{1/4-k}}
@@ -322,13 +356,21 @@ Cplx vv = coeff4f(NUM, CQU, VEC, VEC, coefficients);  // +5e-8 GeV^-2
 For distinct species, the table abbreviates $f_i\bar f_i\to f_j\bar f_j$
 as $f_i\to f_j$. Here $\ell$ denotes a charged lepton, $u_j$ an up-type
 quark and $d_j$ a down-type quark. The first chirality refers to the
-initial state. Each `Cll` or `Cee` denotes one canonical total strength.
+initial state. For any $i,j$ define $D_{ij}=C_{ll}^{iijj}+C_{ll}^{jjii}$.
+For $i\ne j$ define the left- and right-handed sums
+
+$$
+\begin{aligned}
+L_{ij}&=D_{ij}+C_{ll}^{ijji}+C_{ll}^{jiij},\\
+R_{ij}&=C_{ee}^{iijj}+C_{ee}^{jjii}+C_{ee}^{ijji}+C_{ee}^{jiij}.
+\end{aligned}
+$$
 
 | Initial $\to$ final pair | $g_{LL}$ | $g_{LR}$ | $g_{RL}$ | $g_{RR}$ |
 |---|---|---|---|---|
-| $\ell_i\to\ell_j$, $i\ne j$ | $C_{ll}^{iijj}+C_{ll}^{ijji}$ | $C_{le}^{iijj}$ | $C_{le}^{jjii}$ | $C_{ee}^{iijj}$ |
-| $\nu_i\to\nu_j$, $i\ne j$ | $C_{ll}^{iijj}+C_{ll}^{ijji}$ | $0$ | $0$ | $0$ |
-| $\ell_i\to\nu_j$ | $(1+\delta_{ij})C_{ll}^{iijj}$ | $0$ | $C_{le}^{jjii}$ | $0$ |
+| $\ell_i\to\ell_j$, $i\ne j$ | $L_{ij}$ | $C_{le}^{iijj}$ | $C_{le}^{jjii}$ | $R_{ij}$ |
+| $\nu_i\to\nu_j$, $i\ne j$ | $L_{ij}$ | $0$ | $0$ | $0$ |
+| $\ell_i\to\nu_j$ | $D_{ij}$ | $0$ | $C_{le}^{jjii}$ | $0$ |
 | $\ell_i\to u_j$ | $C_{lq}^{(1)iijj}-C_{lq}^{(3)iijj}$ | $C_{lu}^{iijj}$ | $C_{qe}^{jjii}$ | $C_{eu}^{iijj}$ |
 | $\ell_i\to d_j$ | $C_{lq}^{(1)iijj}+C_{lq}^{(3)iijj}$ | $C_{ld}^{iijj}$ | $C_{qe}^{jjii}$ | $C_{ed}^{iijj}$ |
 | $\nu_i\to u_j$ | $C_{lq}^{(1)iijj}+C_{lq}^{(3)iijj}$ | $C_{lu}^{iijj}$ | $0$ | $0$ |
@@ -338,8 +380,8 @@ Reversing the initial/final pairs swaps $g_{LR}$ and $g_{RL}$ while keeping
 $g_{LL}$ and $g_{RR}$. In semileptonic tensors the lepton/quark index order
 stays fixed by the operator definition. In particular, a neutrino reverses
 the charged-lepton sign of $C_{lq}^{(3)}$, and has no right-handed current.
-The factor two for $\ell_i\to\nu_i$ counts the two components of
-$Q_{ll}^{iiii}$. Read the canonical input once.
+For $\ell_i\to\nu_i$, $D_{ii}=2C_{ll}^{iiii}$ counts the two mixed
+charged-lepton and neutrino terms in $Q_{ll}^{iiii}$.
 
 The projection onto GRIFFIN's vector/axial convention is
 

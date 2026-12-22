@@ -2,7 +2,7 @@
 File: README.md
 Purpose: Introduce GRIFFIN, its build and its documentation.
 Authors (merged-version documentation): Jackson Wallace and Lisong Chen
-Last updated: 2026-12-15
+Last updated: 2026-12-22
 -->
 
 # GRIFFIN
@@ -24,9 +24,23 @@ SM precision, construct the observable, then call `result()`.
   and [Bhabha amplitudes](docs/SMEFT_IMPLEMENTATION.md#charged-lepton-bhabha-matching)
   for electrons, muons and taus.
 
+**Four-fermion inputs.** Start with [`smeft_input.cc`](examples/smeft_input.cc).
+It prints the same interaction side by side using three independent Wilson
+coefficients and eight entries of the redundant flavor tensor.
+
+## Build the library
+
+With CMake 3.20 or later and a C++11 compiler, run these commands
+in the repository root to build `libgriffin.a`.
+
+```sh
+cmake .
+cmake --build .
+```
+
 ## Build the examples
 
-With CMake 3.20 or later and a C++11 compiler, start at the repository root.
+From the repository root, build all five examples.
 
 ```sh
 cd examples
@@ -34,20 +48,52 @@ cmake .
 cmake --build .
 ```
 
-This builds the library and all four examples. To build only `libgriffin.a`,
-run the two CMake commands in the repository root.
+The examples build the library automatically if the root `libgriffin.a`
+is missing. If it exists, the examples reuse it. After changing library
+sources or headers, run `cmake --build .` in the root first.
 
 | Example | What it calculates |
 |---|---|
-| [sm_ewpo](examples/sm_ewpo.cc) | $\Delta r$, electron form factors, 11 partial Z widths and their sum |
-| [smeft_ewpo](examples/smeft_ewpo.cc) | The W mass at three SM orders of $\Delta r$ and electron form factors for supplied and predicted W masses, with seven nonzero Wilson coefficients |
-| [sm_xsc](examples/sm_xsc.cc) | Muon-pair production from electron or up-quark beams and electron Bhabha scattering |
-| [smeft_xsc](examples/smeft_xsc.cc) | Bottom-pair production, Bhabha scattering and partonic Drell–Yan production of muon pairs, each compared with the zero-coefficient result |
+| [sm_ewpo.cc](examples/sm_ewpo.cc) | $\Delta r$, electron form factors, 11 partial Z widths and their sum |
+| [smeft_ewpo.cc](examples/smeft_ewpo.cc) | The W mass at three SM orders of $\Delta r$ and electron form factors for supplied and predicted W masses, with seven nonzero Wilson coefficients |
+| [smeft_input.cc](examples/smeft_input.cc) | Compares both pairs of setters and getters for `Cll` and `Cee`, then checks the VV contact amplitudes for muon and neutrino final states |
+| [sm_xsc.cc](examples/sm_xsc.cc) | Muon-pair production from electron or up-quark beams and electron Bhabha scattering |
+| [smeft_xsc.cc](examples/smeft_xsc.cc) | Bottom-pair production, Bhabha scattering and partonic Drell–Yan production of muon pairs, each compared with the zero-coefficient result |
 
 Both scattering programs print amplitudes in $\mathrm{GeV}^{-2}$ and
 $d\sigma/d\cos\theta$ in pb at $\sqrt{s}=120$ GeV and $\cos\theta=0.2$.
 Quark-beam results are partonic. Hadronic predictions require convolution
 with parton distribution functions.
+
+## Run the SMEFT input example
+
+From the `examples/` directory, run the [SMEFT input example](examples/smeft_input.cc).
+
+```sh
+./smeft_input
+```
+
+Use `setIndependent` for one total per operator or `set` for each ordered
+entry. These calls give the same direct electron–muon interaction.
+
+```cpp
+using namespace griffin;
+SMEFTInput independent, tensor;
+independent.setIndependent(Cll, 1,1,2,2, 0.020);
+tensor.set(Cll, 1,1,2,2, 0.010);
+tensor.set(Cll, 2,2,1,1, 0.010);
+```
+
+| Getter | After `setIndependent` | After `set` |
+|---|---:|---:|
+| `get(Cll, 1,1,2,2)` | 0.010 | 0.010 |
+| `get(Cll, 2,2,1,1)` | 0.010 | 0.010 |
+| `getIndependent(Cll, 1,1,2,2)` | 0.020 | 0.020 |
+
+The full example also sets the exchanged `Cll[1221]` contraction and
+`Cee`. Both `Cll` contractions enter the muon-pair contact. Only the direct
+one enters the muon-neutrino contact for these inputs. See
+[contact inputs](docs/USER_GUIDE.md#contact-inputs) for the formulas.
 
 ## Use from another project
 
