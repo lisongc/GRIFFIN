@@ -144,9 +144,8 @@ cmake --build .
 ## References, license and contacts
 
 - Please cite the [GRIFFIN paper](https://arxiv.org/abs/2211.16272) in research.
-- [GRIFFIN manual](https://github.com/lisongc/GRIFFIN_manual)
-- [Upstream v1.2 SM implementation](https://github.com/lisongc/GRIFFIN/tree/56fc36fb6933f0002540a17f6be15c5b35fc3f00)
-
+- A thorough manual can be found [GRIFFIN manual](https://github.com/lisongc/GRIFFIN/blob/v1.2/docs/GRIFFIN_Manual_v1_2.pdf)
+  
 The authors consent to external users using, reproducing, forking and
 distributing this repository's content with appropriate citation.
 
