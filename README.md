@@ -143,7 +143,7 @@ cmake --build .
 
 ## References, license and contacts
 
-- Please cite the [GRIFFIN paper](https://arxiv.org/abs/2211.16272) in research.
+- Please cite the [GRIFFIN v.10 paper](https://arxiv.org/abs/2211.16272), [GRIFFIN v1.2 paper](https://arxiv.org/abs/2612.37873) in research.
 - A thorough manual can be found [GRIFFIN manual](https://github.com/lisongc/GRIFFIN/blob/v1.2/docs/GRIFFIN_Manual_v1_2.pdf)
   
 The authors consent to external users using, reproducing, forking and
